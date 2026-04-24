@@ -1,5 +1,6 @@
-import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip } from 'react-leaflet';
-import type { Simulation } from '../types/simulation';
+import { useEffect, useState } from 'react';
+import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip, useMapEvents } from 'react-leaflet';
+import type { Road, Simulation, TrafficLight } from '../types/simulation';
 import { getCarPosition, getLightState } from '../utils/simulation';
 
 interface Props {
@@ -14,13 +15,70 @@ const LIGHT_COLOR: Record<string, string> = {
   green: '#22c55e',
 };
 
+const MAX_ZOOM = 18;
+// Połowa długości czarnej przerywanej kreski wokół światła (~15 m przy 50°N)
+const LIGHT_INDICATOR_HALF_LENGTH = 0.00015;
+
+function getLightIndicator(
+  light: TrafficLight,
+  roads: Road[],
+): [[number, number], [number, number]] | null {
+  const road = roads.find(r => r.id === light.roadId);
+  if (!road || road.path.length < 2) return null;
+
+  // Segment drogi najbliższy pozycji światła
+  let bestIdx = 0;
+  let bestDist = Infinity;
+  for (let i = 0; i < road.path.length - 1; i++) {
+    const a = road.path[i];
+    const b = road.path[i + 1];
+    const mLat = (a[0] + b[0]) / 2;
+    const mLng = (a[1] + b[1]) / 2;
+    const d = (mLat - light.position[0]) ** 2 + (mLng - light.position[1]) ** 2;
+    if (d < bestDist) {
+      bestDist = d;
+      bestIdx = i;
+    }
+  }
+
+  const a = road.path[bestIdx];
+  const b = road.path[bestIdx + 1];
+  const dLat = b[0] - a[0];
+  const dLng = b[1] - a[1];
+  const mag = Math.sqrt(dLat * dLat + dLng * dLng);
+  if (mag === 0) return null;
+  const uLat = dLat / mag;
+  const uLng = dLng / mag;
+
+  const [lat, lng] = light.position;
+  const h = LIGHT_INDICATOR_HALF_LENGTH;
+  return [
+    [lat - uLat * h, lng - uLng * h],
+    [lat + uLat * h, lng + uLng * h],
+  ];
+}
+
+function ZoomWatcher({ onZoom }: { onZoom: (z: number) => void }) {
+  const map = useMapEvents({
+    zoomend: () => onZoom(map.getZoom()),
+  });
+  useEffect(() => {
+    onZoom(map.getZoom());
+  }, [map, onZoom]);
+  return null;
+}
+
 export default function MapView({ simulation, currentTick, interactive = true }: Props) {
   const { metadata, roads, intersections, trafficLights, cars } = simulation;
+  const [zoom, setZoom] = useState(metadata.mapZoom);
+  const showIndicators = zoom >= MAX_ZOOM;
 
   return (
     <MapContainer
       center={metadata.mapCenter}
       zoom={metadata.mapZoom}
+      minZoom={12}
+      maxZoom={MAX_ZOOM}
       style={{ height: '100%', width: '100%' }}
       zoomControl={interactive}
       dragging={interactive}
@@ -29,6 +87,8 @@ export default function MapView({ simulation, currentTick, interactive = true }:
       touchZoom={interactive}
       attributionControl
     >
+      <ZoomWatcher onZoom={setZoom} />
+
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -60,6 +120,26 @@ export default function MapView({ simulation, currentTick, interactive = true }:
           }}
         />
       ))}
+
+      {/* Czarne przerywane kreski — tylko na maksymalnym zoomie */}
+      {showIndicators &&
+        trafficLights.map(light => {
+          const indicator = getLightIndicator(light, roads);
+          if (!indicator) return null;
+          return (
+            <Polyline
+              key={`${light.id}-indicator`}
+              positions={indicator}
+              pathOptions={{
+                color: '#000',
+                weight: 2,
+                opacity: 0.9,
+                dashArray: '4 4',
+                lineCap: 'butt',
+              }}
+            />
+          );
+        })}
 
       {trafficLights.map(light => {
         const state = getLightState(light, currentTick);
