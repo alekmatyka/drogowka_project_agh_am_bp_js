@@ -1,4 +1,4 @@
-import type { Car, LightState, TrafficLight } from '../types/simulation';
+import type { Car, LightState, TrafficLight, Road, Intersection } from '../types/simulation';
 
 export interface InterpolatedPosition {
   lat: number;

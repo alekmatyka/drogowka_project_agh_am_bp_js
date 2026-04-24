@@ -10,6 +10,7 @@ export interface Road {
   path: [number, number][];
   maxSpeed?: number;
   direction?: RoadDirection;
+  osmId?: number;
 }
 
 export interface Intersection {
@@ -20,10 +21,12 @@ export interface Intersection {
 
 export interface TrafficLight {
   id: string;
-  intersectionId: string;
+  roadId: string;
+  intersectionId?: string;
   position: [number, number];
   axis: LightAxis;
   schedule: [number, LightState][];
+  osmId?: number;
 }
 
 export type CarSnapshot =
