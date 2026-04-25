@@ -1,0 +1,43 @@
+package org.example.DataModel;
+
+
+import org.locationtech.jts.geom.Coordinate;
+
+import java.util.*;
+
+public class JunctionNode {
+    private Coordinate coordinate;
+
+    //only the outgoing nodes
+    Set<JunctionNode> outgoingNodes = new HashSet<>();
+    //all street fragments connected
+    Map<JunctionNode, StreetFragment> streetsMap = new HashMap<>();
+
+    public JunctionNode(Coordinate coordinate){
+        this.coordinate = coordinate;
+    }
+
+    public Coordinate getCoordinate() {
+        return coordinate;
+    }
+
+    public Set<JunctionNode> getOutgoingNodes() {
+        return outgoingNodes;
+    }
+
+    public void addStreet(StreetFragment streetFragment, JunctionNode node){
+        streetsMap.put(node,streetFragment);
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (o == null || getClass() != o.getClass()) return false;
+        JunctionNode that = (JunctionNode) o;
+        return Objects.equals(coordinate, that.coordinate);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(coordinate);
+    }
+}
