@@ -1,0 +1,59 @@
+export type LightState = 'red' | 'yellow' | 'green';
+
+export type RoadDirection = 'oneway' | 'twoway';
+
+export type LightAxis = 'NS' | 'EW';
+
+export interface Road {
+  id: string;
+  name: string;
+  path: [number, number][];
+  maxSpeed?: number;
+  direction?: RoadDirection;
+  osmId?: number;
+}
+
+export interface Intersection {
+  id: string;
+  position: [number, number];
+  name?: string;
+}
+
+export interface TrafficLight {
+  id: string;
+  roadId: string;
+  intersectionId?: string;
+  position: [number, number];
+  axis: LightAxis;
+  schedule: [number, LightState][];
+  osmId?: number;
+}
+
+export type CarSnapshot =
+  | [number, number, number]
+  | [number, number, number, number];
+
+export interface Car {
+  id: string;
+  label?: string;
+  color?: string;
+  positions: CarSnapshot[];
+}
+
+export interface SimulationMetadata {
+  name: string;
+  tickDurationMs: number;
+  totalTicks: number;
+  startTime: string;
+  mapCenter: [number, number];
+  mapZoom: number;
+  simSecondsPerTick?: number;
+}
+
+export interface Simulation {
+  metadata: SimulationMetadata;
+  roads: Road[];
+  intersections: Intersection[];
+  trafficLights: TrafficLight[];
+  cars: Car[];
+}

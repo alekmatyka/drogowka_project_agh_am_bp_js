@@ -1,0 +1,93 @@
+import type { Car, LightState, TrafficLight, Road, Intersection } from '../types/simulation';
+
+export interface InterpolatedPosition {
+  lat: number;
+  lng: number;
+  heading: number;
+  stopped: boolean;
+}
+
+export function getCarPosition(car: Car, tick: number): InterpolatedPosition | null {
+  const { positions } = car;
+  if (positions.length === 0) return null;
+
+  const firstTick = positions[0][0];
+  const lastTick = positions[positions.length - 1][0];
+  if (tick < firstTick || tick > lastTick) return null;
+
+  for (let i = 0; i < positions.length - 1; i++) {
+    const a = positions[i];
+    const b = positions[i + 1];
+    const t1 = a[0];
+    const t2 = b[0];
+    if (tick >= t1 && tick <= t2) {
+      const lat1 = a[1];
+      const lng1 = a[2];
+      const h1 = a.length > 3 ? (a[3] as number) : computeHeading(a, b);
+      const lat2 = b[1];
+      const lng2 = b[2];
+      const h2 = b.length > 3 ? (b[3] as number) : h1;
+
+      if (t2 === t1) {
+        return { lat: lat1, lng: lng1, heading: h1, stopped: true };
+      }
+
+      const progress = (tick - t1) / (t2 - t1);
+      const stopped = lat1 === lat2 && lng1 === lng2;
+      return {
+        lat: lat1 + (lat2 - lat1) * progress,
+        lng: lng1 + (lng2 - lng1) * progress,
+        heading: h1 + (h2 - h1) * progress,
+        stopped,
+      };
+    }
+  }
+
+  const last = positions[positions.length - 1];
+  return {
+    lat: last[1],
+    lng: last[2],
+    heading: last.length > 3 ? (last[3] as number) : 0,
+    stopped: true,
+  };
+}
+
+export function getLightState(light: TrafficLight, tick: number): LightState {
+  const { schedule } = light;
+  if (schedule.length === 0) return 'red';
+  let current: LightState = schedule[0][1];
+  for (const [fromTick, state] of schedule) {
+    if (fromTick <= tick) current = state;
+    else break;
+  }
+  return current;
+}
+
+function computeHeading(a: [number, number, number] | [number, number, number, number], b: [number, number, number] | [number, number, number, number]): number {
+  const dLat = b[1] - a[1];
+  const dLng = b[2] - a[2];
+  if (dLat === 0 && dLng === 0) return 0;
+  const rad = Math.atan2(dLng, dLat);
+  return (rad * 180) / Math.PI;
+}
+
+export function formatSimClock(
+  startTime: string,
+  currentTick: number,
+  simSecondsPerTick: number,
+): string {
+  const parts = startTime.split(':').map(Number);
+  const hh = parts[0] ?? 0;
+  const mm = parts[1] ?? 0;
+  const ss = parts[2] ?? 0;
+  const startSec = hh * 3600 + mm * 60 + ss;
+  const totalSec = Math.floor(startSec + currentTick * simSecondsPerTick);
+  const h = Math.floor(totalSec / 3600) % 24;
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  return `${pad(h)}:${pad(m)}:${pad(s)}`;
+}
+
+function pad(n: number): string {
+  return n.toString().padStart(2, '0');
+}
