@@ -1,8 +1,6 @@
-package org.example.DataModel;
+package DataModel;
 
 import com.fasterxml.jackson.databind.JsonNode;
-
-import java.util.Optional;
 
 public class StreetProperties {
     private String id;

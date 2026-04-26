@@ -1,8 +1,8 @@
-package org.example.util;
+package util;
 
+import DataModel.*;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.example.DataModel.*;
 import org.geotools.api.referencing.FactoryException;
 import org.geotools.api.referencing.crs.CoordinateReferenceSystem;
 import org.geotools.api.referencing.operation.MathTransform;
@@ -14,7 +14,6 @@ import org.n52.jackson.datatype.jts.JtsModule;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 public class StreetModelBuilder {

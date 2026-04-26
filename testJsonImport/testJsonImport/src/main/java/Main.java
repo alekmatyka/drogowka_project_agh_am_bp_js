@@ -1,7 +1,5 @@
-package org.example;
-
-import org.example.DataModel.StreetModel;
-import org.example.util.StreetModelBuilder;
+import DataModel.StreetModel;
+import util.StreetModelBuilder;
 import org.geotools.api.referencing.FactoryException;
 
 public class Main {

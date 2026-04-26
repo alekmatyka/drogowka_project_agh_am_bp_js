@@ -1,6 +1,6 @@
 package SimulationBackend;
 
-import org.example.DataModel.JunctionNode;
+import DataModel.JunctionNode;
 import java.util.ArrayList;
 import java.util.Random;
 

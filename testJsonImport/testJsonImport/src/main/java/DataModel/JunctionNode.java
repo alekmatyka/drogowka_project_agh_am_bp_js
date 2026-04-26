@@ -1,4 +1,4 @@
-package org.example.DataModel;
+package DataModel;
 
 
 import org.locationtech.jts.geom.Coordinate;

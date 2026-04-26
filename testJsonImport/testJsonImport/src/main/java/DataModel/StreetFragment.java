@@ -1,10 +1,8 @@
-package org.example.DataModel;
+package DataModel;
 
 import org.locationtech.jts.algorithm.Length;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.impl.CoordinateArraySequence;
-
-import java.util.Arrays;
 
 public class StreetFragment {
     private JunctionNode startNode;
