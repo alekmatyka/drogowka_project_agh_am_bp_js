@@ -1,4 +1,4 @@
-package org.example.DataModel;
+package DataModel;
 
 public enum WayDirection {
     TWOWAY,

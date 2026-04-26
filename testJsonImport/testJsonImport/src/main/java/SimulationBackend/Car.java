@@ -1,8 +1,8 @@
 package SimulationBackend;
 
-import org.example.DataModel.JunctionNode;
-import org.example.DataModel.StreetFragment;
-import org.example.DataModel.StreetProperties;
+import DataModel.JunctionNode;
+import DataModel.StreetFragment;
+import DataModel.StreetProperties;
 
 import java.util.ArrayList;
 
