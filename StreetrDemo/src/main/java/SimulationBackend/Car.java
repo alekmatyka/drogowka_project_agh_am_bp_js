@@ -5,6 +5,7 @@ import DataModel.StreetFragment;
 import DataModel.StreetProperties;
 
 import java.util.ArrayList;
+import java.util.List;
 
 public class Car {
     private double speed;
@@ -16,10 +17,20 @@ public class Car {
     private double length = 4.5;
     private double safeDistance = 2.0;
 
+    public double getSpeed() {
+        return speed;
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    private int id;
+
     //TODO  1. logika pierwszeństwa prawej ręki i świateł
     //TODO  2. logika zmian pasów
 
-    public Car(double speedKmH, ArrayList<JunctionNode> path, int accelerationRate) {
+    public Car(double speedKmH, ArrayList<JunctionNode> path, int accelerationRate, int id) {
         this.speed = speedKmH / 3.6; // Zamiana km/h na m/s
         this.path = path;
         this.nextNodeIndex = 1;
@@ -29,6 +40,7 @@ public class Car {
             this.position = new Vector2d(path.get(0).getCoordinate());
             initializeRoad();
         }
+        this.id = id;
     }
 
     private void initializeRoad() {
@@ -40,7 +52,7 @@ public class Car {
         }
     }
 
-    public void move(double deltaTime, ArrayList<Car> allCars) {
+    public void move(double deltaTime, List<Car> allCars) {
         if (nextNodeIndex >= path.size()) return;
 
         double remainingTime = deltaTime;
@@ -112,7 +124,7 @@ public class Car {
         }
     }
 
-    private double getDistanceToCarInFront(ArrayList<Car> allCars) {
+    private double getDistanceToCarInFront(List<Car> allCars) {
         double minDistance = Double.MAX_VALUE;
 
         for (Car other : allCars) {

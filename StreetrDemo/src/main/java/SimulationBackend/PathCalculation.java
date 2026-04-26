@@ -5,9 +5,9 @@ import DataModel.JunctionNode;
 import java.util.*;
 
 public class PathCalculation {
-    ArrayList<JunctionNode> G;
+    List<JunctionNode> G;
 
-    public  PathCalculation(ArrayList<JunctionNode> nodes){
+    public  PathCalculation(List<JunctionNode> nodes){
         this.G = nodes;
     }
 
