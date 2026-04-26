@@ -20,4 +20,8 @@ public class StreetFragment {
         ));
         this.streetProperties = streetProperties;
     }
+
+    public StreetProperties getStreetProperties() {
+        return streetProperties;
+    }
 }

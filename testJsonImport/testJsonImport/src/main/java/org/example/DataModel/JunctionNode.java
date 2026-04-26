@@ -29,6 +29,10 @@ public class JunctionNode {
         streetsMap.put(node,streetFragment);
     }
 
+    public Map<JunctionNode, StreetFragment> getStreetsMap() {
+        return streetsMap;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
