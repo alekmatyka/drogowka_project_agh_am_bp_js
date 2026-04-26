@@ -1,28 +1,36 @@
 package SimulationBackend;
 
+import DataModel.CarPosition;
 import DataModel.JunctionNode;
+
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
+import java.util.UUID;
 
 public class SimulationEngine {
-    ArrayList<JunctionNode> nodes;
+    List<JunctionNode> nodes;
     double spawnRate;
-    ArrayList<JunctionNode> entryNodes;
+    List<JunctionNode> entryNodes;
     PathCalculation pathCalculator;
-    ArrayList<Car> cars;
+    List<Car> cars;
     double deltaTime;
     private double spawnAccumulator = 0.0;
+    private int carTotalIndex;
+    private UUID uuid;
 
-    public SimulationEngine(ArrayList<JunctionNode> nodes, double rate, int initialCars, double simulationTick) {
+    public SimulationEngine(UUID uuid,List<JunctionNode> nodes, double rate, int initialCars, double simulationTick) {
         this.nodes = nodes;
         this.spawnRate = rate;
         this.deltaTime = simulationTick;
         this.entryNodes = EntryNodes(nodes);
         this.pathCalculator = new PathCalculation(nodes);
         this.cars = spawnInitials(initialCars, nodes, this.pathCalculator);
+        this.uuid = uuid;
     }
 
-    private ArrayList<JunctionNode> EntryNodes(ArrayList<JunctionNode> nodes){
+    private List<JunctionNode> EntryNodes(List<JunctionNode> nodes){
         ArrayList<JunctionNode> entries = new ArrayList<>();
         for (JunctionNode node : nodes) {
             if (node.getOutgoingNodes().size() == 1) {
@@ -32,23 +40,24 @@ public class SimulationEngine {
         return entries;
     }
 
-    private ArrayList<Car> spawnInitials(int number, ArrayList<JunctionNode> nodes, PathCalculation pathCalculator) {
+    private ArrayList<Car> spawnInitials(int number, List<JunctionNode> nodes, PathCalculation pathCalculator) {
         ArrayList<Car> initialCars = new ArrayList<>();
         Random random = new Random();
         if (nodes.isEmpty()) return initialCars;
-        for (int i = 0; i < number; i++) {
+        while (initialCars.size()<number) {
             JunctionNode start = nodes.get(random.nextInt(nodes.size()));
             JunctionNode end = nodes.get(random.nextInt(nodes.size()));
             if (start.equals(end)) {
-                i--;
+//                i--;
                 continue;
             }
             ArrayList<JunctionNode> route = pathCalculator.CalculatePath(start, end);
             if (route.size() > 1) {
                 int acc = random.nextInt(5) + 1; //przyśpieszenie
-                initialCars.add(new Car(50, route, acc));
+                initialCars.add(new Car(50, route, acc,carTotalIndex));
+                carTotalIndex++;
             } else {
-                i--;
+//                i--;
             }
         }
         return initialCars;
@@ -86,7 +95,8 @@ public class SimulationEngine {
 
         if (route.size() > 1) {
             int randomAcc = random.nextInt(5) + 1;
-            cars.add(new Car(50, route, randomAcc));
+            cars.add(new Car(50, route, randomAcc,carTotalIndex));
+            carTotalIndex++;
         }
     }
 
@@ -94,5 +104,31 @@ public class SimulationEngine {
         for(int i = 0; i<Ticks; i++) {
             updateSimulation();
         }
+    }
+
+    public List<Car> getCars() {
+        return cars;
+    }
+
+    public List<CarPosition> getSnapshot(int Ticks){
+        List<CarPosition> carPositions = new ArrayList<>();
+        for(Car car:cars){
+            CarPosition carPosition = new CarPosition(
+                    this.uuid,
+                    car.getId(),
+                    Instant.ofEpochSecond(Ticks),
+                    car.getPosition().getX(),
+                    car.getPosition().getY(),
+                    car.getSpeed()
+            );
+
+            carPositions.add(carPosition);
+        }
+
+        return carPositions;
+    }
+
+    public UUID getUuid() {
+        return uuid;
     }
 }

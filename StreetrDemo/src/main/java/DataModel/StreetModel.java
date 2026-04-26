@@ -2,10 +2,7 @@ package DataModel;
 
 import org.locationtech.jts.geom.Coordinate;
 
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 public class StreetModel {
 
@@ -31,5 +28,9 @@ public class StreetModel {
 
     public int getNodeCount(){
         return junctionNodeMap.size();
+    }
+
+    public List<JunctionNode> getNodes() {
+        return junctionNodeMap.values().stream().toList();
     }
 }
