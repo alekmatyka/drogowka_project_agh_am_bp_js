@@ -27,6 +27,7 @@ public class SimulationEngine {
     private int carTotalIndex;
     private UUID uuid;
     MathTransform transform;
+    private final Random random = new Random();
 
     public SimulationEngine(UUID uuid,List<JunctionNode> nodes, double rate, int initialCars, double simulationTick) throws FactoryException {
         this.nodes = nodes;
@@ -53,21 +54,27 @@ public class SimulationEngine {
         return entries;
     }
 
+    private double setSpeedMultiplier(){
+        int multi = this.random.nextInt(100);
+        if (multi <= 1) return 1.2;
+        else if (multi == 99) return 1.5;
+        else return 1.0;
+    }
+
     private ArrayList<Car> spawnInitials(int number, List<JunctionNode> nodes, PathCalculation pathCalculator) {
         ArrayList<Car> initialCars = new ArrayList<>();
-        Random random = new Random();
         if (nodes.isEmpty()) return initialCars;
         while (initialCars.size()<number) {
-            JunctionNode start = nodes.get(random.nextInt(nodes.size()));
-            JunctionNode end = nodes.get(random.nextInt(nodes.size()));
+            JunctionNode start = nodes.get(this.random.nextInt(nodes.size()));
+            JunctionNode end = nodes.get(this.random.nextInt(nodes.size()));
             if (start.equals(end)) {
 //                i--;
                 continue;
             }
             ArrayList<JunctionNode> route = pathCalculator.CalculatePath(start, end);
             if (route.size() > 1) {
-                int acc = random.nextInt(5) + 1; //przyśpieszenie
-                initialCars.add(new Car(50, route, acc,carTotalIndex));
+                int acc = this.random.nextInt(5) + 1; //przyśpieszenie
+                initialCars.add(new Car(50, route, acc,carTotalIndex, setSpeedMultiplier()));
                 carTotalIndex++;
             } else {
 //                i--;
@@ -93,22 +100,19 @@ public class SimulationEngine {
             }
         }
     }
-        //TODO Wysłanie danych do frontu
 
 
     private void spawnNewVehicle() {
         if (entryNodes.isEmpty() || nodes.isEmpty()) return;
-        Random random = new Random();
-        JunctionNode start = entryNodes.get(random.nextInt(entryNodes.size()));
-        JunctionNode end = entryNodes.get(random.nextInt(entryNodes.size()));
+        JunctionNode start = entryNodes.get(this.random.nextInt(entryNodes.size()));
+        JunctionNode end = entryNodes.get(this.random.nextInt(entryNodes.size()));
 
         if (start.equals(end)) return;
-
         ArrayList<JunctionNode> route = pathCalculator.CalculatePath(start, end);
 
         if (route.size() > 1) {
             int randomAcc = random.nextInt(5) + 1;
-            cars.add(new Car(50, route, randomAcc,carTotalIndex));
+            cars.add(new Car(50, route, randomAcc,carTotalIndex, setSpeedMultiplier()));
             carTotalIndex++;
         }
     }

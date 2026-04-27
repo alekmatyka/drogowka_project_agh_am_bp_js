@@ -16,6 +16,7 @@ public class Car {
     private ArrayList<StreetProperties> usedRoads;
     private double length = 4.5;
     private double safeDistance = 2.0;
+    private double maxSpeedMultiplier;
 
     public double getSpeed() {
         return speed;
@@ -30,7 +31,7 @@ public class Car {
     //TODO  1. logika pierwszeństwa prawej ręki i świateł
     //TODO  2. logika zmian pasów
 
-    public Car(double speedKmH, ArrayList<JunctionNode> path, int accelerationRate, int id) {
+    public Car(double speedKmH, ArrayList<JunctionNode> path, int accelerationRate, int id, double multi) {
         this.speed = speedKmH / 3.6; // Zamiana km/h na m/s
         this.path = path;
         this.nextNodeIndex = 1;
@@ -41,6 +42,7 @@ public class Car {
             initializeRoad();
         }
         this.id = id;
+        this.maxSpeedMultiplier = multi;
     }
 
     private void initializeRoad() {
@@ -70,8 +72,8 @@ public class Car {
                     this.speed = 0; // hamowanie bo się rozwalisz
                 } else {
                     // Zwalnianie do auta przed nami
-                    double speedFactor = (distanceToFront - safeDistance) / 5.0;
-                    maxSpeedForRoad = Math.min(maxSpeedForRoad, maxSpeedForRoad * speedFactor);
+                    double speedFactor = Math.min(1.0, (distanceToFront - safeDistance) / 5.0);
+                    maxSpeedForRoad = maxSpeedForRoad * speedFactor;
                 }
             }
 
@@ -98,19 +100,25 @@ public class Car {
                 Vector2d currentVec = Vector2d.fromPoints(path.get(currentIndex - 1).getCoordinate(), path.get(currentIndex).getCoordinate());
                 Vector2d nextVec = Vector2d.fromPoints(path.get(currentIndex).getCoordinate(), path.get(nextNodeIndex).getCoordinate());
                 double cosAngle = calculateCos(currentVec, nextVec);
-                double turnFactor = Math.max(0.2, cosAngle);
+                double turnFactor;
+                double threshold = 0.96; //około stopni kąt skrętu traktujemy jako "prostą" drogę na nodzie
+                if (cosAngle > threshold) {
+                    turnFactor = 1.0;
+                } else {
+                    turnFactor = Math.max(0.2, cosAngle);
+                }
                 this.speed = this.speed * turnFactor;
 
                 // while ciągnie ruch do następnego węzła po przejechaniu przez węzeł
             } else {
 
-                if (this.speed < maxSpeedForRoad) {
+                if (this.speed < maxSpeedForRoad * this.maxSpeedMultiplier) {
                     this.speed += this.accelerationRate * remainingTime;
-                    if (this.speed > maxSpeedForRoad) this.speed = maxSpeedForRoad;
-                } else if (this.speed > maxSpeedForRoad) {
+                    if (this.speed > maxSpeedForRoad * this.maxSpeedMultiplier) this.speed = maxSpeedForRoad * this.maxSpeedMultiplier;
+                } else if (this.speed > maxSpeedForRoad * this.maxSpeedMultiplier) {
                     // Hamowanie silniejsze niż przyspieszanie dla bezpieczeństwa
                     this.speed -= (this.accelerationRate * 2) * remainingTime;
-                    if (this.speed < maxSpeedForRoad) this.speed = maxSpeedForRoad;
+                    if (this.speed < maxSpeedForRoad *this.maxSpeedMultiplier) this.speed = maxSpeedForRoad * this.maxSpeedMultiplier;
                 }
 
                 stepDistance = speed * remainingTime;
