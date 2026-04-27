@@ -57,6 +57,7 @@ public class StreetModelBuilder {
                         JTS.transform(objectMapper
                                         .treeToValue(geomNode, LineString.class),
                                 this.transform);
+
                 addGeometryToModel(transformedLine, streetProperties);
 
 //                System.out.println(properties);

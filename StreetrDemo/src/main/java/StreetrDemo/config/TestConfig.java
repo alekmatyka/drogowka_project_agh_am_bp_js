@@ -2,6 +2,7 @@ package StreetrDemo.config;
 
 import DataModel.CarPosition;
 import StreetrDemo.Repo.CarPositionJdbcRepository;
+import StreetrDemo.service.TestJsonExportService;
 import StreetrDemo.service.TestSimulationService;
 import jakarta.annotation.PostConstruct;
 import org.springframework.context.annotation.Configuration;
@@ -15,10 +16,12 @@ public class TestConfig {
 
     private final CarPositionJdbcRepository carPositionJdbcRepository;
     private final TestSimulationService testSimulationService;
+    private final TestJsonExportService testJsonExportService;
 
-    public TestConfig(CarPositionJdbcRepository carPositionJdbcRepository, TestSimulationService testSimulationService) {
+    public TestConfig(CarPositionJdbcRepository carPositionJdbcRepository, TestSimulationService testSimulationService, TestJsonExportService testJsonExportService) {
         this.carPositionJdbcRepository = carPositionJdbcRepository;
         this.testSimulationService = testSimulationService;
+        this.testJsonExportService = testJsonExportService;
     }
 
     @PostConstruct
@@ -37,7 +40,8 @@ public class TestConfig {
 
 
         System.out.println("TEST CONFIG");
-        testSimulationService.runTestSimulation();
+        UUID uuid =  testSimulationService.runTestSimulation();
+        testJsonExportService.exportSimulation(uuid);
         System.out.println("END OF SIMULATION");
     }
 }

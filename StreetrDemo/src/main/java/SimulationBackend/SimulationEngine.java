@@ -2,6 +2,13 @@ package SimulationBackend;
 
 import DataModel.CarPosition;
 import DataModel.JunctionNode;
+import org.geotools.api.referencing.FactoryException;
+import org.geotools.api.referencing.crs.CoordinateReferenceSystem;
+import org.geotools.api.referencing.operation.MathTransform;
+import org.geotools.api.referencing.operation.TransformException;
+import org.geotools.geometry.jts.JTS;
+import org.geotools.referencing.CRS;
+import org.locationtech.jts.geom.Coordinate;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -19,8 +26,9 @@ public class SimulationEngine {
     private double spawnAccumulator = 0.0;
     private int carTotalIndex;
     private UUID uuid;
+    MathTransform transform;
 
-    public SimulationEngine(UUID uuid,List<JunctionNode> nodes, double rate, int initialCars, double simulationTick) {
+    public SimulationEngine(UUID uuid,List<JunctionNode> nodes, double rate, int initialCars, double simulationTick) throws FactoryException {
         this.nodes = nodes;
         this.spawnRate = rate;
         this.deltaTime = simulationTick;
@@ -28,6 +36,11 @@ public class SimulationEngine {
         this.pathCalculator = new PathCalculation(nodes);
         this.cars = spawnInitials(initialCars, nodes, this.pathCalculator);
         this.uuid = uuid;
+
+
+        CoordinateReferenceSystem targetCRS  = CRS.decode("EPSG:4326");
+        CoordinateReferenceSystem sourceCRS = CRS.decode("EPSG:32633");
+        transform = CRS.findMathTransform(sourceCRS, targetCRS);
     }
 
     private List<JunctionNode> EntryNodes(List<JunctionNode> nodes){
@@ -113,12 +126,19 @@ public class SimulationEngine {
     public List<CarPosition> getSnapshot(int Ticks){
         List<CarPosition> carPositions = new ArrayList<>();
         for(Car car:cars){
+
+            Coordinate coordinate = new Coordinate(car.getPosition().getX(),car.getPosition().getY());
+            try {
+                coordinate = JTS.transform(coordinate,null,this.transform);
+            } catch (TransformException e) {
+                throw new RuntimeException(e);
+            }
             CarPosition carPosition = new CarPosition(
                     this.uuid,
                     car.getId(),
                     Instant.ofEpochSecond(Ticks),
-                    car.getPosition().getX(),
-                    car.getPosition().getY(),
+                    coordinate.getX(),
+                    coordinate.getY(),
                     car.getSpeed()
             );
 
