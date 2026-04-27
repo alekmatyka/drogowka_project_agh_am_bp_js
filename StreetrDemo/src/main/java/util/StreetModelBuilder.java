@@ -13,6 +13,7 @@ import org.locationtech.jts.geom.LineString;
 import org.n52.jackson.datatype.jts.JtsModule;
 
 import java.io.File;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -36,10 +37,15 @@ public class StreetModelBuilder {
 
         try {
             //read the file
-            File geoJsonFile = new File(path);
+            InputStream is = getClass()
+                    .getClassLoader()
+                    .getResourceAsStream(path);
 
-            //parse json root
-            JsonNode root = objectMapper.readTree(geoJsonFile);
+            if (is == null) {
+                throw new RuntimeException("File not found in resources: " + path);
+            }
+
+            JsonNode root = objectMapper.readTree(is);
             //features
             JsonNode features = root.get("features");
 
