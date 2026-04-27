@@ -16,8 +16,10 @@ services:
 
     volumes:
       - timescaledb_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sq
 
     command: postgres -c shared_preload_libraries=timescaledb
+    
 
 volumes:
   timescaledb_data:
