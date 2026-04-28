@@ -30,8 +30,8 @@ export interface TrafficLight {
 }
 
 export type CarSnapshot =
-  | [number, number, number]
-  | [number, number, number, number];
+  | [tick: number, lat: number, lng: number]
+  | [tick: number, lat: number, lng: number, speed: number];
 
 export interface Car {
   id: string;

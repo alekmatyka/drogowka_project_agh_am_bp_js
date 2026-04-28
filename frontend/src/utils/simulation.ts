@@ -1,4 +1,4 @@
-import type { Car, LightState, TrafficLight, Road, Intersection } from '../types/simulation';
+import type { Car, LightState, TrafficLight } from '../types/simulation';
 
 export interface InterpolatedPosition {
   lat: number;
@@ -7,7 +7,17 @@ export interface InterpolatedPosition {
   stopped: boolean;
 }
 
-export function getCarPosition(car: Car, tick: number): InterpolatedPosition | null {
+function easeBySpeed(progress: number, speedAvg: number): number {
+  const easeFactor = Math.max(0, 1 - speedAvg / 30);
+  const easeProgress = easeOutCubic(progress);
+  return easeProgress * easeFactor + progress * (1 - easeFactor);
+}
+
+function easeOutCubic(t: number): number {
+  return 1 - Math.pow(1 - t, 3);
+}
+
+export function getCarPosition(car: Car, tick: number, tickProgress: number = 0): InterpolatedPosition | null {
   const { positions } = car;
   if (positions.length === 0) return null;
 
@@ -20,34 +30,41 @@ export function getCarPosition(car: Car, tick: number): InterpolatedPosition | n
     const b = positions[i + 1];
     const t1 = a[0];
     const t2 = b[0];
-    if (tick >= t1 && tick <= t2) {
+    if (tick >= t1 && tick < t2) {
       const lat1 = a[1];
       const lng1 = a[2];
-      const h1 = a.length > 3 ? (a[3] as number) : computeHeading(a, b);
+      const heading = computeHeading(a, b);
       const lat2 = b[1];
       const lng2 = b[2];
-      const h2 = b.length > 3 ? (b[3] as number) : h1;
 
       if (t2 === t1) {
-        return { lat: lat1, lng: lng1, heading: h1, stopped: true };
+        return { lat: lat1, lng: lng1, heading, stopped: true };
       }
 
-      const progress = (tick - t1) / (t2 - t1);
+      const linearProgress = (tick - t1 + tickProgress) / (t2 - t1);
       const stopped = lat1 === lat2 && lng1 === lng2;
+
+      const speed1 = a.length > 3 ? (a[3] as number) : 0;
+      const speed2 = b.length > 3 ? (b[3] as number) : 0;
+      const avgSpeed = (speed1 + speed2) / 2;
+
+      const easedProgress = stopped ? linearProgress : easeBySpeed(linearProgress, avgSpeed);
+
       return {
-        lat: lat1 + (lat2 - lat1) * progress,
-        lng: lng1 + (lng2 - lng1) * progress,
-        heading: h1 + (h2 - h1) * progress,
+        lat: lat1 + (lat2 - lat1) * easedProgress,
+        lng: lng1 + (lng2 - lng1) * easedProgress,
+        heading,
         stopped,
       };
     }
   }
 
   const last = positions[positions.length - 1];
+  const heading = positions.length > 1 ? computeHeading(positions[positions.length - 2], last) : 0;
   return {
     lat: last[1],
     lng: last[2],
-    heading: last.length > 3 ? (last[3] as number) : 0,
+    heading,
     stopped: true,
   };
 }
@@ -63,7 +80,10 @@ export function getLightState(light: TrafficLight, tick: number): LightState {
   return current;
 }
 
-function computeHeading(a: [number, number, number] | [number, number, number, number], b: [number, number, number] | [number, number, number, number]): number {
+function computeHeading(
+  a: [number, number, number] | [number, number, number, number] | [number, number, number, number, number],
+  b: [number, number, number] | [number, number, number, number] | [number, number, number, number, number],
+): number {
   const dLat = b[1] - a[1];
   const dLng = b[2] - a[2];
   if (dLat === 0 && dLng === 0) return 0;
