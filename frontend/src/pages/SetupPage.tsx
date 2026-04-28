@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import MapView from '../components/MapView';
-import mockSimulation from '../data/mockSimulation.json';
-import type { Simulation } from '../types/simulation';
+import { EMPTY_SIMULATION } from '../utils/frameSimulation';
 
-const simulation = mockSimulation as Simulation;
+const simulation = EMPTY_SIMULATION;
 
 type LightPhase = { color: 'green' | 'red'; seconds: string };
 
