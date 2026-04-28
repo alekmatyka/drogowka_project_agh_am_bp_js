@@ -9,7 +9,7 @@ interface Props extends PlaybackApi {
   simSecondsPerTick: number;
 }
 
-const SPEED_OPTIONS = [0.5, 1, 2, 4];
+const SPEED_OPTIONS = [1, 2, 4, 8];
 
 export default function PlaybackControls({
   currentTick,
@@ -48,14 +48,14 @@ export default function PlaybackControls({
           type="range"
           min={0}
           max={totalTicks}
-          step={0.1}
+          step={1}
           value={currentTick}
           onChange={e => seek(Number(e.target.value))}
           className="slider"
           style={{ '--progress': `${progressPct}%` } as CSSProperties}
         />
         <div className="flex" style={{ justifyContent: 'space-between', fontSize: 10, color: '#999' }}>
-          <span>tick {currentTick.toFixed(1)} / {totalTicks}</span>
+          <span>tick {currentTick.toFixed(0)} / {totalTicks}</span>
           <span>{progressPct.toFixed(0)}%</span>
         </div>
       </div>

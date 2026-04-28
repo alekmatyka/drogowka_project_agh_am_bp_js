@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip, useMapEvents } from 'react-leaflet';
+import { MapContainer, Polygon, TileLayer, Tooltip, useMapEvents } from 'react-leaflet';
 import type { Road, Simulation, TrafficLight } from '../types/simulation';
-import { getCarPosition, getLightState } from '../utils/simulation';
+import { getCarPosition } from '../utils/simulation';
 
 interface Props {
   simulation: Simulation;
   currentTick: number;
+  tickProgress?: number;
   interactive?: boolean;
 }
 
@@ -18,6 +19,9 @@ const LIGHT_COLOR: Record<string, string> = {
 const MAX_ZOOM = 18;
 // Połowa długości czarnej przerywanej kreski wokół światła (~15 m przy 50°N)
 const LIGHT_INDICATOR_HALF_LENGTH = 0.00015;
+// Rozmiar samochodu na mapie (około 17x8 m przy 50°N)
+const CAR_SIZE_LAT = 0.00010;
+const CAR_SIZE_LNG = 0.000075;
 
 function getLightIndicator(
   light: TrafficLight,
@@ -26,7 +30,6 @@ function getLightIndicator(
   const road = roads.find(r => r.id === light.roadId);
   if (!road || road.path.length < 2) return null;
 
-  // Segment drogi najbliższy pozycji światła
   let bestIdx = 0;
   let bestDist = Infinity;
   for (let i = 0; i < road.path.length - 1; i++) {
@@ -58,6 +61,39 @@ function getLightIndicator(
   ];
 }
 
+function getCarRectangle(lat: number, lng: number, heading: number): Array<[number, number]> {
+  const angleRad = ((0 - heading) * Math.PI) / 180;
+  const cosH = Math.cos(angleRad);
+  const sinH = Math.sin(angleRad);
+
+  // kompensacja zniekształcenia długości geograficznej (cos(lat))
+  const latScale = 1;
+  const lngScale = Math.cos((lat * Math.PI) / 180);
+
+  const corners = [
+    [-CAR_SIZE_LAT / 2, -CAR_SIZE_LNG / 2],
+    [CAR_SIZE_LAT / 2, -CAR_SIZE_LNG / 2],
+    [CAR_SIZE_LAT / 2, CAR_SIZE_LNG / 2],
+    [-CAR_SIZE_LAT / 2, CAR_SIZE_LNG / 2],
+  ];
+
+  return corners.map(([dLat, dLng]) => {
+    // przejście do „lokalnego układu metrycznego”
+    const x = dLng * lngScale;
+    const y = dLat * latScale;
+
+    // rotacja
+    const rx = x * cosH - y * sinH;
+    const ry = x * sinH + y * cosH;
+
+    // powrót do lat/lng
+    return [
+      lat + ry / latScale,
+      lng + rx / lngScale,
+    ];
+  });
+}
+
 function ZoomWatcher({ onZoom }: { onZoom: (z: number) => void }) {
   const map = useMapEvents({
     zoomend: () => onZoom(map.getZoom()),
@@ -68,10 +104,14 @@ function ZoomWatcher({ onZoom }: { onZoom: (z: number) => void }) {
   return null;
 }
 
-export default function MapView({ simulation, currentTick, interactive = true }: Props) {
-  const { metadata, roads, intersections, trafficLights, cars } = simulation;
-  const [zoom, setZoom] = useState(metadata.mapZoom);
-  const showIndicators = zoom >= MAX_ZOOM;
+export default function MapView({
+  simulation,
+  currentTick,
+  tickProgress = 0,
+  interactive = true,
+}: Props) {
+  const { metadata, cars } = simulation;
+  const [, setZoom] = useState(metadata.mapZoom);
 
   return (
     <MapContainer
@@ -94,94 +134,27 @@ export default function MapView({ simulation, currentTick, interactive = true }:
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
 
-      {roads.map(road => (
-        <Polyline
-          key={road.id}
-          positions={road.path}
-          pathOptions={{
-            color: '#0891b2',
-            weight: 5,
-            opacity: 0.45,
-            lineCap: 'round',
-          }}
-        />
-      ))}
-
-      {intersections.map(inter => (
-        <CircleMarker
-          key={inter.id}
-          center={inter.position}
-          radius={3}
-          pathOptions={{
-            color: '#0f172a',
-            weight: 1,
-            fillColor: '#0f172a',
-            fillOpacity: 0.35,
-          }}
-        />
-      ))}
-
-      {/* Czarne przerywane kreski — tylko na maksymalnym zoomie */}
-      {showIndicators &&
-        trafficLights.map(light => {
-          const indicator = getLightIndicator(light, roads);
-          if (!indicator) return null;
-          return (
-            <Polyline
-              key={`${light.id}-indicator`}
-              positions={indicator}
-              pathOptions={{
-                color: '#000',
-                weight: 2,
-                opacity: 0.9,
-                dashArray: '4 4',
-                lineCap: 'butt',
-              }}
-            />
-          );
-        })}
-
-      {trafficLights.map(light => {
-        const state = getLightState(light, currentTick);
-        return (
-          <CircleMarker
-            key={light.id}
-            center={light.position}
-            radius={6}
-            pathOptions={{
-              color: '#0f172a',
-              weight: 2,
-              fillColor: LIGHT_COLOR[state],
-              fillOpacity: 1,
-            }}
-          >
-            <Tooltip direction="top" offset={[0, -4]}>
-              {light.axis} · {state}
-            </Tooltip>
-          </CircleMarker>
-        );
-      })}
-
       {cars.map(car => {
-        const pos = getCarPosition(car, currentTick);
+        const pos = getCarPosition(car, currentTick, tickProgress);
         if (!pos) return null;
         const color = car.color ?? '#3b82f6';
+        const fillColor = pos.stopped ? shade(color, -10) : color;
+        const corners = getCarRectangle(pos.lat, pos.lng, pos.heading);
         return (
-          <CircleMarker
+          <Polygon
             key={car.id}
-            center={[pos.lat, pos.lng]}
-            radius={8}
+            positions={corners}
             pathOptions={{
               color: '#0f172a',
               weight: 2,
-              fillColor: pos.stopped ? shade(color, -10) : color,
+              fillColor,
               fillOpacity: 1,
             }}
           >
             <Tooltip direction="top" offset={[0, -6]} permanent={false}>
               {car.label ?? car.id}
             </Tooltip>
-          </CircleMarker>
+          </Polygon>
         );
       })}
     </MapContainer>
