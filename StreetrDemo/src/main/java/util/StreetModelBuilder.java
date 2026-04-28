@@ -25,7 +25,7 @@ public class StreetModelBuilder {
     public StreetModelBuilder() throws FactoryException {
 
         CoordinateReferenceSystem sourceCRS = CRS.decode("EPSG:4326");
-        CoordinateReferenceSystem targetCRS = CRS.decode("EPSG:2175");
+        CoordinateReferenceSystem targetCRS = CRS.decode("EPSG:2178");
         transform = CRS.findMathTransform(sourceCRS, targetCRS);
     }
 
