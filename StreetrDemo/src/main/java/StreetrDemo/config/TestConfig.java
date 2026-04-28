@@ -5,6 +5,14 @@ import StreetrDemo.Repo.CarPositionJdbcRepository;
 import StreetrDemo.service.TestJsonExportService;
 import StreetrDemo.service.TestSimulationService;
 import jakarta.annotation.PostConstruct;
+import org.geotools.api.referencing.FactoryException;
+import org.geotools.api.referencing.NoSuchAuthorityCodeException;
+import org.geotools.api.referencing.crs.CoordinateReferenceSystem;
+import org.geotools.api.referencing.operation.MathTransform;
+import org.geotools.api.referencing.operation.TransformException;
+import org.geotools.geometry.jts.JTS;
+import org.geotools.referencing.CRS;
+import org.locationtech.jts.geom.Coordinate;
 import org.springframework.context.annotation.Configuration;
 
 import java.time.Instant;
@@ -27,6 +35,7 @@ public class TestConfig {
     @PostConstruct
     public void init() {
         System.out.println("TEST CONFIG");
+
         CarPosition carPosition = new CarPosition(
                 UUID.randomUUID(),
                 1,

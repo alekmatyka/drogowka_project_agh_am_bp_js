@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.geotools.api.referencing.FactoryException;
 import org.geotools.api.referencing.crs.CoordinateReferenceSystem;
 import org.geotools.api.referencing.operation.MathTransform;
+import org.geotools.api.referencing.operation.TransformException;
 import org.geotools.geometry.jts.JTS;
 import org.geotools.referencing.CRS;
 import org.locationtech.jts.geom.Coordinate;
@@ -24,8 +25,8 @@ public class StreetModelBuilder {
 
     public StreetModelBuilder() throws FactoryException {
 
-        CoordinateReferenceSystem sourceCRS = CRS.decode("EPSG:4326");
-        CoordinateReferenceSystem targetCRS = CRS.decode("EPSG:2178");
+        CoordinateReferenceSystem sourceCRS = CRS.decode("EPSG:4326",true);
+        CoordinateReferenceSystem targetCRS = CRS.decode("EPSG:2178",true);
         transform = CRS.findMathTransform(sourceCRS, targetCRS);
     }
 

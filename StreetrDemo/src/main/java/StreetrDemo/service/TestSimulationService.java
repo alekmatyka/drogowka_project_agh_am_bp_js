@@ -46,7 +46,7 @@ public class TestSimulationService {
         List<CarPosition> batch = new ArrayList<>();
         System.out.println(simulation.getCars().size());
 
-        for(int i = 0; i<100; i++){
+        for(int i = 0; i<1000; i++){
             simulation.updateSimulation();
             batch.addAll(simulation.getSnapshot(i));
 //            System.out.println(batch.size());

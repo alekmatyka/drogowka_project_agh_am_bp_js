@@ -38,8 +38,8 @@ public class SimulationEngine {
         this.uuid = uuid;
 
 
-        CoordinateReferenceSystem targetCRS  = CRS.decode("EPSG:4326");
-        CoordinateReferenceSystem sourceCRS = CRS.decode("EPSG:2178");
+        CoordinateReferenceSystem targetCRS  = CRS.decode("EPSG:4326",true);
+        CoordinateReferenceSystem sourceCRS  = CRS.decode("EPSG:2178",true);
         transform = CRS.findMathTransform(sourceCRS, targetCRS);
     }
 
