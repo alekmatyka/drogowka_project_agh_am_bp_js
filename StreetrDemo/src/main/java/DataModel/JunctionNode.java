@@ -1,6 +1,7 @@
 package DataModel;
 
 
+import SimulationBackend.Car;
 import org.locationtech.jts.geom.Coordinate;
 
 import java.util.*;
@@ -12,6 +13,8 @@ public class JunctionNode {
     Set<JunctionNode> outgoingNodes = new HashSet<>();
     //all street fragments connected
     Map<JunctionNode, StreetFragment> streetsMap = new HashMap<>();
+    //incoming cars
+    private Set<Car> approachingCars = new HashSet<>();
 
     public JunctionNode(Coordinate coordinate){
         this.coordinate = coordinate;
@@ -31,6 +34,18 @@ public class JunctionNode {
 
     public Map<JunctionNode, StreetFragment> getStreetsMap() {
         return streetsMap;
+    }
+
+    public void addCar(Car car) {
+        approachingCars.add(car);
+    }
+
+    public void removeCar(Car car) {
+        approachingCars.remove(car);
+    }
+
+    public Set<Car> getApproachingCars() {
+        return approachingCars;
     }
 
     @Override

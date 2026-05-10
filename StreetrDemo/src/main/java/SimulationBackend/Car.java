@@ -54,6 +54,81 @@ public class Car {
         }
     }
 
+    public int getNextNodeIndex() {
+        return nextNodeIndex;
+    }
+
+    public boolean isFirstToNode(JunctionNode node) {
+        if (nextNodeIndex >= path.size() || !node.equals(path.get(nextNodeIndex))) {
+            return false;
+        }
+
+        JunctionNode myPreviousNode = path.get(nextNodeIndex - 1);
+        double myDist = this.position.distance(new Vector2d(node.getCoordinate()));
+
+        //only approaching cars
+        for (Car car : node.getApproachingCars()) {
+            //not myself and not from other directions
+            if (car == this || !car.path.get(car.getNextNodeIndex() - 1).equals(myPreviousNode))  continue;
+
+            double otherDist = car.getPosition().distance(new Vector2d(node.getCoordinate()));
+            if (otherDist < myDist - 0.5) { //TODO do przetestowania czy chcemy jakiś margines do sprawdzania czy nie
+                return false;
+            }
+
+            if (Math.abs(otherDist - myDist) < 0.5 && car.getId() < this.id) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+
+    public boolean hasRightOfWay(JunctionNode node) {
+        // jesteśmy pierwsi do węzła, to nic
+        if (!isFirstToNode(node)) return false;
+
+        // ŚWIATŁA
+        // if (node.hasTrafficLights()) return node.isGreenFor(this);
+
+        Vector2d myVector = getIncomingVector();
+        double myDist = this.position.distance(new Vector2d(node.getCoordinate()));
+
+        for (Car other : node.getApproachingCars()) {
+            if (other == this) continue;
+
+            if (!other.isFirstToNode(node)) continue;
+
+            Vector2d otherVector = other.getIncomingVector();
+
+            // iloczyn wektorowy jak większy od 0 to jest na prawo od nas
+            double crossProduct = myVector.getX() * otherVector.getY() - myVector.getY() * otherVector.getX();
+
+            if (crossProduct > 0) {
+                double otherDist = other.getPosition().distance(new Vector2d(node.getCoordinate()));
+
+                if (otherDist < 15.0) {
+                    if (otherDist < myDist + 0.5) {
+                        return false;
+                    }
+
+                    // Jeśli odległości są identyczne, ID decyduje
+                    if (Math.abs(otherDist - myDist) < 0.5 && other.getId() < this.id) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    private Vector2d getIncomingVector() {
+        JunctionNode prev = path.get(nextNodeIndex - 1);
+        JunctionNode current = path.get(nextNodeIndex);
+        return Vector2d.fromPoints(prev.getCoordinate(), current.getCoordinate());
+    }
+
+
     public void move(double deltaTime, List<Car> allCars) {
         if (nextNodeIndex >= path.size()) return;
 
@@ -64,25 +139,37 @@ public class Car {
             double distanceToTarget = position.distance(target);
             //TODO jak ulica nie bedzie miała maxSpeed to linka niżej się wywali ale chyba wszustkie mają
             double maxSpeedForRoad = usedRoads.get(nextNodeIndex - 1).getSpeedLimit() / 3.6;
-            double distanceToFront = getDistanceToCarInFront(allCars);
+            double myTargetSpeed = maxSpeedForRoad * this.maxSpeedMultiplier;
+
 
             // Reagowanie na bliskie samochody
-            if (distanceToFront < safeDistance + 5.0) { // Zaczynamy reagować na 5m
-                if (distanceToFront <= safeDistance) {
-                    this.speed = 0; // hamowanie bo się rozwalisz
-                } else {
-                    // Zwalnianie do auta przed nami
-                    double speedFactor = Math.min(1.0, (distanceToFront - safeDistance) / 5.0);
-                    maxSpeedForRoad = maxSpeedForRoad * speedFactor;
-                }
+            double distanceToFront = getDistanceToCarInFront(allCars);
+            if (distanceToFront < safeDistance + 5.0) {
+                double speedFactor = Math.max(0, (distanceToFront - safeDistance) / 5.0);
+                myTargetSpeed = Math.min(myTargetSpeed, myTargetSpeed * speedFactor);
+                if (distanceToFront <= safeDistance) myTargetSpeed = 0;
             }
 
 
             double stepDistance = speed * remainingTime;
 
             if (distanceToTarget <= stepDistance) {
+
+                double distToFront = getDistanceToCarInFront(allCars);
+                if (distToFront <= safeDistance) {
+                    this.speed = 0;
+                    return;
+                }
+
                 double timeToReach = (speed > 0) ? distanceToTarget / speed : 0;
                 remainingTime -= timeToReach;
+
+                if (!hasRightOfWay(path.get(nextNodeIndex))) {
+                    this.speed = 0;
+                    position.setX(target.getX());
+                    position.setY(target.getY());
+                    return;
+                }
 
                 position.setX(target.getX());
                 position.setY(target.getY());
@@ -94,6 +181,13 @@ public class Car {
                 if (nextNodeIndex >= path.size()) {
                     this.speed = 0;
                     return; // Koniec trasy
+                }
+
+                double distAfterTurn = getDistanceToCarInFront(allCars);
+                if (distAfterTurn <= safeDistance) {
+                    // Jeśli za skrętem nie ma miejsca
+                    this.speed = 0;
+                    return;
                 }
 
                 // Nowa prędkość po skręcie
@@ -112,13 +206,30 @@ public class Car {
                 // while ciągnie ruch do następnego węzła po przejechaniu przez węzeł
             } else {
 
-                if (this.speed < maxSpeedForRoad * this.maxSpeedMultiplier) {
-                    this.speed += this.accelerationRate * remainingTime;
-                    if (this.speed > maxSpeedForRoad * this.maxSpeedMultiplier) this.speed = maxSpeedForRoad * this.maxSpeedMultiplier;
-                } else if (this.speed > maxSpeedForRoad * this.maxSpeedMultiplier) {
-                    // Hamowanie silniejsze niż przyspieszanie dla bezpieczeństwa
+                if (myTargetSpeed < this.speed) {
+                    // samochody przed nami
                     this.speed -= (this.accelerationRate * 2) * remainingTime;
-                    if (this.speed < maxSpeedForRoad *this.maxSpeedMultiplier) this.speed = maxSpeedForRoad * this.maxSpeedMultiplier;
+                    if (this.speed < myTargetSpeed) this.speed = myTargetSpeed;
+                }
+                // zwalnianie do skrzyżowania bez pierwszeńśtwa
+                else if (distanceToTarget < 10.0 && !hasRightOfWay(path.get(nextNodeIndex))) {
+                    double approachLimit = (distanceToTarget / 10.0) * (maxSpeedForRoad * 0.5);
+                    if (this.speed > approachLimit) {
+                        this.speed -= (this.accelerationRate * 2) * remainingTime;
+                        if (this.speed < approachLimit) this.speed = approachLimit;
+                    }
+                }
+                // przyśpieszenie
+                else if (this.speed < maxSpeedForRoad * this.maxSpeedMultiplier) {
+                    this.speed += this.accelerationRate * remainingTime;
+                    if (this.speed > maxSpeedForRoad * this.maxSpeedMultiplier)
+                        this.speed = maxSpeedForRoad * this.maxSpeedMultiplier;
+                }
+                // spowolnienie np po zakręcie
+                else if (this.speed > maxSpeedForRoad * this.maxSpeedMultiplier) {
+                    this.speed -= (this.accelerationRate * 2) * remainingTime;
+                    if (this.speed < maxSpeedForRoad * this.maxSpeedMultiplier)
+                        this.speed = maxSpeedForRoad * this.maxSpeedMultiplier;
                 }
 
                 stepDistance = speed * remainingTime;
