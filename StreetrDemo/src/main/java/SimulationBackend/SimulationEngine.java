@@ -34,7 +34,7 @@ public class SimulationEngine {
         this.spawnRate = rate;
         this.deltaTime = simulationTick;
         this.entryNodes = EntryNodes(nodes);
-        this.pathCalculator = new PathCalculation(nodes);
+        this.pathCalculator = new PathCalculation(nodes, 0.5);
         this.cars = spawnInitials(initialCars, nodes, this.pathCalculator);
         this.uuid = uuid;
 

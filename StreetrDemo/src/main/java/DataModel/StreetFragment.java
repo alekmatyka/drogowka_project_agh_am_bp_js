@@ -22,4 +22,8 @@ public class StreetFragment {
     public StreetProperties getStreetProperties() {
         return streetProperties;
     }
+
+    public double getLength() {
+        return length;
+    }
 }
