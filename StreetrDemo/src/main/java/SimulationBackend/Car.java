@@ -37,8 +37,9 @@ public class Car {
         this.nextNodeIndex = 1;
         this.accelerationRate = accelerationRate; // m/s
         this.usedRoads = new ArrayList<StreetProperties>();
-        if (!path.isEmpty()) {
+        if (!path.isEmpty() && path.size() > 1) {
             this.position = new Vector2d(path.get(0).getCoordinate());
+            path.get(1).addCar(this);
             initializeRoad();
         }
         this.id = id;
@@ -178,10 +179,14 @@ public class Car {
                 int currentIndex = nextNodeIndex;
                 nextNodeIndex++;
 
+                path.get(nextNodeIndex).removeCar(this);
+
                 if (nextNodeIndex >= path.size()) {
                     this.speed = 0;
                     return; // Koniec trasy
                 }
+
+                path.get(nextNodeIndex).addCar(this);
 
                 double distAfterTurn = getDistanceToCarInFront(allCars);
                 if (distAfterTurn <= safeDistance) {
