@@ -11,6 +11,8 @@ public class JunctionNode {
 
     //only the outgoing nodes
     Set<JunctionNode> outgoingNodes = new HashSet<>();
+    //only ingoing nodes
+    Set<JunctionNode> ingoingNodes = new HashSet<>();
     //all street fragments connected
     Map<JunctionNode, StreetFragment> streetsMap = new HashMap<>();
     //incoming cars
@@ -28,6 +30,10 @@ public class JunctionNode {
         return outgoingNodes;
     }
 
+    public Set<JunctionNode> getIngoingNodes() {
+        return ingoingNodes;
+    }
+
     public void addStreet(StreetFragment streetFragment, JunctionNode node){
         streetsMap.put(node,streetFragment);
     }
@@ -42,6 +48,10 @@ public class JunctionNode {
 
     public void removeCar(Car car) {
         approachingCars.remove(car);
+    }
+
+    public void addIngoingNode(JunctionNode node){
+        ingoingNodes.add(node);
     }
 
     public Set<Car> getApproachingCars() {
