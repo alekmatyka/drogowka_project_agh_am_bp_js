@@ -179,7 +179,7 @@ public class Car {
                 int currentIndex = nextNodeIndex;
                 nextNodeIndex++;
 
-                path.get(nextNodeIndex).removeCar(this);
+                path.get(currentIndex).removeCar(this);
 
                 if (nextNodeIndex >= path.size()) {
                     this.speed = 0;

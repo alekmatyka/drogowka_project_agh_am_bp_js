@@ -109,7 +109,7 @@ public class StreetModelBuilder {
                 StreetFragment streetFragment = new StreetFragment(
                         nodesList.get(i),   nodesList.get(i-1), streetProperties);
                 //dodaj node przychodzący
-                nodesList.get(i+1).addIngoingNode(nodesList.get(i));
+                nodesList.get(i-1).addIngoingNode(nodesList.get(i));
 
                 nodesList.get(i).addStreet(streetFragment,nodesList.get(i-1));
                 nodesList.get(i-1).addStreet(streetFragment,nodesList.get(i));
