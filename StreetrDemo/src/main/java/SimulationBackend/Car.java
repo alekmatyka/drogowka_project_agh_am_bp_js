@@ -159,7 +159,7 @@ public class Car {
 
             if (distanceToTarget <= stepDistance) {
 
-                double distToFront = getDistanceToCarInFront(allCars);
+                double distToFront = getDistanceToCarInFront(path.get(nextNodeIndex).getApproachingCars().stream().toList());
                 if (distToFront <= safeDistance) {
                     this.speed = 0;
                     return;
@@ -191,7 +191,7 @@ public class Car {
 
                 path.get(nextNodeIndex).addCar(this);
 
-                double distAfterTurn = getDistanceToCarInFront(allCars);
+                double distAfterTurn = getDistanceToCarInFront(path.get(nextNodeIndex).getApproachingCars().stream().toList());
                 if (distAfterTurn <= safeDistance) {
                     // Jeśli za skrętem nie ma miejsca
                     this.speed = 0;
@@ -214,21 +214,20 @@ public class Car {
                 // while ciągnie ruch do następnego węzła po przejechaniu przez węzeł
             } else {
 
-                if (myTargetSpeed < this.speed) {
-                    // samochody przed nami
-                    this.speed -= (this.accelerationRate * 2) * remainingTime;
-                    if (this.speed < myTargetSpeed) this.speed = myTargetSpeed;
-                }
                 // zwalnianie do skrzyżowania bez pierwszeńśtwa
-                else if (distanceToTarget < 10.0 && !hasRightOfWay(path.get(nextNodeIndex))) {
+                if (distanceToTarget < 10.0 && !hasRightOfWay(path.get(nextNodeIndex))) {
                     double approachLimit = (distanceToTarget / 10.0) * (maxSpeedForRoad * 0.5);
                     if (this.speed > approachLimit) {
                         this.speed -= (this.accelerationRate * 2) * remainingTime;
                         if (this.speed < approachLimit) this.speed = approachLimit;
                     }
-                }
+                //spowalnianie
+                } else if (myTargetSpeed < this.speed) {
+                    // samochody przed nami
+                    this.speed -= (this.accelerationRate * 2) * remainingTime;
+                    if (this.speed < myTargetSpeed) this.speed = myTargetSpeed;
                 // przyśpieszenie
-                else if (this.speed < maxSpeedForRoad * this.maxSpeedMultiplier) {
+                } else if (this.speed < maxSpeedForRoad * this.maxSpeedMultiplier) {
                     this.speed += this.accelerationRate * remainingTime;
                     if (this.speed > maxSpeedForRoad * this.maxSpeedMultiplier)
                         this.speed = maxSpeedForRoad * this.maxSpeedMultiplier;
@@ -258,7 +257,7 @@ public class Car {
             if (other == this) continue;
 
             // Sprawdzamy czy jedziemy po tym samym segmencie
-            if (this.nextNodeIndex == other.nextNodeIndex &&
+            if (this.path.get(nextNodeIndex-1).equals(other.path.get(other.nextNodeIndex-1)) &&
                     this.path.get(nextNodeIndex).equals(other.path.get(other.nextNodeIndex))) {
 
                 // Sprawdzamy czy samochód przed nami jest bliżej nodea

@@ -4,6 +4,8 @@ import DataModel.JunctionNode;
 import SimulationBackend.Car;
 import SimulationBackend.Vector2d;
 
+import java.util.Comparator;
+
 public class RightHandResolver implements TrafficResolver{
     private final JunctionNode node;
 
@@ -21,6 +23,13 @@ public class RightHandResolver implements TrafficResolver{
 
         Vector2d myVector = car.getIncomingVector();
         double myDist = car.getPosition().distance(new Vector2d(node.getCoordinate()));
+
+        if (node.getApproachingCars().size() >= 4) {
+            // Sytuacja ekstremalna: puszczamy po prostu najniższe ID na skrzyżowaniu
+            Car minIdCar = node.getApproachingCars().stream()
+                    .min(Comparator.comparingInt(Car::getId)).orElse(car);
+            if (car == minIdCar) return true;
+        }
 
         for (Car other : node.getApproachingCars()) {
             if (other == car) continue;
