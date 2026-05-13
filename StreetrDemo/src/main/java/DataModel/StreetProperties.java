@@ -8,7 +8,10 @@ public class StreetProperties {
     private WayDirection wayDirection;
     private int speedLimit;
 
+    private String highway;
+
     public StreetProperties(JsonNode properties){
+
         this.id = properties.get("@id").textValue();
         if(!properties.path("name").isMissingNode())
             this.name = properties.get("name").textValue();
@@ -22,6 +25,10 @@ public class StreetProperties {
 
         if(properties.path("maxspeed").isMissingNode()) this.speedLimit = 50;
         else this.speedLimit = Integer.parseInt(properties.get("maxspeed").textValue());
+
+        if(!properties.path("highway").isMissingNode()){
+            this.highway = properties.get("highway").textValue();
+        }
     }
 
     public String getId() {
@@ -47,6 +54,7 @@ public class StreetProperties {
                 ", name='" + name + '\'' +
                 ", wayDirection=" + wayDirection +
                 ", speedLimit=" + speedLimit +
+                ", highway='" + highway + '\'' +
                 '}';
     }
 }

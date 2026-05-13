@@ -33,4 +33,8 @@ public class StreetModel {
     public List<JunctionNode> getNodes() {
         return junctionNodeMap.values().stream().toList();
     }
+
+    public boolean doesNodeExistsAtCoordinate(Coordinate coord){
+        return junctionNodeMap.containsKey(coord);
+    }
 }

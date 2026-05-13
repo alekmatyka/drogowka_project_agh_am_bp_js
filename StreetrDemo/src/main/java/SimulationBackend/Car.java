@@ -103,7 +103,8 @@ public class Car {
             Vector2d otherVector = other.getIncomingVector();
 
             // iloczyn wektorowy jak większy od 0 to jest na prawo od nas
-            double crossProduct = myVector.getX() * otherVector.getY() - myVector.getY() * otherVector.getX();
+            double crossProduct = Vector2d.crossProduct(myVector,otherVector);
+//            double crossProduct = myVector.getX() * otherVector.getY() - myVector.getY() * otherVector.getX();
 
             if (crossProduct > 0) {
                 double otherDist = other.getPosition().distance(new Vector2d(node.getCoordinate()));
@@ -198,7 +199,7 @@ public class Car {
                 // Nowa prędkość po skręcie
                 Vector2d currentVec = Vector2d.fromPoints(path.get(currentIndex - 1).getCoordinate(), path.get(currentIndex).getCoordinate());
                 Vector2d nextVec = Vector2d.fromPoints(path.get(currentIndex).getCoordinate(), path.get(nextNodeIndex).getCoordinate());
-                double cosAngle = calculateCos(currentVec, nextVec);
+                double cosAngle = Vector2d.calculateCos(currentVec, nextVec);
                 double turnFactor;
                 double threshold = 0.96; //około stopni kąt skrętu traktujemy jako "prostą" drogę na nodzie
                 if (cosAngle > threshold) {
@@ -271,14 +272,6 @@ public class Car {
             }
         }
         return minDistance;
-    }
-
-    private double calculateCos(Vector2d v1, Vector2d v2) {
-        double dotProduct = (v1.getX() * v2.getX()) + (v1.getY() * v2.getY());
-        double mag1 = Math.sqrt(v1.getX() * v1.getX() + v1.getY() * v1.getY());
-        double mag2 = Math.sqrt(v2.getX() * v2.getX() + v2.getY() * v2.getY());
-        if (mag1 * mag2 == 0) return 1.0;
-        return dotProduct / (mag1 * mag2);
     }
 
     public Vector2d getPosition() {

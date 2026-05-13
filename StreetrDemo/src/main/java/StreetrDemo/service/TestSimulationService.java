@@ -30,13 +30,13 @@ public class TestSimulationService {
 
     public UUID runTestSimulation(){
 
-        StreetModel model = modelBuilder.buildFromFile("nawojki.geojson");
+        StreetModel model = modelBuilder.buildFromFile("nawojki_traffic_lights.geojson");
         System.out.println(model.getNodes().size());
         SimulationEngine simulation = null;
 
         try {
              simulation = new SimulationEngine(UUID.randomUUID(), model.getNodes(),
-                    20.0, 10, 1.0);
+                     5.0, 80, 1.0);
         } catch (FactoryException e){
             e.printStackTrace();
             return null;

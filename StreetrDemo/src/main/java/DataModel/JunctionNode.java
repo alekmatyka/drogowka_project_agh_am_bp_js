@@ -1,6 +1,7 @@
 package DataModel;
 
 
+import DataModel.trafficResolvers.TrafficResolver;
 import SimulationBackend.Car;
 import org.locationtech.jts.geom.Coordinate;
 
@@ -17,6 +18,18 @@ public class JunctionNode {
     Map<JunctionNode, StreetFragment> streetsMap = new HashMap<>();
     //incoming cars
     private Set<Car> approachingCars = new HashSet<>();
+
+    private TrafficResolver trafficResolver;
+
+    private boolean simplePassThrough;
+
+    public void setSimplePassThrough(boolean simplePassThrough) {
+        this.simplePassThrough = simplePassThrough;
+    }
+
+    public void setTrafficResolver(TrafficResolver trafficResolver) {
+        this.trafficResolver = trafficResolver;
+    }
 
     public JunctionNode(Coordinate coordinate){
         this.coordinate = coordinate;

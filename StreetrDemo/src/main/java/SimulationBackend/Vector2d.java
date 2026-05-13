@@ -63,4 +63,16 @@ public class Vector2d {
     public String toString() {
         return "Pos(" + x + ", " + y + ")";
     }
+
+    public static double calculateCos(Vector2d v1, Vector2d v2) {
+        double dotProduct = (v1.getX() * v2.getX()) + (v1.getY() * v2.getY());
+        double mag1 = Math.sqrt(v1.getX() * v1.getX() + v1.getY() * v1.getY());
+        double mag2 = Math.sqrt(v2.getX() * v2.getX() + v2.getY() * v2.getY());
+        if (mag1 * mag2 == 0) return 1.0;
+        return dotProduct / (mag1 * mag2);
+    }
+
+    public static double crossProduct(Vector2d v1, Vector2d v2){
+        return v1.getX()*v2.getY() - v1.getY()*v2.getX();
+    }
 }

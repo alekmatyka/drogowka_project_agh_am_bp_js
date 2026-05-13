@@ -1,6 +1,8 @@
 package util;
 
 import DataModel.*;
+import DataModel.trafficResolvers.RightHandResolver;
+import DataModel.trafficResolvers.SimplePassThroughResolver;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.geotools.api.referencing.FactoryException;
@@ -11,12 +13,13 @@ import org.geotools.geometry.jts.JTS;
 import org.geotools.referencing.CRS;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.LineString;
+import org.locationtech.jts.geom.Point;
 import org.n52.jackson.datatype.jts.JtsModule;
 
 import java.io.File;
 import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 public class StreetModelBuilder {
 
@@ -34,6 +37,7 @@ public class StreetModelBuilder {
     public StreetModel buildFromFile(String path) {
         ObjectMapper objectMapper = new ObjectMapper();
         objectMapper.registerModule(new JtsModule());
+        Map<String, Point> trafficLightsMap = new HashMap<>();
         model = new StreetModel();
 
         try {
@@ -51,13 +55,30 @@ public class StreetModelBuilder {
             JsonNode features = root.get("features");
 
             for (JsonNode feature : features) {
+
                 JsonNode properties = feature.get("properties");
                 JsonNode geomNode = feature.get("geometry");
                 String id = properties.get("@id").textValue();
 
+                String highwayType = properties.get("highway").textValue();
+                if(!validHighwayType(highwayType)) continue;
+
+                if(highwayType.equals("traffic_signals")){
+                    Point point = (Point) JTS.transform(
+                            objectMapper.treeToValue(geomNode, Point.class),
+                            this.transform
+                    );
+                    trafficLightsMap.put(id,point);
+
+                    continue;
+                }
+
                 //extract street properties
                 StreetProperties streetProperties = new StreetProperties(properties);
                 System.out.println(streetProperties);
+
+
+
                 //extract street geometry
                 //change coordinates so that measured length is in meters
                 LineString transformedLine = (LineString)
@@ -71,7 +92,14 @@ public class StreetModelBuilder {
                 System.out.println("Nodes in line: "+ transformedLine.getCoordinates().length);
             }
 
+            for(Point p: trafficLightsMap.values()){
+                if(model.doesNodeExistsAtCoordinate(p.getCoordinate()))
+                    System.out.println("found corresponding node for traffic light");
+                else
+                    System.out.println("TRAFFIC LIGHT ERROR");
+            }
 
+            registerTrafficResolvers(model,trafficLightsMap);
 
         } catch (Exception e) {
             e.printStackTrace();
@@ -114,6 +142,33 @@ public class StreetModelBuilder {
                 nodesList.get(i).addStreet(streetFragment,nodesList.get(i-1));
                 nodesList.get(i-1).addStreet(streetFragment,nodesList.get(i));
             }
+        }
+
+    }
+
+
+    private boolean validHighwayType(String highwayType){
+        String[] invalidTypes = {"footway","steps","path","cycleway","pedestrian","service"};
+
+        for(String type:invalidTypes){
+            if(highwayType.equals(type)) return false;
+        }
+
+        return true;
+    }
+
+    private void  registerTrafficResolvers(StreetModel streetModel,Map<String, Point> trafficLightsMap){
+        for(JunctionNode node: streetModel.getNodes()){
+            System.out.println("connected street fragments: "+node.getStreetsMap().size());
+            if (node.getStreetsMap().size() <= 2) {
+                node.setTrafficResolver(new SimplePassThroughResolver());
+                node.setSimplePassThrough(true);
+            }else{
+                System.out.println("right-hand");
+                node.setTrafficResolver(new RightHandResolver(node));
+                node.setSimplePassThrough(false);
+            }
+
         }
 
     }
