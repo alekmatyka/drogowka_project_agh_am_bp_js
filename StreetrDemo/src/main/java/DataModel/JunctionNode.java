@@ -82,4 +82,8 @@ public class JunctionNode {
     public int hashCode() {
         return Objects.hashCode(coordinate);
     }
+
+    public boolean canCarPass(Car car){
+        return this.trafficResolver.canCarPass(car);
+    }
 }

@@ -15,7 +15,7 @@ public class Car {
     private int accelerationRate;
     private ArrayList<StreetProperties> usedRoads;
     private double length = 4.5;
-    private double safeDistance = 2.0;
+    private double safeDistance = 5.0;
     private double maxSpeedMultiplier;
 
     public double getSpeed() {
@@ -86,45 +86,47 @@ public class Car {
 
 
     public boolean hasRightOfWay(JunctionNode node) {
+
+        return node.canCarPass(this);
         // jesteśmy pierwsi do węzła, to nic
-        if (!isFirstToNode(node)) return false;
-
-        // ŚWIATŁA
-        // if (node.hasTrafficLights()) return node.isGreenFor(this);
-
-        Vector2d myVector = getIncomingVector();
-        double myDist = this.position.distance(new Vector2d(node.getCoordinate()));
-
-        for (Car other : node.getApproachingCars()) {
-            if (other == this) continue;
-
-            if (!other.isFirstToNode(node)) continue;
-
-            Vector2d otherVector = other.getIncomingVector();
-
-            // iloczyn wektorowy jak większy od 0 to jest na prawo od nas
-            double crossProduct = Vector2d.crossProduct(myVector,otherVector);
-//            double crossProduct = myVector.getX() * otherVector.getY() - myVector.getY() * otherVector.getX();
-
-            if (crossProduct > 0) {
-                double otherDist = other.getPosition().distance(new Vector2d(node.getCoordinate()));
-
-                if (otherDist < 15.0) {
-                    if (otherDist < myDist + 0.5) {
-                        return false;
-                    }
-
-                    // Jeśli odległości są identyczne, ID decyduje
-                    if (Math.abs(otherDist - myDist) < 0.5 && other.getId() < this.id) {
-                        return false;
-                    }
-                }
-            }
-        }
-        return true;
+//        if (!isFirstToNode(node)) return false;
+//
+//        // ŚWIATŁA
+//        // if (node.hasTrafficLights()) return node.isGreenFor(this);
+//
+//        Vector2d myVector = getIncomingVector();
+//        double myDist = this.position.distance(new Vector2d(node.getCoordinate()));
+//
+//        for (Car other : node.getApproachingCars()) {
+//            if (other == this) continue;
+//
+//            if (!other.isFirstToNode(node)) continue;
+//
+//            Vector2d otherVector = other.getIncomingVector();
+//
+//            // iloczyn wektorowy jak większy od 0 to jest na prawo od nas
+//            double crossProduct = Vector2d.crossProduct(myVector,otherVector);
+////            double crossProduct = myVector.getX() * otherVector.getY() - myVector.getY() * otherVector.getX();
+//
+//            if (crossProduct > 0) {
+//                double otherDist = other.getPosition().distance(new Vector2d(node.getCoordinate()));
+//
+//                if (otherDist < 15.0) {
+//                    if (otherDist < myDist + 0.5) {
+//                        return false;
+//                    }
+//
+//                    // Jeśli odległości są identyczne, ID decyduje
+//                    if (Math.abs(otherDist - myDist) < 0.5 && other.getId() < this.id) {
+//                        return false;
+//                    }
+//                }
+//            }
+//        }
+//        return true;
     }
 
-    private Vector2d getIncomingVector() {
+    public Vector2d getIncomingVector() {
         JunctionNode prev = path.get(nextNodeIndex - 1);
         JunctionNode current = path.get(nextNodeIndex);
         return Vector2d.fromPoints(prev.getCoordinate(), current.getCoordinate());

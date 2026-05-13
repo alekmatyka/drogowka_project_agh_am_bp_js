@@ -161,7 +161,7 @@ public class StreetModelBuilder {
         for(JunctionNode node: streetModel.getNodes()){
             System.out.println("connected street fragments: "+node.getStreetsMap().size());
             if (node.getStreetsMap().size() <= 2) {
-                node.setTrafficResolver(new SimplePassThroughResolver());
+                node.setTrafficResolver(new RightHandResolver(node));
                 node.setSimplePassThrough(true);
             }else{
                 System.out.println("right-hand");
