@@ -23,6 +23,16 @@ public class JunctionNode {
 
     private boolean simplePassThrough;
 
+    private boolean hasLights = false;
+
+    public boolean hasLights() {
+        return hasLights;
+    }
+
+    public void setHasLights(boolean hasLights) {
+        this.hasLights = hasLights;
+    }
+
     public void setSimplePassThrough(boolean simplePassThrough) {
         this.simplePassThrough = simplePassThrough;
     }
@@ -85,5 +95,10 @@ public class JunctionNode {
 
     public boolean canCarPass(Car car){
         return this.trafficResolver.canCarPass(car);
+    }
+
+
+    public void updateTrafficResolver(){
+        this.trafficResolver.update();
     }
 }

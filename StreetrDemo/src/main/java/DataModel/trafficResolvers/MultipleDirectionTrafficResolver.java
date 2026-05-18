@@ -7,4 +7,8 @@ public class MultipleDirectionTrafficResolver implements TrafficResolver{
     public boolean canCarPass(Car car) {
         return false;
     }
+
+    @Override
+    public void update() {
+    }
 }

@@ -3,6 +3,7 @@ package util;
 import DataModel.*;
 import DataModel.trafficResolvers.RightHandResolver;
 import DataModel.trafficResolvers.SimplePassThroughResolver;
+import DataModel.trafficResolvers.SingleDirectionStreetLightResolver;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.geotools.api.referencing.FactoryException;
@@ -169,6 +170,14 @@ public class StreetModelBuilder {
                 node.setSimplePassThrough(false);
             }
 
+        }
+
+        for (String streetLightId: trafficLightsMap.keySet()){
+            JunctionNode node = model.getOrCreateNode(trafficLightsMap.get(streetLightId).getCoordinate());
+            if(node.getStreetsMap().size()<=2){
+                node.setTrafficResolver(new SingleDirectionStreetLightResolver(node,20,20));
+                node.setHasLights(true);
+            }
         }
 
     }

@@ -8,4 +8,8 @@ public class SimplePassThroughResolver implements TrafficResolver{
         return true;
     }
     //zwykle łączenie dwóch odcinków drogi
+
+    @Override
+    public void update() {
+    }
 }

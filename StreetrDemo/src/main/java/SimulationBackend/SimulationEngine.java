@@ -91,6 +91,10 @@ public class SimulationEngine {
             spawnAccumulator %= spawnRate;
         }
 
+        for(JunctionNode node: nodes){
+            if(node.hasLights()) node.updateTrafficResolver();
+        }
+
         for (int i = cars.size() - 1; i >= 0; i--) {
             Car car = cars.get(i);
             car.move(this.deltaTime, this.cars);

@@ -59,4 +59,8 @@ public class RightHandResolver implements TrafficResolver{
         }
         return true;
     }
+
+    @Override
+    public void update() {
+    }
 }
