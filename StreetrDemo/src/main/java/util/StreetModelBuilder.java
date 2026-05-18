@@ -1,6 +1,7 @@
 package util;
 
 import DataModel.*;
+import DataModel.trafficResolvers.MultipleDirectionTrafficResolver;
 import DataModel.trafficResolvers.RightHandResolver;
 import DataModel.trafficResolvers.SimplePassThroughResolver;
 import DataModel.trafficResolvers.SingleDirectionStreetLightResolver;
@@ -177,6 +178,11 @@ public class StreetModelBuilder {
             if(node.getStreetsMap().size()<=2){
                 node.setTrafficResolver(new SingleDirectionStreetLightResolver(node,20,20));
                 node.setHasLights(true);
+                System.out.println("set " + streetLightId + " as single-direction lights");
+            } else {
+                node.setTrafficResolver(new MultipleDirectionTrafficResolver(node,15,15));
+                node.setHasLights(true);
+                System.out.println("set " + streetLightId + " as multi-direction lights");
             }
         }
 

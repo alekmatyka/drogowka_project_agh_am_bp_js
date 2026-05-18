@@ -30,7 +30,7 @@ public class TestSimulationService {
 
     public UUID runTestSimulation(){
 
-        StreetModel model = modelBuilder.buildFromFile("mogilskie.geojson");
+        StreetModel model = modelBuilder.buildFromFile("nawojki_lights.geojson");
         System.out.println(model.getNodes().size());
         SimulationEngine simulation = null;
 

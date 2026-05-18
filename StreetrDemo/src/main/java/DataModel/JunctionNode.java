@@ -6,6 +6,7 @@ import SimulationBackend.Car;
 import org.locationtech.jts.geom.Coordinate;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 public class JunctionNode {
     private Coordinate coordinate;
@@ -79,6 +80,10 @@ public class JunctionNode {
 
     public Set<Car> getApproachingCars() {
         return approachingCars;
+    }
+
+    public Set<Car> getApproachingCarsFrom(List<JunctionNode> nodes){
+        return approachingCars.stream().filter(car -> nodes.contains(car.previousNode())).collect(Collectors.toSet());
     }
 
     @Override

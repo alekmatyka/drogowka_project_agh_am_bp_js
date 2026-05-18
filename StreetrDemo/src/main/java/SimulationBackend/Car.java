@@ -282,6 +282,10 @@ public class Car {
     public boolean hasFinished() {
         return nextNodeIndex >= path.size();
     }
+
+    public JunctionNode previousNode(){
+        return path.get(nextNodeIndex-1);
+    }
 }
 
 
