@@ -63,4 +63,36 @@ public class TestSimulationService {
 
         return simulation.getUuid();
     }
+
+    public void runTestSimulationFromId(UUID uuid){
+        StreetModel model = modelBuilder.buildFromFileWithUUID(uuid);
+        System.out.println(model.getNodes().size());
+        SimulationEngine simulation = null;
+
+        try {
+            simulation = new SimulationEngine(uuid, model.getNodes(),
+                    1.0, 100, 1.0);
+        } catch (FactoryException e){
+            e.printStackTrace();
+        }
+
+        System.out.println("UUID: "+simulation.getUuid());
+        List<CarPosition> batch = new ArrayList<>();
+        System.out.println(simulation.getCars().size());
+
+        for(int i = 0; i<1000; i++){
+            simulation.updateSimulation();
+            batch.addAll(simulation.getSnapshot(i));
+//            System.out.println(batch.size());
+            if(batch.size()>1000){
+                carPositionJdbcRepository.batchInsert(batch);
+                batch.clear();
+            }
+
+        }
+        if(!batch.isEmpty()){
+            carPositionJdbcRepository.batchInsert(batch);
+        }
+        batch.clear();
+    }
 }

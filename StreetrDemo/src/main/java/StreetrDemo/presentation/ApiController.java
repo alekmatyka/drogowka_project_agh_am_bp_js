@@ -1,0 +1,96 @@
+package StreetrDemo.presentation;
+
+import StreetrDemo.service.JsonImportService;
+import StreetrDemo.service.TestJsonExportService;
+import StreetrDemo.service.TestSimulationService;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.UUID;
+
+@RestController
+public class ApiController {
+
+    private final JsonImportService jsonImportService;
+    private final TestSimulationService testSimulationService;
+    private final TestJsonExportService testJsonExportService;
+
+    public ApiController(JsonImportService jsonImportService, TestSimulationService testSimulationService, TestJsonExportService testJsonExportService) {
+        this.jsonImportService = jsonImportService;
+        this.testSimulationService = testSimulationService;
+        this.testJsonExportService = testJsonExportService;
+    }
+
+
+    @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> uploadJson(@RequestParam MultipartFile jsonFile){
+        try{
+            String jsonContent = new String(jsonFile.getBytes());
+            UUID id = jsonImportService.saveGeoJson(jsonContent);
+
+            return ResponseEntity.status(200).body(id);
+        } catch (Exception e){
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+
+    }
+
+    @PostMapping(value = "/run")
+    public ResponseEntity<?> runSimulation(@RequestParam UUID uuid){
+        try{
+            System.out.println(uuid);
+            testSimulationService.runTestSimulationFromId(uuid);
+
+            return ResponseEntity.status(200).body("recieved");
+        } catch (Exception e){
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+
+    }
+
+    @GetMapping(value = "/download")
+    public ResponseEntity<Resource> downloadSimulation(@RequestParam UUID uuid){
+        try{
+            Path outputDir = Paths.get("out");
+            Path path = outputDir.resolve("simulation-" + uuid + ".json");
+            if(Files.notExists(path)){
+                testJsonExportService.exportSimulation(uuid);
+            }
+            if(Files.notExists(path)){
+                return ResponseEntity.notFound().build();
+            }
+            File file = path.toFile();
+            Resource resource = new FileSystemResource(file);
+
+            return ResponseEntity.ok()
+                    // Tells the browser to treat it as a downloadable file
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\""+"simulation-" + uuid+".json\"")
+                    // Keeps the JSON content type
+                    .contentType(MediaType.APPLICATION_JSON)
+                    // Optional: Provides progress bars for the client if they know the total size
+                    .contentLength(file.length())
+                    .body(resource);
+
+
+
+        } catch (Exception e){
+            e.printStackTrace();
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+
+    }
+}

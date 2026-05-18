@@ -3,6 +3,8 @@ package StreetrDemo.service;
 import StreetrDemo.Repo.CarPositionJdbcRepository;
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.core.ObjectCodec;
+import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.stereotype.Service;
 
 import java.io.FileOutputStream;
@@ -31,16 +33,26 @@ public class TestJsonExportService {
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+        Path modelDir = Paths.get("geojson");
 
 
         Path file = outputDir.resolve("simulation-" + simulationId + ".json");
+        Path modelFile = modelDir.resolve("data-"+simulationId+".json");
         try (OutputStream os = new FileOutputStream(file.toFile())) {
 
             JsonFactory factory = new JsonFactory();
             JsonGenerator gen = factory.createGenerator(os);
 
+
+
+
             gen.writeStartObject();
             gen.writeStringField("simulationId", simulationId.toString());
+            if(Files.exists(modelFile)){
+                String data = Files.readString(modelFile);
+
+                gen.writeRaw(", \"model\": " + data);
+            }
             gen.writeArrayFieldStart("frames");
 
             final Instant[] currentTime = {null};

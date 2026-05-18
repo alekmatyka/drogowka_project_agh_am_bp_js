@@ -20,6 +20,9 @@ import org.n52.jackson.datatype.jts.JtsModule;
 
 import java.io.File;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -186,5 +189,74 @@ public class StreetModelBuilder {
             }
         }
 
+    }
+
+
+    public StreetModel buildFromFileWithUUID(UUID uuid) {
+        ObjectMapper objectMapper = new ObjectMapper();
+        objectMapper.registerModule(new JtsModule());
+        Map<String, Point> trafficLightsMap = new HashMap<>();
+        model = new StreetModel();
+        Path outputDir = Paths.get("geojson");
+        Path file = outputDir.resolve("data-" + uuid + ".json");
+
+        try {
+            String data = Files.readString(file);
+
+            JsonNode root = objectMapper.readTree(data);
+            //features
+            JsonNode features = root.get("features");
+
+            for (JsonNode feature : features) {
+
+                JsonNode properties = feature.get("properties");
+                JsonNode geomNode = feature.get("geometry");
+                String id = properties.get("@id").textValue();
+
+                String highwayType = properties.get("highway").textValue();
+                if(!validHighwayType(highwayType)) continue;
+
+                if(highwayType.equals("traffic_signals")){
+                    Point point = (Point) JTS.transform(
+                            objectMapper.treeToValue(geomNode, Point.class),
+                            this.transform
+                    );
+                    trafficLightsMap.put(id,point);
+
+                    continue;
+                }
+
+                //extract street properties
+                StreetProperties streetProperties = new StreetProperties(properties);
+                System.out.println(streetProperties);
+
+
+
+                //extract street geometry
+                //change coordinates so that measured length is in meters
+                LineString transformedLine = (LineString)
+                        JTS.transform(objectMapper
+                                        .treeToValue(geomNode, LineString.class),
+                                this.transform);
+
+                addGeometryToModel(transformedLine, streetProperties);
+
+//                System.out.println(properties);
+                System.out.println("Nodes in line: "+ transformedLine.getCoordinates().length);
+            }
+
+            for(Point p: trafficLightsMap.values()){
+                if(model.doesNodeExistsAtCoordinate(p.getCoordinate()))
+                    System.out.println("found corresponding node for traffic light");
+                else
+                    System.out.println("TRAFFIC LIGHT ERROR");
+            }
+
+            registerTrafficResolvers(model,trafficLightsMap);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return model;
     }
 }

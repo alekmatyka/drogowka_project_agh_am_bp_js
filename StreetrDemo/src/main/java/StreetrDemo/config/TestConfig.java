@@ -49,8 +49,8 @@ public class TestConfig {
 
 
         System.out.println("TEST CONFIG");
-        UUID uuid =  testSimulationService.runTestSimulation();
-        testJsonExportService.exportSimulation(uuid);
+//        UUID uuid =  testSimulationService.runTestSimulation();
+//        testJsonExportService.exportSimulation(uuid);
         System.out.println("END OF SIMULATION");
     }
 }
