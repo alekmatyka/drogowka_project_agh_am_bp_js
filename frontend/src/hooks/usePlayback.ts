@@ -29,7 +29,6 @@ export function usePlayback({ totalTicks, tickDurationMs }: UsePlaybackOptions):
   useEffect(() => {
     if (!isPlaying) {
       lastTsRef.current = 0;
-      carryMsRef.current = 0;
       return;
     }
     let rafId = 0;
@@ -58,7 +57,14 @@ export function usePlayback({ totalTicks, tickDurationMs }: UsePlaybackOptions):
   }, [isPlaying, speed, totalTicks, tickDurationMs]);
 
   const play = useCallback(() => {
-    setCurrentTick(prev => (prev >= totalTicks ? 0 : prev));
+    setCurrentTick(prev => {
+      if (prev >= totalTicks) {
+        carryMsRef.current = 0;
+        setTickProgress(0);
+        return 0;
+      }
+      return prev;
+    });
     setIsPlaying(true);
   }, [totalTicks]);
 
@@ -68,6 +74,7 @@ export function usePlayback({ totalTicks, tickDurationMs }: UsePlaybackOptions):
     setIsPlaying(false);
     setCurrentTick(0);
     setTickProgress(0);
+    carryMsRef.current = 0;
   }, []);
 
   const seek = useCallback(
