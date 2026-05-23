@@ -1,13 +1,18 @@
-import { useEffect, useState } from 'react';
-import { MapContainer, Polygon, TileLayer, Tooltip, useMapEvents } from 'react-leaflet';
+import { Fragment, useEffect, useMemo, useState } from 'react';
+import { CircleMarker, MapContainer, Polygon, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 import type { Road, Simulation, TrafficLight } from '../types/simulation';
-import { getCarPosition } from '../utils/simulation';
+import { getCarPosition, getLightState } from '../utils/simulation';
 
 interface Props {
   simulation: Simulation;
   currentTick: number;
   tickProgress?: number;
   interactive?: boolean;
+  showRoads?: boolean;
+  showTrafficLights?: boolean;
+  selectedCarId?: string | null;
+  onCarSelect?: (id: string) => void;
+  onMapClick?: () => void;
 }
 
 const LIGHT_COLOR: Record<string, string> = {
@@ -104,14 +109,63 @@ function ZoomWatcher({ onZoom }: { onZoom: (z: number) => void }) {
   return null;
 }
 
+function MapClickHandler({ onMapClick }: { onMapClick?: () => void }) {
+  useMapEvents({
+    click: () => onMapClick?.(),
+  });
+  return null;
+}
+
+function SelectionFollower({
+  position,
+  minZoom,
+}: {
+  position: [number, number] | null;
+  minZoom: number;
+}) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (!position) return;
+    const distance = map.distance(map.getCenter(), position);
+    const nextZoom = Math.min(MAX_ZOOM, Math.max(map.getZoom(), minZoom));
+    if (distance < 2 && map.getZoom() === nextZoom) return;
+    map.setView(position, nextZoom, { animate: true, duration: 0.25 });
+  }, [map, position, minZoom]);
+
+  return null;
+}
+
 export default function MapView({
   simulation,
   currentTick,
   tickProgress = 0,
   interactive = true,
+  showRoads = true,
+  showTrafficLights = true,
+  selectedCarId = null,
+  onCarSelect,
+  onMapClick,
 }: Props) {
-  const { metadata, cars } = simulation;
+  const { metadata, cars, roads, trafficLights } = simulation;
   const [, setZoom] = useState(metadata.mapZoom);
+
+  const selectedPosition = useMemo(() => {
+    if (!selectedCarId) return null;
+    const target = cars.find(car => car.id === selectedCarId);
+    if (!target) return null;
+    const pos = getCarPosition(target, currentTick, tickProgress);
+    if (!pos) return null;
+    return [pos.lat, pos.lng] as [number, number];
+  }, [cars, currentTick, selectedCarId, tickProgress]);
+
+  const lightIndicators = useMemo(() => {
+    const byId = new Map<string, [[number, number], [number, number]] | null>();
+    trafficLights.forEach(light => {
+      byId.set(light.id, light.roadId ? getLightIndicator(light, roads) : null);
+    });
+    return byId;
+  }, [roads, trafficLights]);
 
   return (
     <MapContainer
@@ -128,11 +182,50 @@ export default function MapView({
       attributionControl
     >
       <ZoomWatcher onZoom={setZoom} />
+      <MapClickHandler onMapClick={onMapClick} />
+      <SelectionFollower position={selectedPosition} minZoom={metadata.mapZoom + 1} />
 
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
+
+      {showRoads ? roads.map(road => (
+        <Polyline
+          key={road.id}
+          positions={road.path}
+          pathOptions={{ color: '#0f172a', weight: 3, opacity: 0.35 }}
+        />
+      )) : null}
+
+      {showTrafficLights ? trafficLights.map(light => {
+        const state = light.schedule.length > 0 ? getLightState(light, currentTick) : 'yellow';
+        const indicator = lightIndicators.get(light.id) ?? null;
+        return (
+          <Fragment key={light.id}>
+            {indicator ? (
+              <Polyline
+                positions={indicator}
+                pathOptions={{ color: '#111827', weight: 2, opacity: 0.6, dashArray: '2 6' }}
+              />
+            ) : null}
+            <CircleMarker
+              center={light.position}
+              radius={4}
+              pathOptions={{
+                color: '#111827',
+                weight: 1,
+                fillColor: LIGHT_COLOR[state] ?? '#f59e0b',
+                fillOpacity: 1,
+              }}
+            >
+              <Tooltip direction="top" offset={[0, -6]} permanent={false}>
+                {light.id}
+              </Tooltip>
+            </CircleMarker>
+          </Fragment>
+        );
+      }) : null}
 
       {cars.map(car => {
         const pos = getCarPosition(car, currentTick, tickProgress);
@@ -140,15 +233,23 @@ export default function MapView({
         const color = car.color ?? '#3b82f6';
         const fillColor = pos.stopped ? shade(color, -10) : color;
         const corners = getCarRectangle(pos.lat, pos.lng, pos.heading);
+        const isSelected = selectedCarId === car.id;
         return (
           <Polygon
             key={car.id}
             positions={corners}
             pathOptions={{
-              color: '#0f172a',
-              weight: 2,
+              color: isSelected ? '#f59e0b' : '#0f172a',
+              weight: isSelected ? 3 : 2,
               fillColor,
               fillOpacity: 1,
+              bubblingMouseEvents: false,
+            }}
+            eventHandlers={{
+              click: event => {
+                onCarSelect?.(car.id);
+                event.originalEvent?.stopPropagation?.();
+              },
             }}
           >
             <Tooltip direction="top" offset={[0, -6]} permanent={false}>
