@@ -33,7 +33,7 @@ export function getCarPosition(car: Car, tick: number, tickProgress: number = 0)
     if (tick >= t1 && tick < t2) {
       const lat1 = a[1];
       const lng1 = a[2];
-      const heading = computeHeading(a, b);
+      const heading = resolveHeading(positions, i);
       const lat2 = b[1];
       const lng2 = b[2];
 
@@ -60,7 +60,7 @@ export function getCarPosition(car: Car, tick: number, tickProgress: number = 0)
   }
 
   const last = positions[positions.length - 1];
-  const heading = positions.length > 1 ? computeHeading(positions[positions.length - 2], last) : 0;
+  const heading = resolveHeading(positions, positions.length - 2);
   return {
     lat: last[1],
     lng: last[2],
@@ -87,8 +87,33 @@ function computeHeading(
   const dLat = b[1] - a[1];
   const dLng = b[2] - a[2];
   if (dLat === 0 && dLng === 0) return 0;
-  const rad = Math.atan2(dLng, dLat);
+  const latAvg = (a[1] + b[1]) / 2;
+  const lngScale = Math.cos((latAvg * Math.PI) / 180);
+  const rad = Math.atan2(dLng * lngScale, dLat);
   return (rad * 180) / Math.PI;
+}
+
+function hasMovement(
+  a: [number, number, number] | [number, number, number, number] | [number, number, number, number, number],
+  b: [number, number, number] | [number, number, number, number] | [number, number, number, number, number],
+): boolean {
+  return a[1] !== b[1] || a[2] !== b[2];
+}
+
+function resolveHeading(
+  positions: Array<[number, number, number] | [number, number, number, number] | [number, number, number, number, number]>,
+  index: number,
+): number {
+  if (index < 0 || index >= positions.length - 1) return 0;
+  const a = positions[index];
+  const b = positions[index + 1];
+  if (hasMovement(a, b)) return computeHeading(a, b);
+
+  for (let i = index; i > 0; i--) {
+    const prev = positions[i - 1];
+    if (hasMovement(prev, a)) return computeHeading(prev, a);
+  }
+  return 0;
 }
 
 export function formatSimClock(
