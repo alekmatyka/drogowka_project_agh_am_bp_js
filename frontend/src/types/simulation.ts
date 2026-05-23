@@ -21,10 +21,10 @@ export interface Intersection {
 
 export interface TrafficLight {
   id: string;
-  roadId: string;
+  roadId?: string;
   intersectionId?: string;
   position: [number, number];
-  axis: LightAxis;
+  axis?: LightAxis;
   schedule: [number, LightState][];
   osmId?: number;
 }
