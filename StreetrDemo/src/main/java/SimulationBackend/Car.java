@@ -166,6 +166,7 @@ public class Car {
                     return;
                 }
 
+
                 double timeToReach = (speed > 0) ? distanceToTarget / speed : 0;
                 remainingTime -= timeToReach;
 
@@ -197,8 +198,9 @@ public class Car {
 
                 double distAfterTurn = getDistanceToCarInFront(path.get(nextNodeIndex).getApproachingCars().stream().toList());
                 if (distAfterTurn <= safeDistance) {
-                    // Jeśli za skrętem nie ma miejsca
                     this.speed = 0;
+                    this.position.setX(target.getX());
+                    this.position.setY(target.getY());
                     return;
                 }
 
@@ -221,12 +223,10 @@ public class Car {
                 // zwalnianie do skrzyżowania bez pierwszeńśtwa
                 if (distanceToTarget < 10.0 && !hasRightOfWay(path.get(nextNodeIndex))) {
                     double approachLimit = (distanceToTarget / 10.0) * (maxSpeedForRoad * 0.5);
-                    if (this.speed > approachLimit) {
-                        this.speed -= (this.accelerationRate * 2) * remainingTime;
-                        if (this.speed < approachLimit) this.speed = approachLimit;
-                    }
+                    myTargetSpeed = Math.min(myTargetSpeed, approachLimit);
+                }
                 //spowalnianie
-                } else if (myTargetSpeed < this.speed) {
+                if (myTargetSpeed < this.speed) {
                     // samochody przed nami
                     this.speed -= (this.accelerationRate * 2) * remainingTime;
                     if (this.speed < myTargetSpeed) this.speed = myTargetSpeed;
@@ -246,9 +246,22 @@ public class Car {
                 stepDistance = speed * remainingTime;
                 double dx = target.getX() - position.getX();
                 double dy = target.getY() - position.getY();
-                double ratio = (stepDistance) / distanceToTarget;
-                position.setX(position.getX() + (dx * ratio));
-                position.setY(position.getY() + (dy * ratio));
+
+                if (distanceToTarget > 0) {
+                    double ratio = stepDistance / distanceToTarget;
+                    double newX = position.getX() + (dx * ratio);
+                    double newY = position.getY() + (dy * ratio);
+
+                    double newDistance = Math.sqrt(Math.pow(target.getX() - newX, 2) + Math.pow(target.getY() - newY, 2));
+
+                    if (newDistance > distanceToTarget) {
+                        position.setX(target.getX());
+                        position.setY(target.getY());
+                    } else {
+                        position.setX(newX);
+                        position.setY(newY);
+                    }
+                }
                 remainingTime = 0;
             }
         }

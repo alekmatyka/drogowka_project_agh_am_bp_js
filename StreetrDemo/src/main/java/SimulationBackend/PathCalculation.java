@@ -99,7 +99,11 @@ public class PathCalculation {
                         weight = fragment.getLength();
 
                         if (x == 1) {
-                            weight += fragment.getCarsFromFragment(neighbor)/weight;
+                            if (direction){
+                                weight += fragment.getCarsFromFragment(neighbor)/weight;
+                            } else {
+                                weight += fragment.getCarsFromFragment(current)/weight;
+                            }
                         }
                         double newDist = distances.get(current) + weight;
 
