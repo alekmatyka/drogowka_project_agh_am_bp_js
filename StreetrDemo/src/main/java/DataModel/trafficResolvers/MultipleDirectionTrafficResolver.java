@@ -14,27 +14,57 @@ public class MultipleDirectionTrafficResolver implements TrafficResolver{
     private int phaseOneTime;
 
     private int phaseTwoTime;
+    private int phaseOneTimeLeft;
+    private int phaseTwoTimeLeft;
 
     private int phase=1;
 
     private List<JunctionNode> phaseOnePass = new ArrayList<>();
 
     private List<JunctionNode> phaseTwoPass = new ArrayList<>();
+
+    private List<JunctionNode> phaseOnePassLeft = new ArrayList<>();
+
+    private List<JunctionNode> phaseTwoPassLeft = new ArrayList<>();
+
     private int tick = 0;
 
-    public MultipleDirectionTrafficResolver(JunctionNode node, int phaseOneTime, int phaseTwoTime) {
+    public MultipleDirectionTrafficResolver(JunctionNode node, int phaseOneTime, int phaseTwoTime, int phaseOneLeft, int phaseTwoLeft) {
         this.node = node;
         this.phaseOneTime = phaseOneTime;
         this.phaseTwoTime = phaseTwoTime;
+        this.phaseOneTimeLeft = phaseOneLeft;
+        this.phaseTwoTimeLeft = phaseTwoLeft;
 
-        List<JunctionNode> ingoingNodes = node.getIngoingNodes().stream().toList();
-        JunctionNode baseIngoingNode = ingoingNodes.getFirst();
-        //TODO: posortuj liste
-        for(int i = 0; i< ingoingNodes.size();i++){
-            if(i%2 == 0) phaseOnePass.add(ingoingNodes.get(i));
-            else phaseTwoPass.add(ingoingNodes.get(i));
+        List<JunctionNode> ingoingNodes = new ArrayList<>(node.getIngoingNodes());;
+        JunctionNode baseIngoingNode = ingoingNodes.removeFirst();
+        phaseOnePass.add(baseIngoingNode);
+        phaseOnePassLeft.add(baseIngoingNode);
+        Vector2d baseVector = Vector2d.fromPoints(node.getCoordinate(),baseIngoingNode.getCoordinate());
+        double[] thresholds = {-0.9, -0.7, -0.6, -0.5};
+        boolean found = false;
+
+        for (double currentThreshold : thresholds) {
+
+            for (int i = 0; i < ingoingNodes.size(); i++) {
+                JunctionNode nextNode = ingoingNodes.get(i);
+                Vector2d nextVector = Vector2d.fromPoints(node.getCoordinate(), nextNode.getCoordinate());
+                double cosAngle = Vector2d.calculateCos(baseVector, nextVector);
+
+                if (cosAngle < currentThreshold) {
+                    phaseOnePass.add(nextNode);
+                    phaseOnePassLeft.add(nextNode);
+                    ingoingNodes.remove(i);
+                    found = true;
+                    break;
+                }
+            }
+            if (found) {
+                break;
+            }
         }
-
+        phaseTwoPass.addAll(ingoingNodes);
+        phaseTwoPassLeft.addAll(ingoingNodes);
 
     }
 
@@ -64,6 +94,31 @@ public class MultipleDirectionTrafficResolver implements TrafficResolver{
             if (car == minIdCar) return true;
         }
 
+        Vector2d exitVector = Vector2d.fromPoints(node.getCoordinate(), car.getNextNode().getCoordinate());
+        double turnCrossProduct = Vector2d.crossProduct(myVector, exitVector);
+        boolean isTurningLeft = turnCrossProduct < -0.1;
+
+        if (phase == 3 || phase == 4) {
+            if (!isTurningLeft) return false;
+            for (Car other : node.getApproachingCarsFrom(passNodes)) {
+                if (other == car) continue;
+                if (!other.isFirstToNode(node)) continue;
+
+                double otherDist = other.getPosition().distance(new Vector2d(node.getCoordinate()));
+
+                if (otherDist < 15.0) {
+                    if (otherDist < myDist + 0.5) {
+                        return false;
+                    }
+
+                    if (Math.abs(otherDist - myDist) < 0.5 && other.getId() < car.getId()) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+
         for (Car other : node.getApproachingCarsFrom(passNodes)) {
             if (other == car) continue;
 
@@ -74,6 +129,7 @@ public class MultipleDirectionTrafficResolver implements TrafficResolver{
             // iloczyn wektorowy jak większy od 0 to jest na prawo od nas
             double crossProduct = Vector2d.crossProduct(myVector,otherVector);
 //            double crossProduct = myVector.getX() * otherVector.getY() - myVector.getY() * otherVector.getX();
+
 
             if (crossProduct > 0) {
                 double otherDist = other.getPosition().distance(new Vector2d(node.getCoordinate()));
@@ -99,10 +155,20 @@ public class MultipleDirectionTrafficResolver implements TrafficResolver{
         if(phase == 1){
             if(tick>phaseOneTime){
                 tick = 0;
+                phase = 3;
+            }
+        } else if (phase == 2) {
+            if(tick>phaseTwoTime){
+                tick = 0;
+                phase = 4;
+            }
+        } else if (phase == 3){
+            if(tick>phaseOneTimeLeft){
+                tick = 0;
                 phase = 2;
             }
-        } else {
-            if(tick>phaseTwoTime){
+        } else if (phase == 4){
+            if(tick>phaseTwoTimeLeft){
                 tick = 0;
                 phase = 1;
             }

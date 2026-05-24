@@ -303,6 +303,10 @@ public class Car {
     public JunctionNode previousNode(){
         return path.get(nextNodeIndex-1);
     }
+
+    public JunctionNode getNextNode() {
+        return path.get(nextNodeIndex);
+    }
 }
 
 
