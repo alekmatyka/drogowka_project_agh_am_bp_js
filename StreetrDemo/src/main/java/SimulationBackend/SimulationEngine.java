@@ -57,7 +57,8 @@ public class SimulationEngine {
     private double setSpeedMultiplier(){
         int multi = this.random.nextInt(100);
         if (multi <= 1) return 1.2;
-        else if (multi == 99) return 1.5;
+        else if (multi <= 10) return 0.9;
+        else if (multi >= 98) return 1.5;
         else return 1.0;
     }
 

@@ -39,7 +39,8 @@ public class Car {
         this.usedRoads = new ArrayList<StreetProperties>();
         if (!path.isEmpty() && path.size() > 1) {
             this.position = new Vector2d(path.get(0).getCoordinate());
-            path.get(1).addCar(this);
+            path.get(nextNodeIndex).addCar(this);
+            path.get(nextNodeIndex - 1).getStreetsMap().get(path.get(nextNodeIndex)).addCarToFragment(path.get(nextNodeIndex));
             initializeRoad();
         }
         this.id = id;
@@ -182,7 +183,9 @@ public class Car {
                 int currentIndex = nextNodeIndex;
                 nextNodeIndex++;
 
-                path.get(currentIndex).removeCar(this);
+                path.get(currentIndex).removeCar(this); // usunięcie nadjeżdząjacego do Node
+                path.get(currentIndex - 1).getStreetsMap().get(path.get(currentIndex)).removeCarFromFragment(path.get(currentIndex)); // usunięcie z danego fragmentu
+                // wiem bardzo to czytelne
 
                 if (nextNodeIndex >= path.size()) {
                     this.speed = 0;
@@ -190,6 +193,7 @@ public class Car {
                 }
 
                 path.get(nextNodeIndex).addCar(this);
+                path.get(currentIndex).getStreetsMap().get(path.get(nextNodeIndex)).addCarToFragment(path.get(nextNodeIndex));
 
                 double distAfterTurn = getDistanceToCarInFront(path.get(nextNodeIndex).getApproachingCars().stream().toList());
                 if (distAfterTurn <= safeDistance) {

@@ -1,6 +1,7 @@
 package SimulationBackend;
 
 import DataModel.JunctionNode;
+import DataModel.StreetFragment;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -94,14 +95,11 @@ public class PathCalculation {
 
                     for (JunctionNode neighbor : Nodes) {
                         double weight;
-                        if (direction) {
-                            weight = current.getStreetsMap().get(neighbor).getLength();
-                        } else {
-                            weight = neighbor.getStreetsMap().get(current).getLength();
-                        }
+                        StreetFragment fragment = current.getStreetsMap().get(neighbor);
+                        weight = fragment.getLength();
 
                         if (x == 1) {
-                            // mniejsce na wariant jakiś
+                            weight += fragment.getCarsFromFragment(neighbor)/weight;
                         }
                         double newDist = distances.get(current) + weight;
 
