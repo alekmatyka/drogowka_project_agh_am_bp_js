@@ -15,6 +15,30 @@ public class TrafficLightState {
 
     private List<Double> greenDirectionY;
 
+    public UUID getSimulationId() {
+        return simulationId;
+    }
+
+    public Instant getTime() {
+        return time;
+    }
+
+    public double getX() {
+        return x;
+    }
+
+    public double getY() {
+        return y;
+    }
+
+    public List<Double> getGreenDirectionX() {
+        return greenDirectionX;
+    }
+
+    public List<Double> getGreenDirectionY() {
+        return greenDirectionY;
+    }
+
     public TrafficLightState(UUID simulationId, Instant time, double x, double y, List<Double> greenDirectionX, List<Double> greenDirectionY) {
         this.simulationId = simulationId;
         this.time = time;

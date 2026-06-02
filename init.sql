@@ -11,7 +11,7 @@ CREATE TABLE car_position (
 
 SELECT create_hypertable('car_position', 'time');
 
-CREATE TABLE traffic_ligth_state (
+CREATE TABLE traffic_light_state (
     simulation_id UUID,
     time TIMESTAMPTZ,
     x DOUBLE PRECISION,
@@ -20,4 +20,4 @@ CREATE TABLE traffic_ligth_state (
     yg DOUBLE PRECISION[]
 );
 
-SELECT create_hypertable('traffic_ligth_state', 'time');
+SELECT create_hypertable('traffic_light_state', 'time');

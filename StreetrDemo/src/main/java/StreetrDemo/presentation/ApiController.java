@@ -57,6 +57,7 @@ public class ApiController {
 
             return ResponseEntity.status(200).body("recieved");
         } catch (Exception e){
+            e.printStackTrace();
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
 

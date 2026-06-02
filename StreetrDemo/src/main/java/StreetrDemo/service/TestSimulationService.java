@@ -5,6 +5,7 @@ import DataModel.StreetModel;
 import DataModel.TrafficLightState;
 import SimulationBackend.SimulationEngine;
 import StreetrDemo.Repo.CarPositionJdbcRepository;
+import StreetrDemo.Repo.TrafficLightStateJdbcRepository;
 import org.geotools.api.referencing.FactoryException;
 import org.springframework.stereotype.Service;
 import util.StreetModelBuilder;
@@ -16,11 +17,13 @@ import java.util.UUID;
 @Service
 public class TestSimulationService {
     private final CarPositionJdbcRepository carPositionJdbcRepository;
+    private final TrafficLightStateJdbcRepository lightStateJdbcRepository;
     private StreetModelBuilder modelBuilder;
 
 
-    public TestSimulationService(CarPositionJdbcRepository carPositionJdbcRepository) {
+    public TestSimulationService(CarPositionJdbcRepository carPositionJdbcRepository, TrafficLightStateJdbcRepository lightStateJdbcRepository) {
         this.carPositionJdbcRepository = carPositionJdbcRepository;
+        this.lightStateJdbcRepository = lightStateJdbcRepository;
         try {
             this.modelBuilder = new StreetModelBuilder();
         } catch (FactoryException e) {
@@ -44,23 +47,25 @@ public class TestSimulationService {
         }
 
         System.out.println("UUID: "+simulation.getUuid());
-        List<CarPosition> batch = new ArrayList<>();
+        List<CarPosition> carBatch = new ArrayList<>();
+        List<TrafficLightState> lightsBatch = new ArrayList<>();
         System.out.println(simulation.getCars().size());
 
         for(int i = 0; i<1000; i++){
             simulation.updateSimulation();
-            batch.addAll(simulation.getSnapshot(i));
+            carBatch.addAll(simulation.getSnapshot(i));
+//            lightsBatch.addAll(simulation.getLightsSnapshot(i));
 //            System.out.println(batch.size());
-            if(batch.size()>1000){
-                carPositionJdbcRepository.batchInsert(batch);
-                batch.clear();
+            if(carBatch.size()>1000){
+                carPositionJdbcRepository.batchInsert(carBatch);
+                carBatch.clear();
             }
 
         }
-        if(!batch.isEmpty()){
-            carPositionJdbcRepository.batchInsert(batch);
+        if(!carBatch.isEmpty()){
+            carPositionJdbcRepository.batchInsert(carBatch);
         }
-        batch.clear();
+        carBatch.clear();
 
         return simulation.getUuid();
     }
@@ -92,7 +97,7 @@ public class TestSimulationService {
                 carBatch.clear();
             }
             if(lightBatch.size()>1000){
-                System.out.println("hallo");
+                lightStateJdbcRepository.batchInsert(lightBatch);
                 lightBatch.clear();
             }
 
@@ -100,6 +105,9 @@ public class TestSimulationService {
         if(!carBatch.isEmpty()){
             carPositionJdbcRepository.batchInsert(carBatch);
         }
+        if (!lightBatch.isEmpty())
+            lightStateJdbcRepository.batchInsert(lightBatch);
         carBatch.clear();
+        lightBatch.clear();
     }
 }
