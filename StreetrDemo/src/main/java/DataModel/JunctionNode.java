@@ -106,4 +106,6 @@ public class JunctionNode {
     public void updateTrafficResolver(){
         this.trafficResolver.update();
     }
+
+    public List<Coordinate> getGreenDirections() { return this.trafficResolver.getGreenDirections();}
 }

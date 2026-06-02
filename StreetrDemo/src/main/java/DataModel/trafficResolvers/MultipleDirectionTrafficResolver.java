@@ -3,6 +3,7 @@ package DataModel.trafficResolvers;
 import DataModel.JunctionNode;
 import SimulationBackend.Car;
 import SimulationBackend.Vector2d;
+import org.locationtech.jts.geom.Coordinate;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -172,6 +173,20 @@ public class MultipleDirectionTrafficResolver implements TrafficResolver{
                 tick = 0;
                 phase = 1;
             }
+        }
+    }
+
+    @Override
+    public List<Coordinate> getGreenDirections() {
+        //ciul, na razie tak będzie
+        if (phase == 1) {
+            return phaseOnePass.stream().map(JunctionNode::getCoordinate).toList();
+        } else if (phase == 2) {
+            return phaseTwoPass.stream().map(JunctionNode::getCoordinate).toList();
+        } else if (phase == 3) {
+            return phaseOnePassLeft.stream().map(JunctionNode::getCoordinate).toList();
+        } else {
+            return phaseTwoPassLeft.stream().map(JunctionNode::getCoordinate).toList();
         }
     }
 }

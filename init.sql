@@ -1,9 +1,23 @@
 CREATE EXTENSION IF NOT EXISTS timescaledb;
 
-CREATE TABLE sensor_data (
-    time TIMESTAMPTZ NOT NULL,
-    device_id TEXT,
-    temperature DOUBLE PRECISION
+CREATE TABLE car_position (
+    simulation_id UUID,
+    car_id INT,
+    time TIMESTAMPTZ,
+    x DOUBLE PRECISION,
+    y DOUBLE PRECISION,
+    speed DOUBLE PRECISION
 );
 
-SELECT create_hypertable('sensor_data', 'time', if_not_exists => TRUE);
+SELECT create_hypertable('car_position', 'time');
+
+CREATE TABLE traffic_ligth_state (
+    simulation_id UUID,
+    time TIMESTAMPTZ,
+    x DOUBLE PRECISION,
+    y DOUBLE PRECISION,
+    xg DOUBLE PRECISION[],
+    yg DOUBLE PRECISION[]
+);
+
+SELECT create_hypertable('traffic_ligth_state', 'time');

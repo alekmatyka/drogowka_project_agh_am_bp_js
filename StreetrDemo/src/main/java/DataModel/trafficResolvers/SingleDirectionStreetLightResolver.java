@@ -2,6 +2,9 @@ package DataModel.trafficResolvers;
 
 import DataModel.JunctionNode;
 import SimulationBackend.Car;
+import org.locationtech.jts.geom.Coordinate;
+
+import java.util.List;
 
 public class SingleDirectionStreetLightResolver implements TrafficResolver{
 
@@ -44,6 +47,17 @@ public class SingleDirectionStreetLightResolver implements TrafficResolver{
                 tick = 0;
                 greenLight = true;
             }
+        }
+    }
+
+    @Override
+    public List<Coordinate> getGreenDirections() {
+        //po prostu przychodzące do nodea gdy zielone
+        if(greenLight) {
+            return node.getIngoingNodes().stream().map(JunctionNode::getCoordinate).toList();
+        }
+        else{
+            return List.of();
         }
     }
 }

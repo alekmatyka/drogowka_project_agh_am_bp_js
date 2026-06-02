@@ -3,8 +3,10 @@ package DataModel.trafficResolvers;
 import DataModel.JunctionNode;
 import SimulationBackend.Car;
 import SimulationBackend.Vector2d;
+import org.locationtech.jts.geom.Coordinate;
 
 import java.util.Comparator;
+import java.util.List;
 
 public class RightHandResolver implements TrafficResolver{
     private final JunctionNode node;
@@ -62,5 +64,10 @@ public class RightHandResolver implements TrafficResolver{
 
     @Override
     public void update() {
+    }
+
+    @Override
+    public List<Coordinate> getGreenDirections() {
+        return List.of();
     }
 }

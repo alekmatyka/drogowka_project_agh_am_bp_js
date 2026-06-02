@@ -1,6 +1,9 @@
 package DataModel.trafficResolvers;
 
 import SimulationBackend.Car;
+import org.locationtech.jts.geom.Coordinate;
+
+import java.util.List;
 
 public class SimplePassThroughResolver implements TrafficResolver{
     @Override
@@ -11,5 +14,10 @@ public class SimplePassThroughResolver implements TrafficResolver{
 
     @Override
     public void update() {
+    }
+
+    @Override
+    public List<Coordinate> getGreenDirections() {
+        return List.of();
     }
 }

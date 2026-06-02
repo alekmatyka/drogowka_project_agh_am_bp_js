@@ -2,6 +2,7 @@ package SimulationBackend;
 
 import DataModel.CarPosition;
 import DataModel.JunctionNode;
+import DataModel.TrafficLightState;
 import org.geotools.api.referencing.FactoryException;
 import org.geotools.api.referencing.crs.CoordinateReferenceSystem;
 import org.geotools.api.referencing.operation.MathTransform;
@@ -155,6 +156,47 @@ public class SimulationEngine {
         }
 
         return carPositions;
+    }
+
+
+    public List<TrafficLightState> getLightsSnapshot(int Ticks){
+        List<TrafficLightState> trafficLightStates = new ArrayList<>();
+        this.nodes.stream().filter(JunctionNode::hasLights).forEach(
+                trafficLight -> {
+                    try {
+                        Coordinate nodeGpsCoordinate = JTS.transform(trafficLight.getCoordinate(), null, this.transform);
+
+                        //pobieramy dane o tym, gdzie świeci zielone
+                        List<Coordinate> greenDirectioncoordinates = trafficLight.getGreenDirections();
+                        List<Double> greenX = new ArrayList<>();
+                        List<Double> greenY = new ArrayList<>();
+
+                        for (Coordinate coordinate : greenDirectioncoordinates) {
+                            Coordinate gpsCoordinate = JTS.transform(coordinate, null, this.transform);
+                            greenX.add(gpsCoordinate.getX());
+                            greenY.add(gpsCoordinate.getY());
+                        }
+
+
+                        trafficLightStates.add(
+                                new TrafficLightState(
+                                        this.uuid,
+                                        Instant.ofEpochSecond(Ticks),
+                                        nodeGpsCoordinate.getX(),
+                                        nodeGpsCoordinate.getY(),
+                                        greenX,
+                                        greenY
+                                        )
+                        );
+
+                    }catch (TransformException e) {
+                        throw new RuntimeException(e);
+                    }
+                }
+        );
+
+
+        return trafficLightStates;
     }
 
     public UUID getUuid() {

@@ -2,6 +2,7 @@ package StreetrDemo.service;
 
 import DataModel.CarPosition;
 import DataModel.StreetModel;
+import DataModel.TrafficLightState;
 import SimulationBackend.SimulationEngine;
 import StreetrDemo.Repo.CarPositionJdbcRepository;
 import org.geotools.api.referencing.FactoryException;
@@ -77,22 +78,28 @@ public class TestSimulationService {
         }
 
         System.out.println("UUID: "+simulation.getUuid());
-        List<CarPosition> batch = new ArrayList<>();
+        List<CarPosition> carBatch = new ArrayList<>();
+        List<TrafficLightState> lightBatch = new ArrayList<>();
         System.out.println(simulation.getCars().size());
 
         for(int i = 0; i<1000; i++){
             simulation.updateSimulation();
-            batch.addAll(simulation.getSnapshot(i));
+            carBatch.addAll(simulation.getSnapshot(i));
+            lightBatch.addAll(simulation.getLightsSnapshot(i));
 //            System.out.println(batch.size());
-            if(batch.size()>1000){
-                carPositionJdbcRepository.batchInsert(batch);
-                batch.clear();
+            if(carBatch.size()>1000){
+                carPositionJdbcRepository.batchInsert(carBatch);
+                carBatch.clear();
+            }
+            if(lightBatch.size()>1000){
+                System.out.println("hallo");
+                lightBatch.clear();
             }
 
         }
-        if(!batch.isEmpty()){
-            carPositionJdbcRepository.batchInsert(batch);
+        if(!carBatch.isEmpty()){
+            carPositionJdbcRepository.batchInsert(carBatch);
         }
-        batch.clear();
+        carBatch.clear();
     }
 }
