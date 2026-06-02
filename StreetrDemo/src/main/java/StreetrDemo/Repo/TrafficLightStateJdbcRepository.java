@@ -6,6 +6,7 @@ import org.springframework.stereotype.Repository;
 
 import java.sql.Timestamp;
 import java.util.List;
+import java.util.UUID;
 
 @Repository
 public class TrafficLightStateJdbcRepository {
@@ -50,5 +51,16 @@ public class TrafficLightStateJdbcRepository {
                     ps.getConnection().createArrayOf("float8", dirY)
             );
         });
+    }
+
+    public void streamSimulation(UUID simulationId, org.springframework.jdbc.core.RowCallbackHandler handler) {
+        String sql = """
+            SELECT time, x, y, xg, yg
+            FROM traffic_light_state
+            WHERE simulation_id = ?
+            ORDER BY time
+        """;
+
+        jdbcTemplate.query(sql, handler, simulationId);
     }
 }
