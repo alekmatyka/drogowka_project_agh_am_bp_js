@@ -71,7 +71,9 @@ public class MultipleDirectionTrafficResolver implements TrafficResolver{
 
     private List<JunctionNode> getCurrentPass(){
         if(phase == 1) return phaseOnePass;
-        else return phaseTwoPass;
+        else if(phase == 2) return phaseTwoPass;
+        else if(phase == 3) return phaseOnePassLeft;
+        else return phaseTwoPassLeft;
     }
 
 

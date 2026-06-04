@@ -15,8 +15,9 @@ public class Car {
     private int accelerationRate;
     private ArrayList<StreetProperties> usedRoads;
     private double length = 4.5;
-    private double safeDistance = 5.0;
+    private double safeDistance = 7.5;
     private double maxSpeedMultiplier;
+    private boolean moved;
 
     public double getSpeed() {
         return speed;
@@ -45,6 +46,7 @@ public class Car {
         }
         this.id = id;
         this.maxSpeedMultiplier = multi;
+        this.moved = false;
     }
 
     private void initializeRoad() {
@@ -135,6 +137,7 @@ public class Car {
 
 
     public void move(double deltaTime, List<Car> allCars) {
+        this.moved = true;
         if (nextNodeIndex >= path.size()) return;
 
         double remainingTime = deltaTime;
@@ -148,24 +151,34 @@ public class Car {
 
 
             // Reagowanie na bliskie samochody
-            double distanceToFront = getDistanceToCarInFront(allCars);
-            if (distanceToFront < safeDistance + 5.0) {
+//            double distanceToFront = getDistanceToCarInFront(allCars);
+//            if (distanceToFront < safeDistance + 5.0) {
+//                double speedFactor = Math.max(0, (distanceToFront - safeDistance) / 5.0);
+//                myTargetSpeed = Math.min(myTargetSpeed, myTargetSpeed * speedFactor);
+//                if (distanceToFront <= safeDistance) myTargetSpeed = 0;
+//            }
+            double margin = Math.min(10.0, path.get(nextNodeIndex-1).getStreetsMap().get(path.get(nextNodeIndex)).getLength()/4);
+            double distanceToFront = getDistanceToCarInFront(path.get(nextNodeIndex).getApproachingCars().stream().toList());
+            if (distanceToFront < safeDistance) {
+                this.speed = 0;
+                return;
+            }
+            else if (distanceToFront < safeDistance + margin) {
                 double speedFactor = Math.max(0, (distanceToFront - safeDistance) / 5.0);
                 myTargetSpeed = Math.min(myTargetSpeed, myTargetSpeed * speedFactor);
-                if (distanceToFront <= safeDistance) myTargetSpeed = 0;
             }
 
 
             double stepDistance = speed * remainingTime;
 
             if (distanceToTarget <= stepDistance) {
-
-                double distToFront = getDistanceToCarInFront(path.get(nextNodeIndex).getApproachingCars().stream().toList());
-                if (distToFront <= safeDistance) {
-                    this.speed = 0;
-                    return;
+                if ((nextNodeIndex + 1) < path.size()){
+                    double nextFrontDist = getDistanceToNextCars(path.get(nextNodeIndex + 1).getApproachingCars().stream().toList());
+                    if (nextFrontDist <= safeDistance){
+                        this.speed = 0;
+                        return;
+                    }
                 }
-
 
                 double timeToReach = (speed > 0) ? distanceToTarget / speed : 0;
                 remainingTime -= timeToReach;
@@ -292,6 +305,33 @@ public class Car {
         return minDistance;
     }
 
+    private double getDistanceToNextCars(List<Car> allCars) {
+        double minDistance = Double.MAX_VALUE;
+
+        for (Car other : allCars) {
+            if (other == this) continue;
+
+            // Sprawdzamy czy jedziemy po tym samym segmencie
+            if (this.path.get(nextNodeIndex).equals(other.path.get(other.nextNodeIndex-1)) &&
+                    this.path.get(nextNodeIndex + 1).equals(other.path.get(other.nextNodeIndex))) {
+
+                // Sprawdzamy czy samochód przed nami jest bliżej nodea
+                Vector2d target = new Vector2d(path.get(nextNodeIndex + 1).getCoordinate());
+                Vector2d middleTarget = new Vector2d(path.get(nextNodeIndex).getCoordinate());
+                double myDistToMiddle = this.position.distance(middleTarget);
+                double myDistToTarget = middleTarget.distance(target) + myDistToMiddle;
+                double otherDistToTarget = other.position.distance(target);
+
+                if (otherDistToTarget < myDistToTarget) {
+                    // Odległość między środkami minus połowy długości aut
+                    double gap = (myDistToTarget - otherDistToTarget) - (this.length / 2 + other.length / 2);
+                    if (gap < minDistance) minDistance = gap;
+                }
+            }
+        }
+        return minDistance;
+    }
+
     public Vector2d getPosition() {
         return position;
     }
@@ -307,6 +347,16 @@ public class Car {
     public JunctionNode getNextNode() {
         return path.get(nextNodeIndex);
     }
+
+    public boolean hasMoved(){
+        return moved;
+    }
+
+    public void reset(){
+        moved = false;
+    }
+
+
 }
 
 

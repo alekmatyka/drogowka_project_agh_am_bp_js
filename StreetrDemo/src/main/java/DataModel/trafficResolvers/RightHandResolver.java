@@ -39,7 +39,8 @@ public class RightHandResolver implements TrafficResolver{
             if (!other.isFirstToNode(node)) continue;
 
             Vector2d otherVector = other.getIncomingVector();
-
+            double cosAngle = Vector2d.calculateCos(myVector, otherVector);
+            if (cosAngle < -0.8) continue;
             // iloczyn wektorowy jak większy od 0 to jest na prawo od nas
             double crossProduct = Vector2d.crossProduct(myVector,otherVector);
 //            double crossProduct = myVector.getX() * otherVector.getY() - myVector.getY() * otherVector.getX();
@@ -47,7 +48,7 @@ public class RightHandResolver implements TrafficResolver{
             if (crossProduct > 0) {
                 double otherDist = other.getPosition().distance(new Vector2d(node.getCoordinate()));
 
-                if (otherDist < 15.0) {
+                if (otherDist < 8.0) {
                     if (otherDist < myDist + 0.5) {
                         return false;
                     }

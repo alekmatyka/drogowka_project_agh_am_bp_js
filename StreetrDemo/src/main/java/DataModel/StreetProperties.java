@@ -47,6 +47,10 @@ public class StreetProperties {
         return speedLimit;
     }
 
+    public String getHighway() {
+        return this.highway;
+    }
+
     @Override
     public String toString() {
         return "StreetProperties{" +

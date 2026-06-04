@@ -34,7 +34,7 @@ public class SimulationEngine {
         this.nodes = nodes;
         this.spawnRate = rate;
         this.deltaTime = simulationTick;
-        this.entryNodes = EntryNodes(nodes);
+        this.entryNodes = TemporaryEntryNodeCalculation.CalculateEntryNodes(nodes);
         this.pathCalculator = new PathCalculation(nodes, 0.5);
         this.cars = spawnInitials(initialCars, nodes, this.pathCalculator);
         this.uuid = uuid;
@@ -45,15 +45,6 @@ public class SimulationEngine {
         transform = CRS.findMathTransform(sourceCRS, targetCRS);
     }
 
-    private List<JunctionNode> EntryNodes(List<JunctionNode> nodes){
-        ArrayList<JunctionNode> entries = new ArrayList<>();
-        for (JunctionNode node : nodes) {
-            if (node.getOutgoingNodes().size() == 1) {
-                entries.add(node);
-            }
-        }
-        return entries;
-    }
 
     private double setSpeedMultiplier(){
         int multi = this.random.nextInt(100);
@@ -104,6 +95,10 @@ public class SimulationEngine {
             if (car.hasFinished()) {
                 cars.remove(i);
             }
+        }
+
+        for (Car car: cars){
+            car.reset();
         }
     }
 
