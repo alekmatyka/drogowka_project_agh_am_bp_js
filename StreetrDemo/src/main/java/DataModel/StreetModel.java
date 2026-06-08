@@ -8,6 +8,8 @@ public class StreetModel {
 
     private Set<JunctionNode> nodes = new HashSet<>();
 
+    private Set<EntryNodeRecord> customEntryNodes = new HashSet<>();
+
     private Map<Coordinate, JunctionNode> junctionNodeMap = new HashMap<>();
 
     public StreetModel() {
@@ -36,5 +38,17 @@ public class StreetModel {
 
     public boolean doesNodeExistsAtCoordinate(Coordinate coord){
         return junctionNodeMap.containsKey(coord);
+    }
+
+    public Set<EntryNodeRecord> getCustomEntryNodes() {
+        return customEntryNodes;
+    }
+
+    public void setCustomEntryNodes(Set<EntryNodeRecord> customEntryNodes) {
+        this.customEntryNodes = customEntryNodes;
+    }
+
+    public void addCustomEntryNode(EntryNodeRecord entryNodeRecord){
+        this.customEntryNodes.add(entryNodeRecord);
     }
 }

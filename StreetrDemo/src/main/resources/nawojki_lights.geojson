@@ -3,6 +3,37 @@
   "generator": "overpass-turbo",
   "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
   "timestamp": "2026-05-18T19:07:00Z",
+
+  "entry_nodes":[
+  {
+	"geometry": {
+	"type": "Point",
+	"coordinates":
+          [
+            19.9139857,
+            50.0692166
+          ]
+   },
+	"source_priority": 10,
+	"destination_priority": 10
+  },
+    {
+	"geometry": {
+	"type": "Point",
+	"coordinates":
+          [
+            19.9127742,
+            50.0676669
+          ]
+   },
+	"source_priority": 20,
+	"destination_priority": 10
+  }
+  
+  ],
+
+
+
   "features": [
     {
       "type": "Feature",

@@ -5,6 +5,7 @@ import DataModel.trafficResolvers.MultipleDirectionTrafficResolver;
 import DataModel.trafficResolvers.RightHandResolver;
 import DataModel.trafficResolvers.SimplePassThroughResolver;
 import DataModel.trafficResolvers.SingleDirectionStreetLightResolver;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.geotools.api.referencing.FactoryException;
@@ -18,14 +19,11 @@ import org.locationtech.jts.geom.LineString;
 import org.locationtech.jts.geom.Point;
 import org.n52.jackson.datatype.jts.JtsModule;
 
-import java.io.File;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
-import java.util.stream.Collectors;
-
 public class StreetModelBuilder {
 
     StreetModel model = null;
@@ -56,55 +54,9 @@ public class StreetModelBuilder {
             }
 
             JsonNode root = objectMapper.readTree(is);
-            //features
-            JsonNode features = root.get("features");
-
-            for (JsonNode feature : features) {
-
-                JsonNode properties = feature.get("properties");
-                JsonNode geomNode = feature.get("geometry");
-                String id = properties.get("@id").textValue();
-
-                String highwayType = properties.get("highway").textValue();
-                if(!validHighwayType(highwayType)) continue;
-
-                if(highwayType.equals("traffic_signals")){
-                    Point point = (Point) JTS.transform(
-                            objectMapper.treeToValue(geomNode, Point.class),
-                            this.transform
-                    );
-                    trafficLightsMap.put(id,point);
-
-                    continue;
-                }
-
-                //extract street properties
-                StreetProperties streetProperties = new StreetProperties(properties);
-                System.out.println(streetProperties);
 
 
-
-                //extract street geometry
-                //change coordinates so that measured length is in meters
-                LineString transformedLine = (LineString)
-                        JTS.transform(objectMapper
-                                        .treeToValue(geomNode, LineString.class),
-                                this.transform);
-
-                addGeometryToModel(transformedLine, streetProperties);
-
-//                System.out.println(properties);
-                System.out.println("Nodes in line: "+ transformedLine.getCoordinates().length);
-            }
-
-            for(Point p: trafficLightsMap.values()){
-                if(model.doesNodeExistsAtCoordinate(p.getCoordinate()))
-                    System.out.println("found corresponding node for traffic light");
-                else
-                    System.out.println("TRAFFIC LIGHT ERROR");
-            }
-
-            registerTrafficResolvers(model,trafficLightsMap);
+            buildFromRoot(root, objectMapper,trafficLightsMap);
 
         } catch (Exception e) {
             e.printStackTrace();
@@ -204,59 +156,149 @@ public class StreetModelBuilder {
             String data = Files.readString(file);
 
             JsonNode root = objectMapper.readTree(data);
+
+            buildFromRoot(root, objectMapper, trafficLightsMap);
+
             //features
-            JsonNode features = root.get("features");
-
-            for (JsonNode feature : features) {
-
-                JsonNode properties = feature.get("properties");
-                JsonNode geomNode = feature.get("geometry");
-                String id = properties.get("@id").textValue();
-
-                String highwayType = properties.get("highway").textValue();
-                if(!validHighwayType(highwayType)) continue;
-
-                if(highwayType.equals("traffic_signals")){
-                    Point point = (Point) JTS.transform(
-                            objectMapper.treeToValue(geomNode, Point.class),
-                            this.transform
-                    );
-                    trafficLightsMap.put(id,point);
-
-                    continue;
-                }
-
-                //extract street properties
-                StreetProperties streetProperties = new StreetProperties(properties);
-                System.out.println(streetProperties);
-
-
-
-                //extract street geometry
-                //change coordinates so that measured length is in meters
-                LineString transformedLine = (LineString)
-                        JTS.transform(objectMapper
-                                        .treeToValue(geomNode, LineString.class),
-                                this.transform);
-
-                addGeometryToModel(transformedLine, streetProperties);
-
-//                System.out.println(properties);
-                System.out.println("Nodes in line: "+ transformedLine.getCoordinates().length);
-            }
-
-            for(Point p: trafficLightsMap.values()){
-                if(model.doesNodeExistsAtCoordinate(p.getCoordinate()))
-                    System.out.println("found corresponding node for traffic light");
-                else
-                    System.out.println("TRAFFIC LIGHT ERROR");
-            }
-
-            registerTrafficResolvers(model,trafficLightsMap);
+//            JsonNode features = root.get("features");
+//
+//
+//
+//            for (JsonNode feature : features) {
+//
+//                JsonNode properties = feature.get("properties");
+//                JsonNode geomNode = feature.get("geometry");
+//                String id = properties.get("@id").textValue();
+//
+//                String highwayType = properties.get("highway").textValue();
+//                if(!validHighwayType(highwayType)) continue;
+//
+//                if(highwayType.equals("traffic_signals")){
+//                    Point point = (Point) JTS.transform(
+//                            objectMapper.treeToValue(geomNode, Point.class),
+//                            this.transform
+//                    );
+//                    trafficLightsMap.put(id,point);
+//
+//                    continue;
+//                }
+//
+//                //extract street properties
+//                StreetProperties streetProperties = new StreetProperties(properties);
+//                System.out.println(streetProperties);
+//
+//
+//
+//                //extract street geometry
+//                //change coordinates so that measured length is in meters
+//                LineString transformedLine = (LineString)
+//                        JTS.transform(objectMapper
+//                                        .treeToValue(geomNode, LineString.class),
+//                                this.transform);
+//
+//                addGeometryToModel(transformedLine, streetProperties);
+//
+////                System.out.println(properties);
+//                System.out.println("Nodes in line: "+ transformedLine.getCoordinates().length);
+//            }
+//
+//            for(Point p: trafficLightsMap.values()){
+//                if(model.doesNodeExistsAtCoordinate(p.getCoordinate()))
+//                    System.out.println("found corresponding node for traffic light");
+//                else
+//                    System.out.println("TRAFFIC LIGHT ERROR");
+//            }
+//
+//            registerTrafficResolvers(model,trafficLightsMap);
 
         } catch (Exception e) {
             e.printStackTrace();
         }
         return model;
     }
+
+    private void buildFromRoot(JsonNode root, ObjectMapper objectMapper, Map<String, Point> trafficLightsMap) throws JsonProcessingException, TransformException {
+        JsonNode features = root.get("features");
+
+        Optional<JsonNode> entryNodesOptional = Optional.ofNullable(root.get("entry_nodes"));
+        System.out.println(entryNodesOptional);
+
+        for (JsonNode feature : features) {
+
+            JsonNode properties = feature.get("properties");
+            JsonNode geomNode = feature.get("geometry");
+            String id = properties.get("@id").textValue();
+
+            String highwayType = properties.get("highway").textValue();
+            if(!validHighwayType(highwayType)) continue;
+
+            if(highwayType.equals("traffic_signals")){
+                Point point = (Point) JTS.transform(
+                        objectMapper.treeToValue(geomNode, Point.class),
+                        this.transform
+                );
+                trafficLightsMap.put(id,point);
+
+                continue;
+            }
+
+            //extract street properties
+            StreetProperties streetProperties = new StreetProperties(properties);
+            System.out.println(streetProperties);
+
+
+
+            //extract street geometry
+            //change coordinates so that measured length is in meters
+            LineString transformedLine = (LineString)
+                    JTS.transform(objectMapper
+                                    .treeToValue(geomNode, LineString.class),
+                            this.transform);
+
+            addGeometryToModel(transformedLine, streetProperties);
+
+//                System.out.println(properties);
+//            System.out.println("Nodes in line: "+ transformedLine.getCoordinates().length);
+        }
+
+        for(Point p: trafficLightsMap.values()){
+            if(model.doesNodeExistsAtCoordinate(p.getCoordinate()))
+                System.out.println("found corresponding node for traffic light");
+            else
+                System.out.println("TRAFFIC LIGHT ERROR");
+        }
+
+        registerTrafficResolvers(model,trafficLightsMap);
+        if(entryNodesOptional.isPresent()) parseEntryNodesOptions(entryNodesOptional.get(), objectMapper);
+    }
+
+    private void parseEntryNodesOptions(JsonNode options, ObjectMapper objectMapper) throws JsonProcessingException, TransformException {
+        for (JsonNode entryNode: options){
+            JsonNode geomNode = entryNode.get("geometry");
+            int sourcePriority = entryNode.get("source_priority").asInt(0);
+            int destinationPriority = entryNode.get("destination_priority").asInt(0);
+            System.out.println("s: "+sourcePriority + " d: "+destinationPriority);
+            Point point = (Point) JTS.transform(
+                    objectMapper.treeToValue(geomNode, Point.class),
+                    this.transform
+            );
+            System.out.println(point.getCoordinate());
+            if(this.model.doesNodeExistsAtCoordinate(point.getCoordinate())){
+                System.out.println("entry node found");
+                JunctionNode node = this.model.getOrCreateNode(point.getCoordinate());
+                this.model.addCustomEntryNode(
+                        new EntryNodeRecord(
+                                node,sourcePriority,destinationPriority
+                        )
+                );
+            }
+
+
+        }
+
+
+    }
+
 }
+
+
