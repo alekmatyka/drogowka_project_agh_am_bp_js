@@ -1,9 +1,11 @@
 package DataModel.trafficResolvers;
 
 import DataModel.JunctionNode;
+import DataModel.LightPhase;
 import SimulationBackend.Car;
 import org.locationtech.jts.geom.Coordinate;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class SingleDirectionStreetLightResolver implements TrafficResolver{
@@ -13,17 +15,32 @@ public class SingleDirectionStreetLightResolver implements TrafficResolver{
     private int redTime;
 
     private int tick = 0;
+
+    private int cureentPhaseIndex = 0;
+
+    private int phasesCount;
     private boolean greenLight = false;
+
+    List<LightPhase> phases = new ArrayList<>();
 
     public SingleDirectionStreetLightResolver(JunctionNode node, int greenTime, int redTime) {
         this.node = node;
         this.greenTime = greenTime;
         this.redTime = redTime;
+        this.phases.add(new LightPhase(
+                greenTime,
+                true
+        ));
+        this.phases.add(new LightPhase(
+                redTime,
+                false
+        ));
+        this.phasesCount = 2;
     }
 
     @Override
     public boolean canCarPass(Car car) {
-        return greenLight;
+        return phases.get(cureentPhaseIndex).isGreen();
     }
 
     public void setGreenTime(int greenTime) {
@@ -37,27 +54,34 @@ public class SingleDirectionStreetLightResolver implements TrafficResolver{
     @Override
     public void update() {
         tick++;
-        if(greenLight){
-            if(tick>greenTime){
-                tick = 0;
-                greenLight = false;
-            }
-        } else {
-            if(tick>redTime){
-                tick = 0;
-                greenLight = true;
-            }
+        if(tick >= phases.get(cureentPhaseIndex).getDuration()){
+            tick = 0;
+            cureentPhaseIndex = (cureentPhaseIndex +1) % phasesCount;
         }
+
     }
 
     @Override
     public List<Coordinate> getGreenDirections() {
         //po prostu przychodzące do nodea gdy zielone
-        if(greenLight) {
+        if(phases.get(cureentPhaseIndex).isGreen()) {
             return node.getIngoingNodes().stream().map(JunctionNode::getCoordinate).toList();
         }
         else{
             return List.of();
         }
+    }
+
+
+    public void clearPhases(){
+        this.phases.clear();
+        this.phasesCount = 0;
+    }
+
+    public void addPhase(LightPhase phase){
+        this.phases.add(phase);
+        //etapy cyklu faz są w liczebności parzystej
+        if(this.phasesCount % 2 == 0) this.phasesCount = phases.size();
+
     }
 }
