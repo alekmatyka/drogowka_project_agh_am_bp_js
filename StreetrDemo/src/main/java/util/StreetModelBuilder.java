@@ -350,6 +350,23 @@ public class StreetModelBuilder {
                         System.out.println("incompatible light type");
                         break;
                     }
+
+                    Optional.ofNullable(trafficLightOption.get("phases")).ifPresent(
+                            phases -> {
+                                //wyczyść fazy nodea
+                                trafficLight.clearPhases();
+
+                                for(JsonNode phase: phases){
+                                    int phaseDuration = phase.get("duration").asInt();
+                                    int phaseNumber = phase.get("phase").asInt();
+                                    LightPhase lightPhase = new LightPhase(phaseDuration,phaseNumber);
+                                    //dodaj fazę
+                                    System.out.println(phaseDuration + " " + phaseNumber);
+                                    trafficLight.addPhase(lightPhase);
+                                    continue;
+                                }
+                            }
+                    );
                 case null, default:
                     break;
             }

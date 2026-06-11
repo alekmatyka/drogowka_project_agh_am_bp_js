@@ -21,12 +21,12 @@ const LIGHT_COLOR: Record<string, string> = {
   green: '#22c55e',
 };
 
-const MAX_ZOOM = 18;
+const MAX_ZOOM = 22;
 // Połowa długości czarnej przerywanej kreski wokół światła (~15 m przy 50°N)
 const LIGHT_INDICATOR_HALF_LENGTH = 0.00015;
 // Rozmiar samochodu na mapie (około 17x8 m przy 50°N)
-const CAR_SIZE_LAT = 0.00005;
-const CAR_SIZE_LNG = 0.0000375;
+const CAR_SIZE_LAT = 0.00001324;
+const CAR_SIZE_LNG = 0.00000993;
 
 function getLightIndicator(
   light: TrafficLight,

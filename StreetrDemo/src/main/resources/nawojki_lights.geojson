@@ -34,8 +34,8 @@
   
   "traffic_lights": [
   {
-	  "type": "mutiple",
-	  "@id": "node/226841632",
+	  "type": "multiple",
+	  "@id": "node/236306981",
 	  "phases": [
 	  {
 		  "duration": 25,
