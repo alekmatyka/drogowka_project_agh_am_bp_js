@@ -1,10 +1,7 @@
 package util;
 
 import DataModel.*;
-import DataModel.trafficResolvers.MultipleDirectionTrafficResolver;
-import DataModel.trafficResolvers.RightHandResolver;
-import DataModel.trafficResolvers.SimplePassThroughResolver;
-import DataModel.trafficResolvers.SingleDirectionStreetLightResolver;
+import DataModel.trafficResolvers.*;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -223,6 +220,8 @@ public class StreetModelBuilder {
         Optional<JsonNode> entryNodesOptional = Optional.ofNullable(root.get("entry_nodes"));
         System.out.println(entryNodesOptional);
 
+        Optional<JsonNode> trafficLightOptional = Optional.ofNullable(root.get("traffic_lights"));
+
         for (JsonNode feature : features) {
 
             JsonNode properties = feature.get("properties");
@@ -270,6 +269,7 @@ public class StreetModelBuilder {
 
         registerTrafficResolvers(model,trafficLightsMap);
         if(entryNodesOptional.isPresent()) parseEntryNodesOptions(entryNodesOptional.get(), objectMapper);
+        trafficLightOptional.ifPresent(jsonNode -> parseTrafficLightOptions(jsonNode, objectMapper, trafficLightsMap));
     }
 
     private void parseEntryNodesOptions(JsonNode options, ObjectMapper objectMapper) throws JsonProcessingException, TransformException {
@@ -297,6 +297,57 @@ public class StreetModelBuilder {
         }
 
 
+    }
+
+
+    private void parseTrafficLightOptions(JsonNode options, ObjectMapper objectMapper, Map<String, Point> trafficLightsMap){
+        for(JsonNode trafficLightOption: options){
+            String optionType = trafficLightOption.get("type").textValue();
+            System.out.println(" traffic Light option type : " + optionType);
+
+            Optional<JsonNode> nodeIdOpt = Optional.ofNullable(trafficLightOption.get("@id"));
+            if(nodeIdOpt.isEmpty()) continue;
+
+            String nodeId = nodeIdOpt.get().textValue();
+
+            if(trafficLightsMap.containsKey(nodeId)) System.out.println("traffic light node for options found");
+            else {
+                System.out.println("traffic light node for options missing");
+                continue;
+            }
+
+            LightsTrafficResolver trafficLight = (LightsTrafficResolver) model.getOrCreateNode(
+                    trafficLightsMap.get(nodeId).getCoordinate()
+            ).getTrafficResolver();
+
+
+            switch (optionType){
+                case "single":
+                    if(trafficLight.getType() != TrafficResolverType.LIGHTS_SINGLE){
+                        System.out.println("incompatible light type");
+                        break;
+                    }
+                    Optional.ofNullable(trafficLightOption.get("phases")).ifPresent(
+                            phases -> {
+                                //wyczyść fazy nodea
+                                trafficLight.clearPhases();
+
+                                for(JsonNode phase: phases){
+                                    int phaseDuration = phase.get("duration").asInt();
+                                    boolean isGreen = phase.get("isGreen").asBoolean();
+                                    LightPhase lightPhase = new LightPhase(phaseDuration,isGreen);
+                                    //dodaj fazę
+                                    System.out.println(phaseDuration + " " + isGreen);
+                                    trafficLight.addPhase(lightPhase);
+                                    continue;
+                                }
+                            }
+                    );
+                    break;
+                case null, default:
+                    break;
+            }
+        }
     }
 
 }

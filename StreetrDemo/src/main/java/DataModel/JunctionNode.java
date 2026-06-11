@@ -98,6 +98,10 @@ public class JunctionNode {
         return Objects.hashCode(coordinate);
     }
 
+    public TrafficResolver getTrafficResolver() {
+        return trafficResolver;
+    }
+
     public boolean canCarPass(Car car){
         return this.trafficResolver.canCarPass(car);
     }

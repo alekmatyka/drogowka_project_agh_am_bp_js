@@ -71,4 +71,10 @@ public class RightHandResolver implements TrafficResolver{
     public List<Coordinate> getGreenDirections() {
         return List.of();
     }
+
+
+    @Override
+    public TrafficResolverType getType() {
+        return TrafficResolverType.RIGHT_HAND;
+    }
 }

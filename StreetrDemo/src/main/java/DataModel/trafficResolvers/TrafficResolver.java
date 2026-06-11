@@ -12,4 +12,6 @@ public interface TrafficResolver {
     void update();
 
     List<Coordinate> getGreenDirections();
+
+    TrafficResolverType getType();
 }

@@ -1,6 +1,7 @@
 package DataModel.trafficResolvers;
 
 import DataModel.JunctionNode;
+import DataModel.LightPhase;
 import SimulationBackend.Car;
 import SimulationBackend.Vector2d;
 import org.locationtech.jts.geom.Coordinate;
@@ -9,7 +10,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-public class MultipleDirectionTrafficResolver implements TrafficResolver{
+public class MultipleDirectionTrafficResolver implements LightsTrafficResolver{
 
     private JunctionNode node;
     private int phaseOneTime;
@@ -190,5 +191,20 @@ public class MultipleDirectionTrafficResolver implements TrafficResolver{
         } else {
             return phaseTwoPassLeft.stream().map(JunctionNode::getCoordinate).toList();
         }
+    }
+
+    @Override
+    public TrafficResolverType getType() {
+        return TrafficResolverType.LIGHTS_MULTI_DIRECTION;
+    }
+
+    @Override
+    public void clearPhases() {
+
+    }
+
+    @Override
+    public void addPhase(LightPhase phase) {
+
     }
 }

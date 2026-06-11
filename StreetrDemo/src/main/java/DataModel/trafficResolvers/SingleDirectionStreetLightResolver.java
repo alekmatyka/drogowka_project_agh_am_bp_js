@@ -8,7 +8,7 @@ import org.locationtech.jts.geom.Coordinate;
 import java.util.ArrayList;
 import java.util.List;
 
-public class SingleDirectionStreetLightResolver implements TrafficResolver{
+public class SingleDirectionStreetLightResolver implements LightsTrafficResolver{
 
     private JunctionNode node;
     private int greenTime;
@@ -57,6 +57,7 @@ public class SingleDirectionStreetLightResolver implements TrafficResolver{
         if(tick >= phases.get(cureentPhaseIndex).getDuration()){
             tick = 0;
             cureentPhaseIndex = (cureentPhaseIndex +1) % phasesCount;
+//            System.out.println("switching phase: " + canCarPass(null));
         }
 
     }
@@ -72,7 +73,13 @@ public class SingleDirectionStreetLightResolver implements TrafficResolver{
         }
     }
 
+    @Override
+    public TrafficResolverType getType() {
+        return TrafficResolverType.LIGHTS_SINGLE;
+    }
 
+
+    @Override
     public void clearPhases(){
         this.phases.clear();
         this.phasesCount = 0;
@@ -81,7 +88,7 @@ public class SingleDirectionStreetLightResolver implements TrafficResolver{
     public void addPhase(LightPhase phase){
         this.phases.add(phase);
         //etapy cyklu faz są w liczebności parzystej
-        if(this.phasesCount % 2 == 0) this.phasesCount = phases.size();
+        if(this.phases.size() % 2 == 0) this.phasesCount = phases.size();
 
     }
 }

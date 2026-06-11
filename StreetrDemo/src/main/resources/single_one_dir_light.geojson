@@ -1,0 +1,175 @@
+{
+  "type": "FeatureCollection",
+  "generator": "overpass-turbo",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+  "timestamp": "2026-06-11T11:09:42Z",
+  
+    "traffic_lights": [
+  {
+	  "type": "single",
+	  "@id": "node/2525346517",
+	  "phases": [
+	  {
+		  "duration": 25,
+		  "isGreen" : true
+	  },
+	  {
+		  "duration": 10,
+		  "isGreen" : false
+	  }
+	  ]
+  }
+  ],
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/759900796",
+        "bus:lanes:backward": "|designated",
+        "bus_bay": "left",
+        "highway": "secondary",
+        "lanes": "2",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Nawojki",
+        "sidewalk": "separate",
+        "smoothness": "excellent",
+        "source": "gps",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.9065908,
+            50.0696714
+          ],
+          [
+            19.90613,
+            50.0697385
+          ]
+        ]
+      },
+      "id": "way/759900796"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/759900797",
+        "cycleway:left": "separate",
+        "cycleway:right": "no",
+        "highway": "secondary",
+        "lanes": "2",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Nawojki",
+        "sidewalk": "separate",
+        "smoothness": "good",
+        "source": "gps",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.9060027,
+            50.0697567
+          ],
+          [
+            19.9059393,
+            50.0697658
+          ],
+          [
+            19.9055407,
+            50.0698262
+          ],
+          [
+            19.9053501,
+            50.0698547
+          ]
+        ]
+      },
+      "id": "way/759900797"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/1246831928",
+        "bus:lanes:backward": "|designated",
+        "highway": "secondary",
+        "lanes": "2",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Nawojki",
+        "sidewalk": "separate",
+        "smoothness": "excellent",
+        "source": "gps",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.90613,
+            50.0697385
+          ],
+          [
+            19.9060027,
+            50.0697567
+          ]
+        ]
+      },
+      "id": "way/1246831928"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/1246831929",
+        "bus:lanes:backward": "|designated",
+        "bus_bay": "left",
+        "highway": "secondary",
+        "lanes": "2",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Nawojki",
+        "sidewalk": "separate",
+        "smoothness": "excellent",
+        "source": "gps",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.9067395,
+            50.0696485
+          ],
+          [
+            19.9065908,
+            50.0696714
+          ]
+        ]
+      },
+      "id": "way/1246831929"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "node/2525346517",
+        "highway": "traffic_signals"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          19.9060027,
+          50.0697567
+        ]
+      },
+      "id": "node/2525346517"
+    }
+  ]
+}

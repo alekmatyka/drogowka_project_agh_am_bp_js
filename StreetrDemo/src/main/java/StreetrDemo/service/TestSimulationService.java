@@ -34,13 +34,13 @@ public class TestSimulationService {
 
     public UUID runTestSimulation(){
 
-        StreetModel model = modelBuilder.buildFromFile("nawojki_lights.geojson");
+        StreetModel model = modelBuilder.buildFromFile("single_one_dir_light.geojson");
         System.out.println(model.getNodes().size());
         SimulationEngine simulation = null;
 
         try {
              simulation = new SimulationEngine(UUID.randomUUID(), model.getNodes(),
-                     1.0, 100, 1.0);
+                     1.0, 10, 1.0);
         } catch (FactoryException e){
             e.printStackTrace();
             return null;
@@ -55,7 +55,7 @@ public class TestSimulationService {
             simulation.updateSimulation();
             carBatch.addAll(simulation.getSnapshot(i));
 //            lightsBatch.addAll(simulation.getLightsSnapshot(i));
-//            System.out.println(batch.size());
+//            System.out.println(carBatch.size());
             if(carBatch.size()>1000){
                 carPositionJdbcRepository.batchInsert(carBatch);
                 carBatch.clear();

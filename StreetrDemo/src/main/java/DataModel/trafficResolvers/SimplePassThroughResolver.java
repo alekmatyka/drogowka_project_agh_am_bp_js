@@ -20,4 +20,9 @@ public class SimplePassThroughResolver implements TrafficResolver{
     public List<Coordinate> getGreenDirections() {
         return List.of();
     }
+
+    @Override
+    public TrafficResolverType getType() {
+        return TrafficResolverType.PASS_THROUGH;
+    }
 }

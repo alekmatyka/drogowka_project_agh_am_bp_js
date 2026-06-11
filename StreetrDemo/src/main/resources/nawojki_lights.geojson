@@ -31,6 +31,29 @@
   }
   
   ],
+  
+  "traffic_lights": [
+  {
+	  "type": "single",
+	  "@id": "node/226841632",
+	  "phases": [
+	  {
+		  "duration": 25,
+		  "isGreen" : true
+	  },
+	  {
+		  "duration": 10,
+		  "isGreen" : false
+	  }
+	  ]
+  },
+  {
+	  "type": "multiple"
+  },
+  {
+	  "type": "group"
+  }
+  ],
 
 
 
