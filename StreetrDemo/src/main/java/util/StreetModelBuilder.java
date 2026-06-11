@@ -344,6 +344,12 @@ public class StreetModelBuilder {
                             }
                     );
                     break;
+
+                case "multiple":
+                    if(trafficLight.getType() != TrafficResolverType.LIGHTS_MULTI_DIRECTION){
+                        System.out.println("incompatible light type");
+                        break;
+                    }
                 case null, default:
                     break;
             }

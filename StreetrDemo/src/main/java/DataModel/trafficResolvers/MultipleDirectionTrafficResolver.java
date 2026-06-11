@@ -29,6 +29,9 @@ public class MultipleDirectionTrafficResolver implements LightsTrafficResolver{
 
     private List<JunctionNode> phaseTwoPassLeft = new ArrayList<>();
 
+    List<LightPhase> phases = new ArrayList<>();
+    int currentPhaseIndex = 0;
+
     private int tick = 0;
 
     public MultipleDirectionTrafficResolver(JunctionNode node, int phaseOneTime, int phaseTwoTime, int phaseOneLeft, int phaseTwoLeft) {
@@ -68,13 +71,19 @@ public class MultipleDirectionTrafficResolver implements LightsTrafficResolver{
         phaseTwoPass.addAll(ingoingNodes);
         phaseTwoPassLeft.addAll(ingoingNodes);
 
+        this.phases.add(new LightPhase(phaseOneTime,1));
+        this.phases.add(new LightPhase(phaseOneLeft,3));
+        this.phases.add(new LightPhase(phaseTwoTime,2));
+        this.phases.add(new LightPhase(phaseTwoLeft,4));
+
     }
 
     private List<JunctionNode> getCurrentPass(){
-        if(phase == 1) return phaseOnePass;
-        else if(phase == 2) return phaseTwoPass;
-        else if(phase == 3) return phaseOnePassLeft;
-        else return phaseTwoPassLeft;
+        if(phases.get(currentPhaseIndex).getPhaseNumber()==1) return phaseOnePass;
+        else if(phases.get(currentPhaseIndex).getPhaseNumber()==2) return phaseTwoPass;
+        else if(phases.get(currentPhaseIndex).getPhaseNumber()==3) return phaseOnePassLeft;
+        else if(phases.get(currentPhaseIndex).getPhaseNumber()==4) return phaseTwoPassLeft;
+        return List.of();
     }
 
 
@@ -102,7 +111,7 @@ public class MultipleDirectionTrafficResolver implements LightsTrafficResolver{
         double turnCrossProduct = Vector2d.crossProduct(myVector, exitVector);
         boolean isTurningLeft = turnCrossProduct < -0.1;
 
-        if (phase == 3 || phase == 4) {
+        if (phases.get(currentPhaseIndex).getPhaseNumber() == 3 || phases.get(currentPhaseIndex).getPhaseNumber() == 4) {
             if (!isTurningLeft) return false;
             for (Car other : node.getApproachingCarsFrom(passNodes)) {
                 if (other == car) continue;
@@ -156,41 +165,35 @@ public class MultipleDirectionTrafficResolver implements LightsTrafficResolver{
     @Override
     public void update() {
         tick++;
-        if(phase == 1){
-            if(tick>phaseOneTime){
-                tick = 0;
-                phase = 3;
-            }
-        } else if (phase == 2) {
-            if(tick>phaseTwoTime){
-                tick = 0;
-                phase = 4;
-            }
-        } else if (phase == 3){
-            if(tick>phaseOneTimeLeft){
-                tick = 0;
-                phase = 2;
-            }
-        } else if (phase == 4){
-            if(tick>phaseTwoTimeLeft){
-                tick = 0;
-                phase = 1;
-            }
+        if(tick >= phases.get(currentPhaseIndex).getDuration()){
+            tick = 0;
+            currentPhaseIndex = (currentPhaseIndex+1)%phases.size();
         }
     }
 
     @Override
     public List<Coordinate> getGreenDirections() {
         //ciul, na razie tak będzie
-        if (phase == 1) {
-            return phaseOnePass.stream().map(JunctionNode::getCoordinate).toList();
-        } else if (phase == 2) {
-            return phaseTwoPass.stream().map(JunctionNode::getCoordinate).toList();
-        } else if (phase == 3) {
-            return phaseOnePassLeft.stream().map(JunctionNode::getCoordinate).toList();
-        } else {
-            return phaseTwoPassLeft.stream().map(JunctionNode::getCoordinate).toList();
-        }
+//        if (phase == 1) {
+//            return phaseOnePass.stream().map(JunctionNode::getCoordinate).toList();
+//        } else if (phase == 2) {
+//            return phaseTwoPass.stream().map(JunctionNode::getCoordinate).toList();
+//        } else if (phase == 3) {
+//            return phaseOnePassLeft.stream().map(JunctionNode::getCoordinate).toList();
+//        } else {
+//            return phaseTwoPassLeft.stream().map(JunctionNode::getCoordinate).toList();
+//        }
+
+        return switch(phases.get(currentPhaseIndex).getPhaseNumber()) {
+            case 1 -> phaseOnePass.stream().map(JunctionNode::getCoordinate).toList();
+            case 2 -> phaseTwoPass.stream().map(JunctionNode::getCoordinate).toList();
+            case 3 -> phaseOnePassLeft.stream().map(JunctionNode::getCoordinate).toList();
+            case 4 -> phaseTwoPassLeft.stream().map(JunctionNode::getCoordinate).toList();
+
+            default ->
+                    throw new IllegalStateException("Unexpected value: " + phases.get(currentPhaseIndex).getPhaseNumber());
+        };
+
     }
 
     @Override
@@ -200,11 +203,11 @@ public class MultipleDirectionTrafficResolver implements LightsTrafficResolver{
 
     @Override
     public void clearPhases() {
-
+        this.phases.clear();
     }
 
     @Override
     public void addPhase(LightPhase phase) {
-
+        this.phases.add(phase);
     }
 }

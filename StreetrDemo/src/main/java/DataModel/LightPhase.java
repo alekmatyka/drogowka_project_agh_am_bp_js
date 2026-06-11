@@ -14,6 +14,11 @@ public class LightPhase {
         this.isGreen = isGreen;
     }
 
+    public LightPhase(int duration,int phaseNumber) {
+        this.phaseNumber = phaseNumber;
+        this.duration = duration;
+    }
+
     public int getDuration() {
         return duration;
     }
