@@ -21,6 +21,8 @@ public class MultipleDirectionTrafficResolver implements LightsTrafficResolver{
 
     private int phase=1;
 
+    private boolean isGroup = false;
+
     private List<JunctionNode> phaseOnePass = new ArrayList<>();
 
     private List<JunctionNode> phaseTwoPass = new ArrayList<>();
@@ -209,5 +211,14 @@ public class MultipleDirectionTrafficResolver implements LightsTrafficResolver{
     @Override
     public void addPhase(LightPhase phase) {
         this.phases.add(phase);
+    }
+
+    public void setGroup(boolean group) {
+        isGroup = group;
+    }
+
+    @Override
+    public boolean isGroup() {
+        return isGroup;
     }
 }

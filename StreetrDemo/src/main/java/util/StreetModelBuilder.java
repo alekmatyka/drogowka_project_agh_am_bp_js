@@ -15,12 +15,14 @@ import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.LineString;
 import org.locationtech.jts.geom.Point;
 import org.n52.jackson.datatype.jts.JtsModule;
+import org.springframework.boot.jackson.autoconfigure.JacksonProperties;
 
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+
 public class StreetModelBuilder {
 
     StreetModel model = null;
@@ -28,8 +30,8 @@ public class StreetModelBuilder {
 
     public StreetModelBuilder() throws FactoryException {
 
-        CoordinateReferenceSystem sourceCRS = CRS.decode("EPSG:4326",true);
-        CoordinateReferenceSystem targetCRS = CRS.decode("EPSG:2178",true);
+        CoordinateReferenceSystem sourceCRS = CRS.decode("EPSG:4326", true);
+        CoordinateReferenceSystem targetCRS = CRS.decode("EPSG:2178", true);
         transform = CRS.findMathTransform(sourceCRS, targetCRS);
     }
 
@@ -53,7 +55,7 @@ public class StreetModelBuilder {
             JsonNode root = objectMapper.readTree(is);
 
 
-            buildFromRoot(root, objectMapper,trafficLightsMap);
+            buildFromRoot(root, objectMapper, trafficLightsMap);
 
         } catch (Exception e) {
             e.printStackTrace();
@@ -71,53 +73,53 @@ public class StreetModelBuilder {
             nodesList.add(node);
         }
 
-        for(int i =0 ; i < nodesList.size(); i++){
-            if(i < nodesList.size() - 1 && streetProperties.getWayDirection()!= WayDirection.ONEWAY_BACKWARD){
+        for (int i = 0; i < nodesList.size(); i++) {
+            if (i < nodesList.size() - 1 && streetProperties.getWayDirection() != WayDirection.ONEWAY_BACKWARD) {
                 //dodaj ulice do przodu
-                nodesList.get(i).getOutgoingNodes().add(nodesList.get(i+1));
+                nodesList.get(i).getOutgoingNodes().add(nodesList.get(i + 1));
                 //stwórz fragment ulicy (pas w jednym kierunku)
                 StreetFragment streetFragment = new StreetFragment(
-                        nodesList.get(i),   nodesList.get(i+1), streetProperties);
+                        nodesList.get(i), nodesList.get(i + 1), streetProperties);
                 //dodaj node przychodzący
-                nodesList.get(i+1).addIngoingNode(nodesList.get(i));
+                nodesList.get(i + 1).addIngoingNode(nodesList.get(i));
 
-                nodesList.get(i).addStreet(streetFragment,nodesList.get(i+1));
-                nodesList.get(i+1).addStreet(streetFragment,nodesList.get(i));
+                nodesList.get(i).addStreet(streetFragment, nodesList.get(i + 1));
+                nodesList.get(i + 1).addStreet(streetFragment, nodesList.get(i));
             }
-            if(i > 0 && streetProperties.getWayDirection()!= WayDirection.ONEWAY_FORWARD){
+            if (i > 0 && streetProperties.getWayDirection() != WayDirection.ONEWAY_FORWARD) {
                 //dodaj ulice do tyłu
-                nodesList.get(i).getOutgoingNodes().add(nodesList.get(i-1));
+                nodesList.get(i).getOutgoingNodes().add(nodesList.get(i - 1));
                 //stwórz fragment ulicy (pas w jednym kierunku)
                 StreetFragment streetFragment = new StreetFragment(
-                        nodesList.get(i),   nodesList.get(i-1), streetProperties);
+                        nodesList.get(i), nodesList.get(i - 1), streetProperties);
                 //dodaj node przychodzący
-                nodesList.get(i-1).addIngoingNode(nodesList.get(i));
+                nodesList.get(i - 1).addIngoingNode(nodesList.get(i));
 
-                nodesList.get(i).addStreet(streetFragment,nodesList.get(i-1));
-                nodesList.get(i-1).addStreet(streetFragment,nodesList.get(i));
+                nodesList.get(i).addStreet(streetFragment, nodesList.get(i - 1));
+                nodesList.get(i - 1).addStreet(streetFragment, nodesList.get(i));
             }
         }
 
     }
 
 
-    private boolean validHighwayType(String highwayType){
-        String[] invalidTypes = {"footway","steps","path","cycleway","pedestrian","service","bus_stop"};
+    private boolean validHighwayType(String highwayType) {
+        String[] invalidTypes = {"footway", "steps", "path", "cycleway", "pedestrian", "service", "bus_stop"};
 
-        for(String type:invalidTypes){
-            if(highwayType.equals(type)) return false;
+        for (String type : invalidTypes) {
+            if (highwayType.equals(type)) return false;
         }
 
         return true;
     }
 
-    private void  registerTrafficResolvers(StreetModel streetModel,Map<String, Point> trafficLightsMap){
-        for(JunctionNode node: streetModel.getNodes()){
-            System.out.println("connected street fragments: "+node.getStreetsMap().size());
+    private void registerTrafficResolvers(StreetModel streetModel, Map<String, Point> trafficLightsMap) {
+        for (JunctionNode node : streetModel.getNodes()) {
+            System.out.println("connected street fragments: " + node.getStreetsMap().size());
             if (node.getStreetsMap().size() <= 2) {
                 node.setTrafficResolver(new RightHandResolver(node));
                 node.setSimplePassThrough(true);
-            }else{
+            } else {
                 System.out.println("right-hand");
                 node.setTrafficResolver(new RightHandResolver(node));
                 node.setSimplePassThrough(false);
@@ -125,14 +127,14 @@ public class StreetModelBuilder {
 
         }
 
-        for (String streetLightId: trafficLightsMap.keySet()){
+        for (String streetLightId : trafficLightsMap.keySet()) {
             JunctionNode node = model.getOrCreateNode(trafficLightsMap.get(streetLightId).getCoordinate());
-            if(node.getStreetsMap().size()<=2){
-                node.setTrafficResolver(new SingleDirectionStreetLightResolver(node,20,20));
+            if (node.getStreetsMap().size() <= 2) {
+                node.setTrafficResolver(new SingleDirectionStreetLightResolver(node, 20, 20));
                 node.setHasLights(true);
                 System.out.println("set " + streetLightId + " as single-direction lights");
             } else {
-                node.setTrafficResolver(new MultipleDirectionTrafficResolver(node,15,15, 5, 5));
+                node.setTrafficResolver(new MultipleDirectionTrafficResolver(node, 15, 15, 5, 5));
                 node.setHasLights(true);
                 System.out.println("set " + streetLightId + " as multi-direction lights");
             }
@@ -229,14 +231,14 @@ public class StreetModelBuilder {
             String id = properties.get("@id").textValue();
 
             String highwayType = properties.get("highway").textValue();
-            if(!validHighwayType(highwayType)) continue;
+            if (!validHighwayType(highwayType)) continue;
 
-            if(highwayType.equals("traffic_signals")){
+            if (highwayType.equals("traffic_signals")) {
                 Point point = (Point) JTS.transform(
                         objectMapper.treeToValue(geomNode, Point.class),
                         this.transform
                 );
-                trafficLightsMap.put(id,point);
+                trafficLightsMap.put(id, point);
 
                 continue;
             }
@@ -244,7 +246,6 @@ public class StreetModelBuilder {
             //extract street properties
             StreetProperties streetProperties = new StreetProperties(properties);
             System.out.println(streetProperties);
-
 
 
             //extract street geometry
@@ -260,35 +261,35 @@ public class StreetModelBuilder {
 //            System.out.println("Nodes in line: "+ transformedLine.getCoordinates().length);
         }
 
-        for(Point p: trafficLightsMap.values()){
-            if(model.doesNodeExistsAtCoordinate(p.getCoordinate()))
+        for (Point p : trafficLightsMap.values()) {
+            if (model.doesNodeExistsAtCoordinate(p.getCoordinate()))
                 System.out.println("found corresponding node for traffic light");
             else
                 System.out.println("TRAFFIC LIGHT ERROR");
         }
 
-        registerTrafficResolvers(model,trafficLightsMap);
-        if(entryNodesOptional.isPresent()) parseEntryNodesOptions(entryNodesOptional.get(), objectMapper);
+        registerTrafficResolvers(model, trafficLightsMap);
+        if (entryNodesOptional.isPresent()) parseEntryNodesOptions(entryNodesOptional.get(), objectMapper);
         trafficLightOptional.ifPresent(jsonNode -> parseTrafficLightOptions(jsonNode, objectMapper, trafficLightsMap));
     }
 
     private void parseEntryNodesOptions(JsonNode options, ObjectMapper objectMapper) throws JsonProcessingException, TransformException {
-        for (JsonNode entryNode: options){
+        for (JsonNode entryNode : options) {
             JsonNode geomNode = entryNode.get("geometry");
             int sourcePriority = entryNode.get("source_priority").asInt(0);
             int destinationPriority = entryNode.get("destination_priority").asInt(0);
-            System.out.println("s: "+sourcePriority + " d: "+destinationPriority);
+            System.out.println("s: " + sourcePriority + " d: " + destinationPriority);
             Point point = (Point) JTS.transform(
                     objectMapper.treeToValue(geomNode, Point.class),
                     this.transform
             );
             System.out.println(point.getCoordinate());
-            if(this.model.doesNodeExistsAtCoordinate(point.getCoordinate())){
+            if (this.model.doesNodeExistsAtCoordinate(point.getCoordinate())) {
                 System.out.println("entry node found");
                 JunctionNode node = this.model.getOrCreateNode(point.getCoordinate());
                 this.model.addCustomEntryNode(
                         new EntryNodeRecord(
-                                node,sourcePriority,destinationPriority
+                                node, sourcePriority, destinationPriority
                         )
                 );
             }
@@ -300,31 +301,41 @@ public class StreetModelBuilder {
     }
 
 
-    private void parseTrafficLightOptions(JsonNode options, ObjectMapper objectMapper, Map<String, Point> trafficLightsMap){
-        for(JsonNode trafficLightOption: options){
+    private void parseTrafficLightOptions(JsonNode options, ObjectMapper objectMapper, Map<String, Point> trafficLightsMap) {
+        for (JsonNode trafficLightOption : options) {
             String optionType = trafficLightOption.get("type").textValue();
             System.out.println(" traffic Light option type : " + optionType);
+            //sprawdz, czy nie grupa
+            LightsTrafficResolver trafficLight;
+            if (!optionType.equals("group")) {
+                Optional<JsonNode> nodeIdOpt = Optional.ofNullable(trafficLightOption.get("@id"));
+                if (nodeIdOpt.isEmpty()) continue;
 
-            Optional<JsonNode> nodeIdOpt = Optional.ofNullable(trafficLightOption.get("@id"));
-            if(nodeIdOpt.isEmpty()) continue;
+                String nodeId = nodeIdOpt.get().textValue();
+                if (trafficLightsMap.containsKey(nodeId)) {
+                    System.out.println("traffic light node for options found");
 
-            String nodeId = nodeIdOpt.get().textValue();
+                } else {
+                    System.out.println("traffic light node for options missing");
+                    continue;
+                }
 
-            if(trafficLightsMap.containsKey(nodeId)) System.out.println("traffic light node for options found");
-            else {
-                System.out.println("traffic light node for options missing");
-                continue;
+                trafficLight = (LightsTrafficResolver) model.getOrCreateNode(
+                        trafficLightsMap.get(nodeId).getCoordinate()
+                ).getTrafficResolver();
+            } else {
+                trafficLight = null;
             }
 
-            LightsTrafficResolver trafficLight = (LightsTrafficResolver) model.getOrCreateNode(
-                    trafficLightsMap.get(nodeId).getCoordinate()
-            ).getTrafficResolver();
 
-
-            switch (optionType){
+            switch (optionType) {
                 case "single":
-                    if(trafficLight.getType() != TrafficResolverType.LIGHTS_SINGLE){
+                    if (trafficLight.getType() != TrafficResolverType.LIGHTS_SINGLE) {
                         System.out.println("incompatible light type");
+                        break;
+                    }
+                    if (trafficLight.isGroup()) {
+                        System.out.println("light already in group");
                         break;
                     }
                     Optional.ofNullable(trafficLightOption.get("phases")).ifPresent(
@@ -332,10 +343,10 @@ public class StreetModelBuilder {
                                 //wyczyść fazy nodea
                                 trafficLight.clearPhases();
 
-                                for(JsonNode phase: phases){
+                                for (JsonNode phase : phases) {
                                     int phaseDuration = phase.get("duration").asInt();
                                     boolean isGreen = phase.get("isGreen").asBoolean();
-                                    LightPhase lightPhase = new LightPhase(phaseDuration,isGreen);
+                                    LightPhase lightPhase = new LightPhase(phaseDuration, isGreen);
                                     //dodaj fazę
                                     System.out.println(phaseDuration + " " + isGreen);
                                     trafficLight.addPhase(lightPhase);
@@ -346,8 +357,12 @@ public class StreetModelBuilder {
                     break;
 
                 case "multiple":
-                    if(trafficLight.getType() != TrafficResolverType.LIGHTS_MULTI_DIRECTION){
+                    if (trafficLight.getType() != TrafficResolverType.LIGHTS_MULTI_DIRECTION) {
                         System.out.println("incompatible light type");
+                        break;
+                    }
+                    if (trafficLight.isGroup()) {
+                        System.out.println("light already in group");
                         break;
                     }
 
@@ -356,10 +371,10 @@ public class StreetModelBuilder {
                                 //wyczyść fazy nodea
                                 trafficLight.clearPhases();
 
-                                for(JsonNode phase: phases){
+                                for (JsonNode phase : phases) {
                                     int phaseDuration = phase.get("duration").asInt();
                                     int phaseNumber = phase.get("phase").asInt();
-                                    LightPhase lightPhase = new LightPhase(phaseDuration,phaseNumber);
+                                    LightPhase lightPhase = new LightPhase(phaseDuration, phaseNumber);
                                     //dodaj fazę
                                     System.out.println(phaseDuration + " " + phaseNumber);
                                     trafficLight.addPhase(lightPhase);
@@ -367,6 +382,88 @@ public class StreetModelBuilder {
                                 }
                             }
                     );
+                case "group":
+                    JsonNode groupNodesNode = trafficLightOption.get("nodes");
+                    if(groupNodesNode == null) break;
+                    Map<String, LightsTrafficResolver> groupLights = new HashMap<>();
+
+                    //zbieramy światła do grupy
+                    for(JsonNode groupNodeNode: groupNodesNode){
+                        String id = groupNodeNode.get("id").textValue();
+                        String type = groupNodeNode.get("type").textValue();
+                        if (trafficLightsMap.containsKey(id)) {
+                            System.out.println("traffic light node for options found");
+
+                        } else {
+                            System.out.println("traffic light node for options missing");
+                            continue;
+                        }
+                        LightsTrafficResolver nodeTrafficLight = (LightsTrafficResolver) model.getOrCreateNode(
+                                trafficLightsMap.get(id).getCoordinate()
+                        ).getTrafficResolver();
+
+                        if (nodeTrafficLight.isGroup()) {
+                            System.out.println("light already in group");
+                            continue;
+                        }
+
+                        //jeśli typ się zgadza, dodaj do mapy
+                        if(type.equals("single") && nodeTrafficLight.getType()==TrafficResolverType.LIGHTS_SINGLE){
+                            nodeTrafficLight.setGroup(true);
+                            nodeTrafficLight.clearPhases();
+                            groupLights.put(id,nodeTrafficLight);
+                        }
+
+                        if(type.equals("multiple") && nodeTrafficLight.getType()==TrafficResolverType.LIGHTS_MULTI_DIRECTION){
+                            nodeTrafficLight.setGroup(true);
+                            nodeTrafficLight.clearPhases();
+                            groupLights.put(id,nodeTrafficLight);
+                        }
+                    }
+
+                    //przechodzimy po fazach
+                    JsonNode phases = trafficLightOption.get("phases");
+                    for(JsonNode phase: phases){
+                        //czas trwana
+                        int phaseDuration = phase.get("duration").asInt();
+                        //kopia mapy
+                        Set<String> idSet = new HashSet<>(groupLights.keySet());
+                        JsonNode phaseNodes = phase.get("nodes");
+                        for(JsonNode phaseNode: phaseNodes){
+                            String id = phaseNode.get("id").textValue();
+                            if(groupLights.containsKey(id)){
+                                LightsTrafficResolver nodeTrafficLight = groupLights.get(id);
+                                if(nodeTrafficLight.getType() == TrafficResolverType.LIGHTS_SINGLE){
+                                    nodeTrafficLight.addPhase(
+                                            new LightPhase(phaseDuration,true)
+                                    );
+                                }else if(nodeTrafficLight.getType() == TrafficResolverType.LIGHTS_MULTI_DIRECTION){
+                                    //TODO: błedooporność
+                                    int phaseNumber = phaseNode.get("phase").asInt(0);
+                                    nodeTrafficLight.addPhase(
+                                            new LightPhase(phaseDuration,phaseNumber)
+                                    );
+                                }
+
+                                idSet.remove(id);
+                            }
+                        }
+
+                        for(String id: idSet){
+                            LightsTrafficResolver nodeTrafficLight = groupLights.get(id);
+                            if(nodeTrafficLight.getType() == TrafficResolverType.LIGHTS_SINGLE){
+                                nodeTrafficLight.addPhase(
+                                        new LightPhase(phaseDuration,false)
+                                );
+                            }else if(nodeTrafficLight.getType() == TrafficResolverType.LIGHTS_MULTI_DIRECTION){
+                                nodeTrafficLight.addPhase(
+                                        new LightPhase(phaseDuration,0)
+                                );
+                            }
+                        }
+                    }
+
+
                 case null, default:
                     break;
             }

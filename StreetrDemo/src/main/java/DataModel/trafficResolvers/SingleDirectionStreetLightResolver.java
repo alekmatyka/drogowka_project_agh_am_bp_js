@@ -16,6 +16,8 @@ public class SingleDirectionStreetLightResolver implements LightsTrafficResolver
 
     private int tick = 0;
 
+    private boolean isGroup = false;
+
     private int cureentPhaseIndex = 0;
 
     private int phasesCount;
@@ -90,5 +92,14 @@ public class SingleDirectionStreetLightResolver implements LightsTrafficResolver
         //etapy cyklu faz są w liczebności parzystej
         if(this.phases.size() % 2 == 0) this.phasesCount = phases.size();
 
+    }
+
+    public void setGroup(boolean group) {
+        isGroup = group;
+    }
+
+    @Override
+    public boolean isGroup() {
+        return isGroup;
     }
 }
