@@ -2,7 +2,9 @@ package SimulationBackend;
 
 import DataModel.CarPosition;
 import DataModel.JunctionNode;
+import DataModel.StreetModel;
 import DataModel.TrafficLightState;
+import org.apache.commons.lang3.ObjectUtils;
 import org.geotools.api.referencing.FactoryException;
 import org.geotools.api.referencing.crs.CoordinateReferenceSystem;
 import org.geotools.api.referencing.operation.MathTransform;
@@ -10,12 +12,10 @@ import org.geotools.api.referencing.operation.TransformException;
 import org.geotools.geometry.jts.JTS;
 import org.geotools.referencing.CRS;
 import org.locationtech.jts.geom.Coordinate;
+import tools.jackson.databind.util.Converter;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Random;
-import java.util.UUID;
+import java.util.*;
 
 public class SimulationEngine {
     List<JunctionNode> nodes;
@@ -29,15 +29,25 @@ public class SimulationEngine {
     private UUID uuid;
     MathTransform transform;
     private final Random random = new Random();
+    private int outPrioritySum = 0;
+    private int inPrioritySum = 0;
 
-    public SimulationEngine(UUID uuid,List<JunctionNode> nodes, double rate, int initialCars, double simulationTick) throws FactoryException {
-        this.nodes = nodes;
+    public SimulationEngine(UUID uuid, StreetModel model, double rate, int initialCars, double simulationTick) throws FactoryException {
+        this.nodes = model.getNodes();
         this.spawnRate = rate;
         this.deltaTime = simulationTick;
-        this.entryNodes = TemporaryEntryNodeCalculation.CalculateEntryNodes(nodes);
+        List<JunctionNode> defEntryNodes = TemporaryEntryNodeCalculation.CalculateEntryNodes(nodes);
+        List<JunctionNode> customEntryNodes = TemporaryEntryNodeCalculation.CalculateCustom(model.getCustomEntryNodes());
+        defEntryNodes.addAll(customEntryNodes);
+        Collections.shuffle(defEntryNodes);
+        this.entryNodes = defEntryNodes;
         this.pathCalculator = new PathCalculation(nodes, 0.5);
-        this.cars = spawnInitials(initialCars, nodes, this.pathCalculator);
         this.uuid = uuid;
+        for (JunctionNode node: this.entryNodes){
+            this.inPrioritySum += node.getInPriority();
+            this.outPrioritySum += node.getOutPriority();
+        }
+        this.cars = spawnInitials(initialCars, nodes, this.pathCalculator);
 
 
         CoordinateReferenceSystem targetCRS  = CRS.decode("EPSG:4326",true);
@@ -58,8 +68,32 @@ public class SimulationEngine {
         ArrayList<Car> initialCars = new ArrayList<>();
         if (nodes.isEmpty()) return initialCars;
         while (initialCars.size()<number) {
-            JunctionNode start = nodes.get(this.random.nextInt(nodes.size()));
-            JunctionNode end = nodes.get(this.random.nextInt(nodes.size()));
+            int startWeight = this.random.nextInt(outPrioritySum);
+            int endWeight = this.random.nextInt(inPrioritySum);
+            int s = 0;
+            int e = 0;
+            boolean stopS = false;
+            boolean stopE = false;
+            JunctionNode start = null;
+            JunctionNode end = null;
+            for(JunctionNode node: entryNodes){
+                s += node.getOutPriority();
+                e += node.getInPriority();
+                if (!stopS && s >= startWeight){
+                    stopS = true;
+                    start = node;
+                }
+                if (!stopE && e >= endWeight){
+                    stopE = true;
+                    end = node;
+                }
+                if (stopS && stopE) break;
+
+            }
+            if(start == null || end == null) continue;
+
+//            JunctionNode start = nodes.get(this.random.nextInt(nodes.size()));
+//            JunctionNode end = nodes.get(this.random.nextInt(nodes.size()));
             if (start.equals(end)) {
 //                i--;
                 continue;
@@ -105,8 +139,30 @@ public class SimulationEngine {
 
     private void spawnNewVehicle() {
         if (entryNodes.isEmpty() || nodes.isEmpty()) return;
-        JunctionNode start = entryNodes.get(this.random.nextInt(entryNodes.size()));
-        JunctionNode end = entryNodes.get(this.random.nextInt(entryNodes.size()));
+        int startWeight = this.random.nextInt(outPrioritySum);
+        int endWeight = this.random.nextInt(inPrioritySum);
+        int s = 0;
+        int e = 0;
+        boolean stopS = false;
+        boolean stopE = false;
+        JunctionNode start = null;
+        JunctionNode end = null;
+        for(JunctionNode node: entryNodes){
+            s += node.getOutPriority();
+            e += node.getInPriority();
+            if (!stopS && s >= startWeight){
+                stopS = true;
+                start = node;
+            }
+            if (!stopE && e >= endWeight){
+                stopE = true;
+                end = node;
+            }
+            if (stopS && stopE) break;
+
+        }
+        if(start == null || end == null) return;
+
 
         if (start.equals(end)) return;
         ArrayList<JunctionNode> route = pathCalculator.CalculatePath(start, end);

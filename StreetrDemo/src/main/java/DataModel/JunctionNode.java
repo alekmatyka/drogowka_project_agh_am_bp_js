@@ -10,6 +10,8 @@ import java.util.stream.Collectors;
 
 public class JunctionNode {
     private Coordinate coordinate;
+    private int outPriority = 0;
+    private int inPriority = 0;
 
     //only the outgoing nodes
     Set<JunctionNode> outgoingNodes = new HashSet<>();
@@ -112,4 +114,20 @@ public class JunctionNode {
     }
 
     public List<Coordinate> getGreenDirections() { return this.trafficResolver.getGreenDirections();}
+
+    public void setInPriority(int inPriority) {
+        this.inPriority = inPriority;
+    }
+
+    public void setOutPriority(int outPriority) {
+        this.outPriority = outPriority;
+    }
+
+    public int getInPriority() {
+        return inPriority;
+    }
+
+    public int getOutPriority() {
+        return outPriority;
+    }
 }

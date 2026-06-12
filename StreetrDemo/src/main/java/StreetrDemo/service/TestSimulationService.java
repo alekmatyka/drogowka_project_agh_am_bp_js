@@ -39,7 +39,7 @@ public class TestSimulationService {
         SimulationEngine simulation = null;
 
         try {
-             simulation = new SimulationEngine(UUID.randomUUID(), model.getNodes(),
+             simulation = new SimulationEngine(UUID.randomUUID(), model,
                      1.0, 10, 1.0);
         } catch (FactoryException e){
             e.printStackTrace();
@@ -76,7 +76,7 @@ public class TestSimulationService {
         SimulationEngine simulation = null;
 
         try {
-            simulation = new SimulationEngine(uuid, model.getNodes(),
+            simulation = new SimulationEngine(uuid, model,
                     1.0, 100, 1.0);
         } catch (FactoryException e){
             e.printStackTrace();
