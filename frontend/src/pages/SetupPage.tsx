@@ -1,41 +1,218 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import MapView from '../components/MapView';
-import { EMPTY_SIMULATION } from '../utils/frameSimulation';
+import { EMPTY_SIMULATION, fromFrameSimulation, isFrameSimulation } from '../utils/frameSimulation';
+import { buildMapPreview, type EntryNodeDraft, type MapPreview } from '../utils/mapPreview';
+import { snapToRoad } from '../utils/roadSnap';
 
-const simulation = EMPTY_SIMULATION;
+const DEFAULT_ENTRY_PRIORITY = 10;
+const LAST_SETUP_MAP_STORAGE_KEY = 'drogowka:last-setup-map';
 
-type LightPhase = { color: 'green' | 'red'; seconds: string };
+interface StoredSetupMap {
+  fileName: string;
+  raw: string;
+}
+
+function createEntryNode(position: [number, number]): EntryNodeDraft {
+  return {
+    id: `entry-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    position,
+    sourcePriority: DEFAULT_ENTRY_PRIORITY,
+    destinationPriority: DEFAULT_ENTRY_PRIORITY,
+  };
+}
+
+function formatCoordinate(value: number): string {
+  return value.toFixed(6);
+}
+
+function readPriority(value: string, fallback: number): number {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function readStoredSetupMap(): StoredSetupMap | null {
+  try {
+    const storedValue = sessionStorage.getItem(LAST_SETUP_MAP_STORAGE_KEY);
+    if (!storedValue) return null;
+
+    const parsed = JSON.parse(storedValue) as Partial<StoredSetupMap>;
+    if (typeof parsed.fileName !== 'string' || typeof parsed.raw !== 'string') return null;
+
+    return {
+      fileName: parsed.fileName,
+      raw: parsed.raw,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function serializeEntryNodes(entryNodes: EntryNodeDraft[]) {
+  return entryNodes.map(entryNode => ({
+    geometry: {
+      type: 'Point',
+      coordinates: [entryNode.position[1], entryNode.position[0]],
+    },
+    source_priority: entryNode.sourcePriority,
+    destination_priority: entryNode.destinationPriority,
+  }));
+}
 
 export default function SetupPage() {
   const navigate = useNavigate();
 
-  const [streetSpeed, setStreetSpeed] = useState('50');
-  const [direction, setDirection] = useState<'twoway' | 'oneway'>('twoway');
-  const [phases, setPhases] = useState<LightPhase[]>([
-    { color: 'green', seconds: '50' },
-    { color: 'red', seconds: '30' },
-    { color: 'green', seconds: '20' },
-    { color: 'red', seconds: '45' },
-  ]);
-  const [maxVehicles, setMaxVehicles] = useState('700');
-  const [simHour, setSimHour] = useState('17:45');
-  const [spawnRate, setSpawnRate] = useState('50');
+  const [mapPreview, setMapPreview] = useState<MapPreview | null>(null);
+  const [mapFile, setMapFile] = useState<File | null>(null);
+  const [mapSource, setMapSource] = useState<Record<string, unknown> | null>(null);
+  const [entryNodes, setEntryNodes] = useState<EntryNodeDraft[]>([]);
+  const [entryNodeMode, setEntryNodeMode] = useState<'idle' | 'placing' | 'moving'>('idle');
+  const [initialVehicles, setInitialVehicles] = useState('100');
+  const [spawnInterval, setSpawnInterval] = useState('1.0');
+  const [showRoads, setShowRoads] = useState(true);
+  const [showTrafficLights, setShowTrafficLights] = useState(true);
+  const [isMapLoading, setIsMapLoading] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [error, setError] = useState('');
+  const simulation = mapPreview?.simulation ?? EMPTY_SIMULATION;
 
-  const addPhase = () => {
-    const next: LightPhase = {
-      color: phases[phases.length - 1]?.color === 'green' ? 'red' : 'green',
-      seconds: '30',
-    };
-    setPhases([...phases, next]);
+  const loadMapFromText = useCallback((rawText: string, fileName: string) => {
+    const raw = JSON.parse(rawText) as unknown;
+    const preview = buildMapPreview(raw, fileName);
+    if (!preview) {
+      throw new Error('Plik nie ma oczekiwanego formatu GeoJSON FeatureCollection.');
+    }
+
+    setMapFile(new File([rawText], fileName, { type: 'application/json' }));
+    setMapPreview(preview);
+    setMapSource(raw as Record<string, unknown>);
+    setEntryNodes(preview.entryNodes.map(node => ({
+      ...node,
+      position: snapToRoad(node.position, preview.simulation.roads),
+    })));
+    sessionStorage.setItem(LAST_SETUP_MAP_STORAGE_KEY, JSON.stringify({
+      fileName,
+      raw: rawText,
+    }));
+  }, []);
+
+  useEffect(() => {
+    const storedMap = readStoredSetupMap();
+    if (!storedMap) return;
+
+    const restoreHandle = window.setTimeout(() => {
+      try {
+        loadMapFromText(storedMap.raw, storedMap.fileName);
+      } catch {
+        sessionStorage.removeItem(LAST_SETUP_MAP_STORAGE_KEY);
+      }
+    }, 0);
+
+    return () => window.clearTimeout(restoreHandle);
+  }, [loadMapFromText]);
+
+  const entryNodeSummary = useMemo(() => {
+    if (entryNodes.length === 0) return 'Brak specjalnych węzłów w pliku.';
+    return `${entryNodes.length} węzłów wjazdu`;
+  }, [entryNodes.length]);
+
+  const handleMapFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] ?? null;
+    setMapFile(file);
+    setMapPreview(null);
+    setMapSource(null);
+    setEntryNodes([]);
+    setEntryNodeMode('idle');
+    setError('');
+
+    if (!file) return;
+
+    setIsMapLoading(true);
+
+    try {
+      loadMapFromText(await file.text(), file.name);
+    } catch (err) {
+      if (err instanceof SyntaxError) {
+        setError('Nie udało się odczytać pliku JSON.');
+      } else {
+        setError(err instanceof Error ? err.message : 'Nie udało się wczytać mapy.');
+      }
+    } finally {
+      setIsMapLoading(false);
+    }
   };
 
-  const updatePhase = (i: number, seconds: string) => {
-    setPhases(phases.map((p, idx) => (idx === i ? { ...p, seconds } : p)));
+  const updateEntryNode = (id: string, updater: (current: EntryNodeDraft) => EntryNodeDraft) => {
+    setEntryNodes(current => current.map(entryNode => (entryNode.id === id ? updater(entryNode) : entryNode)));
   };
 
-  const removePhase = (i: number) => {
-    setPhases(phases.filter((_, idx) => idx !== i));
+  const removeEntryNode = (id: string) => {
+    setEntryNodes(current => current.filter(entryNode => entryNode.id !== id));
+  };
+
+  const handleRun = async () => {
+    if (!mapFile || !mapPreview || !mapSource) {
+      setError('Wczytaj poprawną mapę GeoJSON, aby uruchomić symulację.');
+      return;
+    }
+
+    setIsGenerating(true);
+    setError('');
+
+    try {
+      const formData = new FormData();
+      const editedMap = {
+        ...mapSource,
+        entry_nodes: serializeEntryNodes(entryNodes),
+      };
+      const editedJson = JSON.stringify(editedMap, null, 2);
+      const editedFile = new File([editedJson], mapFile.name, { type: 'application/json' });
+      formData.append('jsonFile', editedFile);
+
+      const uploadRes = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!uploadRes.ok) throw new Error('Błąd wgrywania pliku mapy.');
+
+      let uuid = await uploadRes.text();
+      if (uuid.startsWith('"') && uuid.endsWith('"')) {
+        uuid = uuid.slice(1, -1);
+      }
+
+      const runParams = new URLSearchParams({
+        uuid,
+        spawnRate: spawnInterval,
+        maxVehicles: initialVehicles,
+      });
+
+      const runRes = await fetch(`/api/run?${runParams.toString()}`, {
+        method: 'POST',
+      });
+
+      if (!runRes.ok) throw new Error('Błąd uruchamiania symulacji na serwerze.');
+
+      const downloadRes = await fetch(`/api/download?uuid=${uuid}`);
+      if (!downloadRes.ok) throw new Error('Błąd pobierania wyniku symulacji.');
+
+      const simulationJson = await downloadRes.json();
+      if (!isFrameSimulation(simulationJson)) {
+        throw new Error('Serwer zwrócił niepoprawny format symulacji.');
+      }
+
+      sessionStorage.setItem(LAST_SETUP_MAP_STORAGE_KEY, JSON.stringify({
+        fileName: mapFile.name,
+        raw: editedJson,
+      }));
+
+      const generatedSimulation = fromFrameSimulation(simulationJson);
+      navigate('/simulation', { state: { simulation: generatedSimulation } });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Wystąpił nieznany błąd.');
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   return (
@@ -44,69 +221,173 @@ export default function SetupPage() {
         <div className="brand">
           <h1>Drogówka</h1>
         </div>
-        <div style={{ flex: 1 }} />
-        <button className="ghost" onClick={() => navigate('/simulation')}>Podgląd →</button>
       </header>
 
       <div className="layout">
         <aside className="sidebar">
           <section className="panel">
-            <h2>Ulica</h2>
+            <h2>Mapa</h2>
             <div className="field">
-              <label>Prędkość (km/h)</label>
-              <input type="number" value={streetSpeed} onChange={e => setStreetSpeed(e.target.value)} />
+              <label>Plik GeoJSON</label>
+              <input type="file" accept=".geojson,application/json" onChange={handleMapFileChange} />
             </div>
-            <div className="field">
-              <label>Kierunek</label>
-              <div className="btn-group">
-                <button className={direction === 'twoway' ? 'active' : ''} onClick={() => setDirection('twoway')}>Dwukierunkowa</button>
-                <button className={direction === 'oneway' ? 'active' : ''} onClick={() => setDirection('oneway')}>Jednokierunkowa</button>
+            {mapFile ? (
+              <div className="row">
+                <span>Plik</span>
+                <span>{mapFile.name}</span>
               </div>
-            </div>
+            ) : null}
+            {isMapLoading ? <div className="text-sm gray-light">Wczytywanie mapy...</div> : null}
+            {error ? <div className="text-sm" style={{ color: '#b91c1c' }}>{error}</div> : null}
           </section>
 
-          <section className="panel">
-            <h2>Fazy świateł</h2>
-            <div className="grid grid-3col text-sm" style={{ marginBottom: 6 }}>
-              <span>Faza</span>
-              <span>Czas (s)</span>
-            </div>
-            {phases.map((phase, i) => (
-              <div key={i} className="grid grid-3col" style={{ alignItems: 'center', marginBottom: 6 }}>
-                <div className="flex gap-s">
-                  <span className={`dot ${phase.color === 'green' ? 'col-green' : 'col-red'}`} />
-                  <span style={{ fontSize: 12 }}>{phase.color === 'green' ? 'Zielony' : 'Czerwony'}</span>
+          {mapPreview ? (
+            <>
+              <section className="panel">
+                <h2>Warstwy</h2>
+                <div className="btn-group">
+                  <button
+                    type="button"
+                    className={showRoads ? 'active' : ''}
+                    onClick={() => setShowRoads(value => !value)}
+                  >
+                    Drogi
+                  </button>
+                  <button
+                    type="button"
+                    className={showTrafficLights ? 'active' : ''}
+                    onClick={() => setShowTrafficLights(value => !value)}
+                  >
+                    Światła
+                  </button>
                 </div>
-                <input type="number" value={phase.seconds} onChange={e => updatePhase(i, e.target.value)} style={{ padding: '4px' }} />
-                <button className="small" onClick={() => removePhase(i)}>✕</button>
-              </div>
-            ))}
-            <button className="dashed" onClick={addPhase}>+ Dodaj</button>
-          </section>
+              </section>
 
-          <button className="btn-full primary" onClick={() => navigate('/simulation')}>Uruchom →</button>
+              <section className="panel">
+                <h2>Węzły wjazdu</h2>
+                <div className="text-sm gray-light" style={{ marginBottom: 10 }}>
+                  {entryNodeSummary}
+                </div>
+                <div className="btn-group" style={{ marginBottom: 10 }}>
+                  <button
+                    type="button"
+                    className={entryNodeMode === 'placing' ? 'active' : ''}
+                    onClick={() => setEntryNodeMode(current => current === 'placing' ? 'idle' : 'placing')}
+                    disabled={!mapPreview}
+                  >
+                    Dodaj na mapie
+                  </button>
+                  <button
+                    type="button"
+                    className={entryNodeMode === 'moving' ? 'active' : ''}
+                    onClick={() => setEntryNodeMode(current => current === 'moving' ? 'idle' : 'moving')}
+                    disabled={entryNodes.length === 0}
+                  >
+                    Przesuwaj na mapie
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEntryNodes([])}
+                    disabled={entryNodes.length === 0}
+                  >
+                    Wyczyść
+                  </button>
+                </div>
+                {entryNodeMode === 'placing' ? <div className="text-sm gray-light" style={{ marginBottom: 10 }}>Kliknij na mapę, aby dodać nowy węzeł wjazdu. Punkt zostanie dociągnięty do najbliższej drogi.</div> : null}
+                {entryNodeMode === 'moving' ? <div className="text-sm gray-light" style={{ marginBottom: 10 }}>Przeciągaj węzły po mapie. Po puszczeniu marker zostanie dociągnięty do najbliższej drogi.</div> : null}
+                <div className="entry-node-list">
+                  {entryNodes.length > 0 ? entryNodes.map((entryNode, index) => (
+                    <div key={entryNode.id} className="entry-node-card">
+                      <div className="entry-node-head">
+                        <div>
+                          <div className="entry-node-title">Węzeł {index + 1}</div>
+                          <div className="entry-node-meta text-mono">
+                            {formatCoordinate(entryNode.position[0])}, {formatCoordinate(entryNode.position[1])}
+                          </div>
+                        </div>
+                        <button type="button" className="small" onClick={() => removeEntryNode(entryNode.id)}>Usuń</button>
+                      </div>
+
+                      <div className="entry-node-grid">
+                        <div className="field">
+                          <label>Priorytet źródła</label>
+                          <input
+                            type="number"
+                            min="0"
+                            step="1"
+                            value={entryNode.sourcePriority}
+                            onChange={e => updateEntryNode(entryNode.id, current => ({
+                              ...current,
+                              sourcePriority: readPriority(e.target.value, current.sourcePriority),
+                            }))}
+                          />
+                        </div>
+                        <div className="field">
+                          <label>Priorytet celu</label>
+                          <input
+                            type="number"
+                            min="0"
+                            step="1"
+                            value={entryNode.destinationPriority}
+                            onChange={e => updateEntryNode(entryNode.id, current => ({
+                              ...current,
+                              destinationPriority: readPriority(e.target.value, current.destinationPriority),
+                            }))}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )) : <div className="text-sm gray-light">Brak węzłów do edycji.</div>}
+                </div>
+              </section>
+
+              <section className="panel">
+                <h2>Uruchomienie</h2>
+                <div className="field">
+                  <label>Liczba pojazdów na starcie</label>
+                  <input type="number" min="0" value={initialVehicles} onChange={e => setInitialVehicles(e.target.value)} />
+                </div>
+                <div className="field">
+                  <label>Co ile sekund pojawia się nowy pojazd?</label>
+                  <input type="number" min="0.1" step="0.1" value={spawnInterval} onChange={e => setSpawnInterval(e.target.value)} />
+                </div>
+                <button
+                  type="button"
+                  className="btn-full primary"
+                  onClick={handleRun}
+                  disabled={isGenerating || isMapLoading}
+                >
+                  {isGenerating ? 'Uruchamianie...' : 'Uruchom symulację'}
+                </button>
+              </section>
+            </>
+          ) : null}
         </aside>
 
-        <main className="main" style={{ flexDirection: 'row' }}>
+        <main className="main">
           <div className="map">
-            <MapView simulation={simulation} currentTick={0} />
+            <MapView
+              key={mapPreview?.simulation.metadata.name ?? 'empty-map'}
+              simulation={simulation}
+              currentTick={0}
+              showRoads={showRoads}
+              showTrafficLights={showTrafficLights}
+              entryNodes={entryNodes}
+              entryNodeDragEnabled={entryNodeMode === 'moving'}
+              onMapClick={position => {
+                if (entryNodeMode !== 'placing') return;
+                setEntryNodes(current => [...current, createEntryNode(snapToRoad(position, simulation.roads))]);
+                setEntryNodeMode('idle');
+              }}
+              onEntryNodeMove={(id, position) => {
+                setEntryNodes(current => current.map(entryNode => (
+                  entryNode.id === id
+                    ? { ...entryNode, position: snapToRoad(position, simulation.roads) }
+                    : entryNode
+                )));
+              }}
+            />
           </div>
-
-          <aside className="aside">
-            <h2 style={{ fontSize: 12, marginBottom: 10 }}>Opcje</h2>
-            <div className="field">
-              <label>Max pojazdy</label>
-              <input type="number" value={maxVehicles} onChange={e => setMaxVehicles(e.target.value)} />
-            </div>
-            <div className="field">
-              <label>Godzina</label>
-              <input type="time" value={simHour} onChange={e => setSimHour(e.target.value)} />
-            </div>
-            <div className="field">
-              <label>Spawn</label>
-              <input type="number" value={spawnRate} onChange={e => setSpawnRate(e.target.value)} />
-            </div>
-          </aside>
         </main>
       </div>
     </div>
