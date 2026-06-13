@@ -3,12 +3,15 @@ package StreetrDemo.presentation;
 import StreetrDemo.service.JsonImportService;
 import StreetrDemo.service.TestJsonExportService;
 import StreetrDemo.service.TestSimulationService;
+import StreetrDemo.Repo.TrafficLightStateJdbcRepository;
+import DataModel.TrafficLightState;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -20,19 +23,23 @@ import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.List;
 import java.util.UUID;
 
+@CrossOrigin(origins = "*")
 @RestController
 public class ApiController {
 
     private final JsonImportService jsonImportService;
     private final TestSimulationService testSimulationService;
     private final TestJsonExportService testJsonExportService;
+    private final TrafficLightStateJdbcRepository trafficLightStateJdbcRepository;
 
-    public ApiController(JsonImportService jsonImportService, TestSimulationService testSimulationService, TestJsonExportService testJsonExportService) {
+    public ApiController(JsonImportService jsonImportService, TestSimulationService testSimulationService, TestJsonExportService testJsonExportService, TrafficLightStateJdbcRepository trafficLightStateJdbcRepository) {
         this.jsonImportService = jsonImportService;
         this.testSimulationService = testSimulationService;
         this.testJsonExportService = testJsonExportService;
+        this.trafficLightStateJdbcRepository = trafficLightStateJdbcRepository;
     }
 
 
@@ -50,10 +57,14 @@ public class ApiController {
     }
 
     @PostMapping(value = "/run")
-    public ResponseEntity<?> runSimulation(@RequestParam UUID uuid){
+    public ResponseEntity<?> runSimulation(
+            @RequestParam UUID uuid,
+            @RequestParam(defaultValue = "1.0") double spawnRate,
+            @RequestParam(defaultValue = "100") int maxVehicles
+    ){
         try{
             System.out.println(uuid);
-            testSimulationService.runTestSimulationFromId(uuid);
+            testSimulationService.runTestSimulationFromId(uuid, spawnRate, maxVehicles);
 
             return ResponseEntity.status(200).body("recieved");
         } catch (Exception e){
@@ -93,5 +104,15 @@ public class ApiController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
 
+    }
+
+    @GetMapping(value = "/light-states")
+    public ResponseEntity<List<TrafficLightState>> lightStates(@RequestParam UUID uuid) {
+        try {
+            return ResponseEntity.ok(trafficLightStateJdbcRepository.findBySimulationId(uuid));
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
     }
 }

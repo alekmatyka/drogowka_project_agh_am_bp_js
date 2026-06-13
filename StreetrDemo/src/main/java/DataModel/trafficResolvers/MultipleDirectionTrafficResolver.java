@@ -191,9 +191,7 @@ public class MultipleDirectionTrafficResolver implements LightsTrafficResolver{
             case 2 -> phaseTwoPass.stream().map(JunctionNode::getCoordinate).toList();
             case 3 -> phaseOnePassLeft.stream().map(JunctionNode::getCoordinate).toList();
             case 4 -> phaseTwoPassLeft.stream().map(JunctionNode::getCoordinate).toList();
-
-            default ->
-                    throw new IllegalStateException("Unexpected value: " + phases.get(currentPhaseIndex).getPhaseNumber());
+            default -> List.of();
         };
 
     }

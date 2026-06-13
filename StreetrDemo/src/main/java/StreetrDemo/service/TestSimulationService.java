@@ -48,13 +48,11 @@ public class TestSimulationService {
 
         System.out.println("UUID: "+simulation.getUuid());
         List<CarPosition> carBatch = new ArrayList<>();
-        List<TrafficLightState> lightsBatch = new ArrayList<>();
         System.out.println(simulation.getCars().size());
 
         for(int i = 0; i<1000; i++){
             simulation.updateSimulation();
             carBatch.addAll(simulation.getSnapshot(i));
-//            lightsBatch.addAll(simulation.getLightsSnapshot(i));
 //            System.out.println(carBatch.size());
             if(carBatch.size()>1000){
                 carPositionJdbcRepository.batchInsert(carBatch);
@@ -70,16 +68,17 @@ public class TestSimulationService {
         return simulation.getUuid();
     }
 
-    public void runTestSimulationFromId(UUID uuid){
+    public void runTestSimulationFromId(UUID uuid, double spawnRate, int maxVehicles){
         StreetModel model = modelBuilder.buildFromFileWithUUID(uuid);
         System.out.println(model.getNodes().size());
         SimulationEngine simulation = null;
 
         try {
             simulation = new SimulationEngine(uuid, model,
-                    1.0, 100, 1.0);
+                spawnRate, maxVehicles, 1.0);
         } catch (FactoryException e){
             e.printStackTrace();
+            return;
         }
 
         System.out.println("UUID: "+simulation.getUuid());
