@@ -1,10 +1,20 @@
-import type { Car, CarSnapshot, Intersection, Road, RoadDirection, Simulation, TrafficLight } from '../types/simulation';
+import type {
+  Car,
+  CarSnapshot,
+  Intersection,
+  Road,
+  RoadDirection,
+  Simulation,
+  TrafficLight,
+  TrafficLightFrame,
+  TrafficLightFrameLight,
+} from '../types/simulation';
 
 interface FrameCar {
   id: number | string;
   x: number;
   y: number;
-  s?: number;
+  s: number;
 }
 
 interface Frame {
@@ -12,9 +22,20 @@ interface Frame {
   cars: FrameCar[];
 }
 
+interface FrameLight {
+  x: number;
+  y: number;
+  green_x: number[];
+  green_y: number[];
+}
+
 export interface FrameSimulation {
   simulationId: string;
   frames: Frame[];
+  lights_frames?: Array<{
+    time: string;
+    lights: FrameLight[];
+  }>;
   model?: unknown;
 }
 
@@ -43,7 +64,9 @@ export function isFrameSimulation(value: unknown): value is FrameSimulation {
 }
 
 export function fromFrameSimulation(raw: FrameSimulation): Simulation {
-  const model = parseModel(raw.model);
+  const model = parseFeatureCollectionModel(raw.model);
+  const lightFrames = parseLightFrames(raw.lights_frames);
+  const trafficLights = applyLightFramesToTrafficLights(model.trafficLights, lightFrames);
   const tickDurationMs = inferTickDurationMs(raw.frames);
   const startTime = formatStartTime(raw.frames[0]?.time);
   const cars = toCars(raw.frames);
@@ -61,7 +84,8 @@ export function fromFrameSimulation(raw: FrameSimulation): Simulation {
     },
     roads: model.roads,
     intersections: model.intersections,
-    trafficLights: model.trafficLights,
+    trafficLights,
+    lightFrames,
     cars,
   };
 }
@@ -116,7 +140,7 @@ function inferMapCenter(frames: Frame[], roads: Road[], trafficLights: TrafficLi
   return [sum.lat / firstWithCars.cars.length, sum.lng / firstWithCars.cars.length];
 }
 
-function parseModel(model: unknown): { roads: Road[]; intersections: Intersection[]; trafficLights: TrafficLight[] } {
+export function parseFeatureCollectionModel(model: unknown): { roads: Road[]; intersections: Intersection[]; trafficLights: TrafficLight[] } {
   if (!model || typeof model !== 'object') return { roads: [], intersections: [], trafficLights: [] };
   const root = model as Record<string, unknown>;
   if (root.type !== 'FeatureCollection' || !Array.isArray(root.features)) {
@@ -167,6 +191,107 @@ function parseModel(model: unknown): { roads: Road[]; intersections: Intersectio
   });
 
   return { roads, intersections, trafficLights };
+}
+
+function parseLightFrames(rawFrames: FrameSimulation['lights_frames']): TrafficLightFrame[] {
+  if (!Array.isArray(rawFrames)) return [];
+
+  return rawFrames
+    .map(frame => {
+      if (!frame || typeof frame !== 'object') return null;
+      const obj = frame as Record<string, unknown>;
+      if (typeof obj.time !== 'string' || !Array.isArray(obj.lights)) return null;
+
+      const lights = obj.lights
+        .map(light => parseFrameLight(light))
+        .filter((light): light is TrafficLightFrameLight => light !== null);
+
+      return { time: obj.time, lights };
+    })
+    .filter((frame): frame is TrafficLightFrame => frame !== null);
+}
+
+function parseFrameLight(light: unknown): TrafficLightFrameLight | null {
+  if (!light || typeof light !== 'object') return null;
+  const obj = light as Record<string, unknown>;
+  if (!Number.isFinite(Number(obj.x)) || !Number.isFinite(Number(obj.y))) return null;
+
+  return {
+    x: Number(obj.x),
+    y: Number(obj.y),
+    greenDirectionsX: toFiniteNumbers(obj.green_x),
+    greenDirectionsY: toFiniteNumbers(obj.green_y),
+  };
+}
+
+function applyLightFramesToTrafficLights(
+  trafficLights: TrafficLight[],
+  lightFrames: TrafficLightFrame[],
+): TrafficLight[] {
+  if (trafficLights.length === 0 || lightFrames.length === 0) return trafficLights;
+
+  const frameLights = lightFrames[0]?.lights ?? [];
+  const lightIndexByTrafficLight = matchTrafficLightsToFrameLights(trafficLights, frameLights);
+
+  return trafficLights.map((light, index) => {
+    const frameLightIndex = lightIndexByTrafficLight[index];
+    if (frameLightIndex === undefined || frameLightIndex < 0) return light;
+
+    const schedule: Array<[number, 'red' | 'green']> = [];
+    let previousState: 'red' | 'green' | null = null;
+
+    lightFrames.forEach((frame, tick) => {
+      const snapshot = frame.lights[frameLightIndex];
+      if (!snapshot) return;
+      const currentState = snapshot.greenDirectionsX.length > 0 ? 'green' : 'red';
+      if (currentState !== previousState) {
+        schedule.push([tick, currentState]);
+        previousState = currentState;
+      }
+    });
+
+    return {
+      ...light,
+      schedule,
+    };
+  });
+}
+
+function matchTrafficLightsToFrameLights(
+  trafficLights: TrafficLight[],
+  frameLights: TrafficLightFrameLight[],
+): number[] {
+  const usedIndices = new Set<number>();
+
+  return trafficLights.map(light => {
+    let bestIndex = -1;
+    let bestDistance = Infinity;
+
+    frameLights.forEach((candidate, index) => {
+      if (usedIndices.has(index)) return;
+      const distance = squaredDistance(light.position[0], light.position[1], candidate.x, candidate.y);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        bestIndex = index;
+      }
+    });
+
+    if (bestIndex >= 0) usedIndices.add(bestIndex);
+    return bestIndex;
+  });
+}
+
+function squaredDistance(latA: number, lngA: number, latB: number, lngB: number): number {
+  const dLat = latA - latB;
+  const dLng = lngA - lngB;
+  return dLat * dLat + dLng * dLng;
+}
+
+function toFiniteNumbers(value: unknown): number[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map(item => Number(item))
+    .filter(item => Number.isFinite(item));
 }
 
 function isDrivableHighway(highway: string | undefined): boolean {

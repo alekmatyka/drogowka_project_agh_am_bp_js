@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import MapView from '../components/MapView';
 import PlaybackControls from '../components/PlaybackControls';
 import { usePlayback } from '../hooks/usePlayback';
-import type { Car, Simulation } from '../types/simulation';
+import type { Car, Simulation, TrafficLightStateSnapshot } from '../types/simulation';
 import { EMPTY_SIMULATION, fromFrameSimulation, isFrameSimulation } from '../utils/frameSimulation';
 import { getCarPosition, type InterpolatedPosition } from '../utils/simulation';
 
@@ -20,14 +20,29 @@ const isInteractiveElement = (el: HTMLElement | null) => {
   return role ? INTERACTIVE_ROLES.has(role) : false;
 };
 
+function isTrafficLightStateSnapshot(value: unknown): value is TrafficLightStateSnapshot {
+  if (!value || typeof value !== 'object') return false;
+  const candidate = value as TrafficLightStateSnapshot;
+  return typeof candidate.simulationId === 'string'
+    && typeof candidate.time === 'string'
+    && typeof candidate.x === 'number'
+    && typeof candidate.y === 'number'
+    && Array.isArray(candidate.greenDirectionX)
+    && Array.isArray(candidate.greenDirectionY);
+}
+
 export default function SimulationPage() {
   const navigate = useNavigate();
-  const [simulation, setSimulation] = useState<Simulation>(EMPTY_SIMULATION);
+  const location = useLocation();
+  const initialSimulation = (location.state as { simulation?: Simulation })?.simulation ?? EMPTY_SIMULATION;
+
+  const [simulation, setSimulation] = useState<Simulation>(initialSimulation);
   const [fileName, setFileName] = useState<string>('');
   const [loadError, setLoadError] = useState<string>('');
   const [showRoads, setShowRoads] = useState(true);
   const [showTrafficLights, setShowTrafficLights] = useState(true);
   const [selectedCarId, setSelectedCarId] = useState<string | null>(null);
+  const [trafficLightStates, setTrafficLightStates] = useState<TrafficLightStateSnapshot[]>([]);
   const { metadata, cars, roads, trafficLights } = simulation;
 
   const playback = usePlayback({
@@ -59,6 +74,42 @@ export default function SimulationPage() {
     return () => window.removeEventListener('keydown', onKeyDown, { capture: true });
   }, [isPlaying, pause, play]);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadTrafficLightStates = async () => {
+      if (simulation.metadata.name === 'empty') {
+        setTrafficLightStates([]);
+        return;
+      }
+
+      try {
+        const response = await fetch(`/api/light-states?uuid=${encodeURIComponent(simulation.metadata.name)}`);
+        if (!response.ok) {
+          if (!cancelled) setTrafficLightStates([]);
+          return;
+        }
+
+        const raw = await response.json() as unknown;
+        if (!Array.isArray(raw)) {
+          if (!cancelled) setTrafficLightStates([]);
+          return;
+        }
+
+        const parsed = raw.filter(isTrafficLightStateSnapshot);
+        if (!cancelled) setTrafficLightStates(parsed);
+      } catch {
+        if (!cancelled) setTrafficLightStates([]);
+      }
+    };
+
+    void loadTrafficLightStates();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [simulation.metadata.name]);
+
   const onFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -69,8 +120,10 @@ export default function SimulationPage() {
         setLoadError('Niepoprawny format pliku symulacji.');
         return;
       }
+
       setSimulation(fromFrameSimulation(raw));
       setFileName(file.name);
+      setTrafficLightStates([]);
       setLoadError('');
     } catch {
       setLoadError('Nie udało się odczytać pliku JSON.');
@@ -93,6 +146,13 @@ export default function SimulationPage() {
     ? selectedCarId
     : null;
 
+  const currentLightStates = useMemo(() => {
+    const statesPerTick = trafficLights.length;
+    if (statesPerTick === 0 || trafficLightStates.length === 0) return [] as TrafficLightStateSnapshot[];
+    const startIndex = playback.currentTick * statesPerTick;
+    return trafficLightStates.slice(startIndex, startIndex + statesPerTick);
+  }, [playback.currentTick, trafficLightStates, trafficLights.length]);
+
   const scrollToCar = useCallback((id: string) => {
     const el = document.getElementById(`car-row-${id}`);
     if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -102,6 +162,7 @@ export default function SimulationPage() {
     setSelectedCarId(id);
     if (shouldScroll) requestAnimationFrame(() => scrollToCar(id));
   }, [scrollToCar]);
+
   const clearSelection = useCallback(() => setSelectedCarId(null), []);
 
   return (
@@ -129,7 +190,7 @@ export default function SimulationPage() {
             <h2>Ogólne</h2>
             <div className="row"><span>Aktywne pojazdy</span><span className="text-mono">{activeCount}</span></div>
             <div className="row"><span>Pojazdów łącznie</span><span className="text-mono">{cars.length}</span></div>
-            <div className="row"><span>Dróg</span><span className="text-mono">{roads.length}</span></div>
+            <div className="row"><span>Odcinków dróg</span><span className="text-mono">{roads.length}</span></div>
             <div className="row"><span>Świateł</span><span className="text-mono">{trafficLights.length}</span></div>
           </section>
 
@@ -138,6 +199,23 @@ export default function SimulationPage() {
             <div className="btn-group">
               <button className={showRoads ? 'active' : ''} onClick={() => setShowRoads(s => !s)}>Drogi</button>
               <button className={showTrafficLights ? 'active' : ''} onClick={() => setShowTrafficLights(s => !s)}>Światła</button>
+            </div>
+          </section>
+
+          <section className="panel">
+            <h2>Światła teraz</h2>
+            <div className="car-list" style={{ height: 190 }}>
+              {currentLightStates.length > 0 ? currentLightStates.map((state, index) => {
+                const greenDirectionCount = Math.min(state.greenDirectionX.length, state.greenDirectionY.length);
+                const stateLabel = greenDirectionCount > 0 ? `zielone kierunki: ${greenDirectionCount}` : 'brak zielonych kierunków';
+                const lightLabel = trafficLights[index]?.id ?? `światło ${index + 1}`;
+                return (
+                  <div key={`${state.time}-${index}`} className="row" style={{ borderBottom: '1px dashed var(--border)' }}>
+                    <span>{lightLabel}</span>
+                    <span className="text-mono">{stateLabel}</span>
+                  </div>
+                );
+              }) : <div className="text-sm gray-light">Brak danych o aktualnych stanach świateł.</div>}
             </div>
           </section>
 
@@ -155,7 +233,9 @@ export default function SimulationPage() {
                   <span className="dot" style={{ background: car.color }} />
                   <div className="flex flex-col gap-s">
                     <span style={{ fontSize: 12, fontWeight: 'bold' }}>{car.label ?? car.id}</span>
-                    <span className="text-sm gray-light">{pos.stopped ? 'stoi' : 'jedzie'}</span>
+                    <span className="text-sm gray-light">
+                      {pos.speed !== undefined ? `${Math.round(pos.speed * 3.6)} km/h` : 'brak danych prędkości'}
+                    </span>
                   </div>
                 </button>
               ))}
@@ -179,8 +259,8 @@ export default function SimulationPage() {
               <span>Droga</span>
             </div>
             <div className="row" style={{ borderBottom: 'none', paddingBottom: 0 }}>
-              <span className="dot" style={{ background: '#f59e0b' }}></span>
-              <span>Światło</span>
+              <span className="dot" style={{ background: '#22c55e' }}></span>
+              <span>Zielone światło</span>
             </div>
           </section>
         </aside>
@@ -195,7 +275,8 @@ export default function SimulationPage() {
               showTrafficLights={showTrafficLights}
               selectedCarId={selectedVisibleCarId}
               onCarSelect={id => selectCar(id, true)}
-              onMapClick={clearSelection}
+              onMapClick={() => clearSelection()}
+              trafficLightStates={trafficLightStates}
             />
           </div>
           <PlaybackControls

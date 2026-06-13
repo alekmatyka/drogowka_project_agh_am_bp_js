@@ -29,6 +29,27 @@ export interface TrafficLight {
   osmId?: number;
 }
 
+export interface TrafficLightStateSnapshot {
+  simulationId: string;
+  time: string;
+  x: number;
+  y: number;
+  greenDirectionX: number[];
+  greenDirectionY: number[];
+}
+
+export interface TrafficLightFrameLight {
+  x: number;
+  y: number;
+  greenDirectionsX: number[];
+  greenDirectionsY: number[];
+}
+
+export interface TrafficLightFrame {
+  time: string;
+  lights: TrafficLightFrameLight[];
+}
+
 export type CarSnapshot =
   | [tick: number, lat: number, lng: number]
   | [tick: number, lat: number, lng: number, speed: number];
@@ -55,5 +76,6 @@ export interface Simulation {
   roads: Road[];
   intersections: Intersection[];
   trafficLights: TrafficLight[];
+  lightFrames?: TrafficLightFrame[];
   cars: Car[];
 }

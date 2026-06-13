@@ -1,7 +1,10 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import { CircleMarker, MapContainer, Polygon, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
-import type { Road, Simulation, TrafficLight } from '../types/simulation';
-import { getCarPosition, getLightState } from '../utils/simulation';
+import { CircleMarker, MapContainer, Marker, Polygon, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
+import { divIcon, type Marker as LeafletMarker } from 'leaflet';
+import type { Simulation, TrafficLightStateSnapshot } from '../types/simulation';
+import type { EntryNodeDraft } from '../utils/mapPreview';
+import { getCarPosition } from '../utils/simulation';
+import { snapToRoad } from '../utils/roadSnap';
 
 interface Props {
   simulation: Simulation;
@@ -10,60 +13,104 @@ interface Props {
   interactive?: boolean;
   showRoads?: boolean;
   showTrafficLights?: boolean;
+  entryNodes?: EntryNodeDraft[];
+  entryNodeDragEnabled?: boolean;
   selectedCarId?: string | null;
   onCarSelect?: (id: string) => void;
-  onMapClick?: () => void;
+  onMapClick?: (position: [number, number]) => void;
+  onEntryNodeMove?: (id: string, position: [number, number]) => void;
+  trafficLightStates?: TrafficLightStateSnapshot[];
 }
 
-const LIGHT_COLOR: Record<string, string> = {
-  red: '#ef4444',
-  yellow: '#f59e0b',
-  green: '#22c55e',
+const MAX_ZOOM = 18;
+const METERS_PER_DEGREE_LAT = 111320;
+const CAR_SIZE_LAT = 0.00005;
+const CAR_SIZE_LNG = 0.0000375;
+const LIGHT_CONE_LENGTH_METERS = 24;
+const LIGHT_CONE_WIDTH_METERS = 16;
+const LIGHT_CENTER_COLOR = '#3b82f6';
+const LIGHT_CONE_LAYERS = [
+  { lengthScale: 1, widthScale: 1, opacity: 0.12 },
+  { lengthScale: 0.82, widthScale: 0.78, opacity: 0.18 },
+  { lengthScale: 0.64, widthScale: 0.58, opacity: 0.28 },
+  { lengthScale: 0.46, widthScale: 0.38, opacity: 0.4 },
+] as const;
+const TRAFFIC_LIGHT_PANE = 'traffic-light-pane';
+const ENTRY_NODE_ICON = divIcon({
+  className: 'entry-node-icon',
+  html: '<span class="entry-node-icon__dot"></span>',
+  iconSize: [16, 16],
+  iconAnchor: [8, 8],
+});
+
+type LightConeLayer = {
+  points: Array<[number, number]>;
+  opacity: number;
 };
 
-const MAX_ZOOM = 22;
-// Połowa długości czarnej przerywanej kreski wokół światła (~15 m przy 50°N)
-const LIGHT_INDICATOR_HALF_LENGTH = 0.00015;
-// Rozmiar samochodu na mapie (około 17x8 m przy 50°N)
-const CAR_SIZE_LAT = 0.00001324;
-const CAR_SIZE_LNG = 0.00000993;
+function getTrafficLightCones(
+  lightPosition: [number, number],
+  state: TrafficLightStateSnapshot | null,
+): LightConeLayer[] {
+  const greenPoints = getGreenDirectionPoints(state);
+  if (greenPoints.length === 0) return [];
 
-function getLightIndicator(
-  light: TrafficLight,
-  roads: Road[],
-): [[number, number], [number, number]] | null {
-  const road = roads.find(r => r.id === light.roadId);
-  if (!road || road.path.length < 2) return null;
+  return greenPoints.flatMap(point => createConeLayers(lightPosition, point));
+}
 
-  let bestIdx = 0;
-  let bestDist = Infinity;
-  for (let i = 0; i < road.path.length - 1; i++) {
-    const a = road.path[i];
-    const b = road.path[i + 1];
-    const mLat = (a[0] + b[0]) / 2;
-    const mLng = (a[1] + b[1]) / 2;
-    const d = (mLat - light.position[0]) ** 2 + (mLng - light.position[1]) ** 2;
-    if (d < bestDist) {
-      bestDist = d;
-      bestIdx = i;
-    }
+function getGreenDirectionPoints(state: TrafficLightStateSnapshot | null): Array<[number, number]> {
+  if (!state) return [];
+
+  const count = Math.min(state.greenDirectionX.length, state.greenDirectionY.length);
+  const greenPoints: Array<[number, number]> = [];
+  for (let index = 0; index < count; index++) {
+    greenPoints.push([state.greenDirectionY[index], state.greenDirectionX[index]]);
   }
+  return greenPoints;
+}
 
-  const a = road.path[bestIdx];
-  const b = road.path[bestIdx + 1];
-  const dLat = b[0] - a[0];
-  const dLng = b[1] - a[1];
-  const mag = Math.sqrt(dLat * dLat + dLng * dLng);
-  if (mag === 0) return null;
-  const uLat = dLat / mag;
-  const uLng = dLng / mag;
+function createConeLayers(
+  origin: [number, number],
+  target: [number, number],
+): LightConeLayer[] {
+  const vector = toMetricVector(origin, target);
+  const distance = Math.sqrt(vector.x * vector.x + vector.y * vector.y);
+  if (distance === 0) return [];
 
-  const [lat, lng] = light.position;
-  const h = LIGHT_INDICATOR_HALF_LENGTH;
-  return [
-    [lat - uLat * h, lng - uLng * h],
-    [lat + uLat * h, lng + uLng * h],
-  ];
+  const directionX = vector.x / distance;
+  const directionY = vector.y / distance;
+  const perpendicularX = -directionY;
+  const perpendicularY = directionX;
+
+  return LIGHT_CONE_LAYERS.map(layer => {
+    const length = LIGHT_CONE_LENGTH_METERS * layer.lengthScale;
+    const halfWidth = (LIGHT_CONE_WIDTH_METERS * layer.widthScale) / 2;
+    const tipX = directionX * length;
+    const tipY = directionY * length;
+
+    const left: [number, number] = [
+      origin[0] + (tipY + perpendicularY * halfWidth) / METERS_PER_DEGREE_LAT,
+      origin[1] + (tipX + perpendicularX * halfWidth) / Math.max(1, METERS_PER_DEGREE_LAT * Math.cos((origin[0] * Math.PI) / 180)),
+    ];
+    const right: [number, number] = [
+      origin[0] + (tipY - perpendicularY * halfWidth) / METERS_PER_DEGREE_LAT,
+      origin[1] + (tipX - perpendicularX * halfWidth) / Math.max(1, METERS_PER_DEGREE_LAT * Math.cos((origin[0] * Math.PI) / 180)),
+    ];
+
+    return {
+      points: [origin, left, right],
+      opacity: layer.opacity,
+    };
+  });
+}
+
+function toMetricVector(origin: [number, number], point: [number, number]): { x: number; y: number } {
+  const latScale = METERS_PER_DEGREE_LAT;
+  const lngScale = Math.max(1, METERS_PER_DEGREE_LAT * Math.cos((origin[0] * Math.PI) / 180));
+  return {
+    x: (point[1] - origin[1]) * lngScale,
+    y: (point[0] - origin[0]) * latScale,
+  };
 }
 
 function getCarRectangle(lat: number, lng: number, heading: number): Array<[number, number]> {
@@ -71,7 +118,6 @@ function getCarRectangle(lat: number, lng: number, heading: number): Array<[numb
   const cosH = Math.cos(angleRad);
   const sinH = Math.sin(angleRad);
 
-  // kompensacja zniekształcenia długości geograficznej (cos(lat))
   const latScale = 1;
   const lngScale = Math.cos((lat * Math.PI) / 180);
 
@@ -83,15 +129,12 @@ function getCarRectangle(lat: number, lng: number, heading: number): Array<[numb
   ];
 
   return corners.map(([dLat, dLng]) => {
-    // przejście do „lokalnego układu metrycznego”
     const x = dLng * lngScale;
     const y = dLat * latScale;
 
-    // rotacja
     const rx = x * cosH - y * sinH;
     const ry = x * sinH + y * cosH;
 
-    // powrót do lat/lng
     return [
       lat + ry / latScale,
       lng + rx / lngScale,
@@ -103,15 +146,17 @@ function ZoomWatcher({ onZoom }: { onZoom: (z: number) => void }) {
   const map = useMapEvents({
     zoomend: () => onZoom(map.getZoom()),
   });
+
   useEffect(() => {
     onZoom(map.getZoom());
   }, [map, onZoom]);
+
   return null;
 }
 
-function MapClickHandler({ onMapClick }: { onMapClick?: () => void }) {
+function MapClickHandler({ onMapClick }: { onMapClick?: (position: [number, number]) => void }) {
   useMapEvents({
-    click: () => onMapClick?.(),
+    click: event => onMapClick?.([event.latlng.lat, event.latlng.lng]),
   });
   return null;
 }
@@ -136,6 +181,23 @@ function SelectionFollower({
   return null;
 }
 
+function TrafficLightPane() {
+  const map = useMap();
+
+  useEffect(() => {
+    const existingPane = map.getPane(TRAFFIC_LIGHT_PANE);
+    if (existingPane) {
+      existingPane.style.zIndex = '1000';
+      return;
+    }
+
+    const pane = map.createPane(TRAFFIC_LIGHT_PANE);
+    pane.style.zIndex = '1000';
+  }, [map]);
+
+  return null;
+}
+
 export default function MapView({
   simulation,
   currentTick,
@@ -143,9 +205,13 @@ export default function MapView({
   interactive = true,
   showRoads = true,
   showTrafficLights = true,
+  entryNodes = [],
+  entryNodeDragEnabled = false,
   selectedCarId = null,
   onCarSelect,
   onMapClick,
+  onEntryNodeMove,
+  trafficLightStates = [],
 }: Props) {
   const { metadata, cars, roads, trafficLights } = simulation;
   const [, setZoom] = useState(metadata.mapZoom);
@@ -160,12 +226,44 @@ export default function MapView({
   }, [cars, currentTick, selectedCarId, tickProgress]);
 
   const lightIndicators = useMemo(() => {
-    const byId = new Map<string, [[number, number], [number, number]] | null>();
+    const byId = new Map<string, TrafficLightStateSnapshot | null>();
+    if (trafficLightStates.length === 0 || trafficLights.length === 0) return byId;
+
+    const statesPerTick = trafficLights.length;
+    const startIndex = currentTick * statesPerTick;
+    const currentStates = trafficLightStates.slice(startIndex, startIndex + statesPerTick);
+    const remaining = [...currentStates];
+
     trafficLights.forEach(light => {
-      byId.set(light.id, light.roadId ? getLightIndicator(light, roads) : null);
+      let bestIndex = -1;
+      let bestDistance = Infinity;
+
+      remaining.forEach((state, index) => {
+        const distance = (state.x - light.position[1]) ** 2 + (state.y - light.position[0]) ** 2;
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          bestIndex = index;
+        }
+      });
+
+      if (bestIndex >= 0) {
+        byId.set(light.id, remaining[bestIndex]);
+        remaining.splice(bestIndex, 1);
+      } else {
+        byId.set(light.id, null);
+      }
+    });
+
+    return byId;
+  }, [currentTick, trafficLightStates, trafficLights]);
+
+  const lightCones = useMemo(() => {
+    const byId = new Map<string, LightConeLayer[]>();
+    trafficLights.forEach(light => {
+      byId.set(light.id, getTrafficLightCones(light.position, lightIndicators.get(light.id) ?? null));
     });
     return byId;
-  }, [roads, trafficLights]);
+  }, [lightIndicators, trafficLights]);
 
   return (
     <MapContainer
@@ -184,6 +282,7 @@ export default function MapView({
       <ZoomWatcher onZoom={setZoom} />
       <MapClickHandler onMapClick={onMapClick} />
       <SelectionFollower position={selectedPosition} minZoom={metadata.mapZoom + 1} />
+      <TrafficLightPane />
 
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -198,34 +297,34 @@ export default function MapView({
         />
       )) : null}
 
-      {showTrafficLights ? trafficLights.map(light => {
-        const state = light.schedule.length > 0 ? getLightState(light, currentTick) : 'yellow';
-        const indicator = lightIndicators.get(light.id) ?? null;
-        return (
-          <Fragment key={light.id}>
-            {indicator ? (
-              <Polyline
-                positions={indicator}
-                pathOptions={{ color: '#111827', weight: 2, opacity: 0.6, dashArray: '2 6' }}
-              />
-            ) : null}
-            <CircleMarker
-              center={light.position}
-              radius={4}
-              pathOptions={{
-                color: '#111827',
-                weight: 1,
-                fillColor: LIGHT_COLOR[state] ?? '#f59e0b',
-                fillOpacity: 1,
-              }}
-            >
-              <Tooltip direction="top" offset={[0, -6]} permanent={false}>
-                {light.id}
-              </Tooltip>
-            </CircleMarker>
-          </Fragment>
-        );
-      }) : null}
+      {entryNodes.map(entryNode => (
+        <Marker
+          key={entryNode.id}
+          position={entryNode.position}
+          icon={ENTRY_NODE_ICON}
+          draggable={entryNodeDragEnabled}
+          eventHandlers={{
+            click: event => {
+              event.originalEvent?.stopPropagation?.();
+            },
+            dragend: event => {
+              if (!onEntryNodeMove) return;
+              const marker = event.target as LeafletMarker;
+              const latLng = marker.getLatLng();
+              const snapped = snapToRoad([latLng.lat, latLng.lng], roads);
+              marker.setLatLng(snapped);
+              onEntryNodeMove(entryNode.id, snapped);
+            },
+          }}
+        >
+          <Tooltip direction="top" offset={[0, -6]} permanent={false}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <span>Węzeł wjazdu</span>
+              <span>Źródło: {entryNode.sourcePriority}, cel: {entryNode.destinationPriority}</span>
+            </div>
+          </Tooltip>
+        </Marker>
+      ))}
 
       {cars.map(car => {
         const pos = getCarPosition(car, currentTick, tickProgress);
@@ -258,6 +357,50 @@ export default function MapView({
           </Polygon>
         );
       })}
+
+      {showTrafficLights ? trafficLights.map(light => {
+        const state = lightIndicators.get(light.id) ?? null;
+        const cones = lightCones.get(light.id) ?? [];
+        const greenDirectionCount = state ? Math.min(state.greenDirectionX.length, state.greenDirectionY.length) : 0;
+
+        return (
+          <Fragment key={light.id}>
+            {cones.map((layer, index) => (
+              <Polygon
+                key={`${light.id}-cone-${index}`}
+                positions={layer.points}
+                interactive={false}
+                pane={TRAFFIC_LIGHT_PANE}
+                pathOptions={{
+                  color: '#22c55e',
+                  weight: 0,
+                  fillColor: '#22c55e',
+                  fillOpacity: layer.opacity,
+                  opacity: 0,
+                }}
+              />
+            ))}
+            <CircleMarker
+              center={light.position}
+              radius={4}
+              pane={TRAFFIC_LIGHT_PANE}
+              pathOptions={{
+                color: '#111827',
+                weight: 1,
+                fillColor: LIGHT_CENTER_COLOR,
+                fillOpacity: 1,
+              }}
+            >
+              <Tooltip direction="top" offset={[0, -6]} permanent={false}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <span>{light.id}</span>
+                  {state ? <span>Zielone kierunki: {greenDirectionCount}</span> : null}
+                </div>
+              </Tooltip>
+            </CircleMarker>
+          </Fragment>
+        );
+      }) : null}
     </MapContainer>
   );
 }

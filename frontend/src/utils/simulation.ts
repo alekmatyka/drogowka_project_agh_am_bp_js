@@ -5,6 +5,7 @@ export interface InterpolatedPosition {
   lng: number;
   heading: number;
   stopped: boolean;
+  speed?: number;
 }
 
 function easeBySpeed(progress: number, speedAvg: number): number {
@@ -36,16 +37,15 @@ export function getCarPosition(car: Car, tick: number, tickProgress: number = 0)
       const heading = resolveHeading(positions, i);
       const lat2 = b[1];
       const lng2 = b[2];
+      const speed1 = a.length > 3 ? (a[3] as number) : 0;
+      const speed2 = b.length > 3 ? (b[3] as number) : 0;
 
       if (t2 === t1) {
-        return { lat: lat1, lng: lng1, heading, stopped: true };
+        return { lat: lat1, lng: lng1, heading, stopped: true, speed: speed1 };
       }
 
       const linearProgress = (tick - t1 + tickProgress) / (t2 - t1);
       const stopped = lat1 === lat2 && lng1 === lng2;
-
-      const speed1 = a.length > 3 ? (a[3] as number) : 0;
-      const speed2 = b.length > 3 ? (b[3] as number) : 0;
       const avgSpeed = (speed1 + speed2) / 2;
 
       const easedProgress = stopped ? linearProgress : easeBySpeed(linearProgress, avgSpeed);
@@ -55,6 +55,7 @@ export function getCarPosition(car: Car, tick: number, tickProgress: number = 0)
         lng: lng1 + (lng2 - lng1) * easedProgress,
         heading,
         stopped,
+        speed: avgSpeed,
       };
     }
   }
@@ -66,6 +67,7 @@ export function getCarPosition(car: Car, tick: number, tickProgress: number = 0)
     lng: last[2],
     heading,
     stopped: true,
+    speed: last.length > 3 ? (last[3] as number) : 0,
   };
 }
 
