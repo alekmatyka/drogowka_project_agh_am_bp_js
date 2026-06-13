@@ -1,6 +1,6 @@
 CREATE EXTENSION IF NOT EXISTS timescaledb;
 
-CREATE TABLE car_position (
+CREATE TABLE IF NOT EXISTS car_position (
     simulation_id UUID,
     car_id INT,
     time TIMESTAMPTZ,
@@ -9,9 +9,9 @@ CREATE TABLE car_position (
     speed DOUBLE PRECISION
 );
 
-SELECT create_hypertable('car_position', 'time');
+SELECT create_hypertable('car_position', 'time', if_not_exists => TRUE);
 
-CREATE TABLE traffic_light_state (
+CREATE TABLE IF NOT EXISTS traffic_light_state (
     simulation_id UUID,
     time TIMESTAMPTZ,
     x DOUBLE PRECISION,
@@ -20,4 +20,4 @@ CREATE TABLE traffic_light_state (
     yg DOUBLE PRECISION[]
 );
 
-SELECT create_hypertable('traffic_light_state', 'time');
+SELECT create_hypertable('traffic_light_state', 'time', if_not_exists => TRUE);
