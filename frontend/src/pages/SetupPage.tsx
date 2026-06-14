@@ -17,8 +17,8 @@ function createEntryNode(position: [number, number]): EntryNodeDraft {
   return {
     id: `entry-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     position,
-    sourcePriority: DEFAULT_ENTRY_PRIORITY,
-    destinationPriority: DEFAULT_ENTRY_PRIORITY,
+    sourcePriority: String(DEFAULT_ENTRY_PRIORITY),
+    destinationPriority: String(DEFAULT_ENTRY_PRIORITY),
   };
 }
 
@@ -26,9 +26,16 @@ function formatCoordinate(value: number): string {
   return value.toFixed(6);
 }
 
-function readPriority(value: string, fallback: number): number {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
+function resolveNumericString(value: string, oldValue: string): string {
+  if (value === '') return '0';
+  if (oldValue === '0') {
+    if (value.startsWith('0') && value.length > 1 && !value.startsWith('0.')) {
+      return value.substring(1);
+    } else if (value.endsWith('0') && value.length === 2) {
+      return value.substring(0, 1);
+    }
+  }
+  return value;
 }
 
 function readStoredSetupMap(): StoredSetupMap | null {
@@ -54,8 +61,8 @@ function serializeEntryNodes(entryNodes: EntryNodeDraft[]) {
       type: 'Point',
       coordinates: [entryNode.position[1], entryNode.position[0]],
     },
-    source_priority: entryNode.sourcePriority,
-    destination_priority: entryNode.destinationPriority,
+    source_priority: Number(entryNode.sourcePriority) || 0,
+    destination_priority: Number(entryNode.destinationPriority) || 0,
   }));
 }
 
@@ -318,7 +325,7 @@ export default function SetupPage() {
                             value={entryNode.sourcePriority}
                             onChange={e => updateEntryNode(entryNode.id, current => ({
                               ...current,
-                              sourcePriority: readPriority(e.target.value, current.sourcePriority),
+                              sourcePriority: resolveNumericString(e.target.value, current.sourcePriority),
                             }))}
                           />
                         </div>
@@ -331,7 +338,7 @@ export default function SetupPage() {
                             value={entryNode.destinationPriority}
                             onChange={e => updateEntryNode(entryNode.id, current => ({
                               ...current,
-                              destinationPriority: readPriority(e.target.value, current.destinationPriority),
+                              destinationPriority: resolveNumericString(e.target.value, current.destinationPriority),
                             }))}
                           />
                         </div>
@@ -345,11 +352,11 @@ export default function SetupPage() {
                 <h2>Uruchomienie</h2>
                 <div className="field">
                   <label>Liczba pojazdów na starcie</label>
-                  <input type="number" min="0" value={initialVehicles} onChange={e => setInitialVehicles(e.target.value)} />
+                  <input type="number" min="0" value={initialVehicles} onChange={e => setInitialVehicles(resolveNumericString(e.target.value, initialVehicles))} />
                 </div>
                 <div className="field">
                   <label>Co ile sekund pojawia się nowy pojazd?</label>
-                  <input type="number" min="0.1" step="0.1" value={spawnInterval} onChange={e => setSpawnInterval(e.target.value)} />
+                  <input type="number" min="0.1" step="0.1" value={spawnInterval} onChange={e => setSpawnInterval(resolveNumericString(e.target.value, spawnInterval))} />
                 </div>
                 <button
                   type="button"
