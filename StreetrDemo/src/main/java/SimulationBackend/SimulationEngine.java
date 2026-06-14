@@ -16,6 +16,7 @@ import tools.jackson.databind.util.Converter;
 
 import java.time.Instant;
 import java.util.*;
+import java.util.stream.Collectors;
 
 public class SimulationEngine {
     List<JunctionNode> nodes;
@@ -38,9 +39,16 @@ public class SimulationEngine {
         this.deltaTime = simulationTick;
         List<JunctionNode> defEntryNodes = TemporaryEntryNodeCalculation.CalculateEntryNodes(nodes);
         List<JunctionNode> customEntryNodes = TemporaryEntryNodeCalculation.CalculateCustom(model.getCustomEntryNodes());
-        defEntryNodes.addAll(customEntryNodes);
-        Collections.shuffle(defEntryNodes);
-        this.entryNodes = defEntryNodes;
+        Set<org.locationtech.jts.geom.Coordinate> customCoordinates = customEntryNodes.stream()
+                .map(JunctionNode::getCoordinate)
+                .collect(Collectors.toSet());
+        for (JunctionNode defNode : defEntryNodes) {
+            if (!customCoordinates.contains(defNode.getCoordinate())) {
+                customEntryNodes.add(defNode);
+            }
+        }
+        Collections.shuffle(customEntryNodes);
+        this.entryNodes = customEntryNodes;
         this.pathCalculator = new PathCalculation(nodes, 0.5);
         this.uuid = uuid;
         for (JunctionNode node: this.entryNodes){
