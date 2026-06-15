@@ -104,7 +104,7 @@ public class StreetModelBuilder {
 
 
     private boolean validHighwayType(String highwayType) {
-        String[] invalidTypes = {"footway", "steps", "path", "cycleway", "pedestrian", "service", "bus_stop"};
+        String[] invalidTypes = {"footway", "steps", "path", "cycleway", "pedestrian", "bus_stop"};
 
         for (String type : invalidTypes) {
             if (highwayType.equals(type)) return false;

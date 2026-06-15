@@ -20,6 +20,7 @@ public class StreetProperties {
         if(!properties.path("oneway").isMissingNode()){
             String oneway = properties.get("oneway").textValue();
             if(oneway.equals("yes"))this.wayDirection = WayDirection.ONEWAY_FORWARD;
+            else if(oneway.equals("no")) this.wayDirection = WayDirection.TWOWAY;
             else this.wayDirection = WayDirection.ONEWAY_BACKWARD;
         } else this.wayDirection = WayDirection.TWOWAY;
 

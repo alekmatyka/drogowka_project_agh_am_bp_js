@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Set;
 
 public class TemporaryEntryNodeCalculation {
-    private static final Set<String> major = Set.of("motorway", "trunk", "primary");
+    private static final Set<String> major = Set.of("motorway", "trunk", "primary","service");
 
 
     public static List<JunctionNode> CalculateEntryNodes(List<JunctionNode> Nodes){

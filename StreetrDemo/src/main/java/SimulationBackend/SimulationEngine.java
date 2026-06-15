@@ -122,8 +122,11 @@ public class SimulationEngine {
         //TODO Aktualizacja stanu świateł
         spawnAccumulator += this.deltaTime;
         if (spawnAccumulator >= spawnRate) {
-            spawnNewVehicle();
-            spawnAccumulator %= spawnRate;
+            for(int i = 0; i <= (int)(spawnAccumulator/spawnRate); i++) {
+                spawnNewVehicle();
+            }
+//            spawnAccumulator %= spawnRate;
+            spawnAccumulator = 0;
         }
 
         for(JunctionNode node: nodes){

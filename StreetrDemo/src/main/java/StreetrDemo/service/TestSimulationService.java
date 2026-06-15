@@ -40,7 +40,7 @@ public class TestSimulationService {
 
         try {
              simulation = new SimulationEngine(UUID.randomUUID(), model,
-                     1.0, 10, 1.0);
+                     0.1, 100, 1.0);
         } catch (FactoryException e){
             e.printStackTrace();
             return null;
@@ -87,6 +87,7 @@ public class TestSimulationService {
         System.out.println(simulation.getCars().size());
 
         for(int i = 0; i<1000; i++){
+            if(i%100 == 0) System.out.println("tick: "+i);
             simulation.updateSimulation();
             carBatch.addAll(simulation.getSnapshot(i));
             lightBatch.addAll(simulation.getLightsSnapshot(i));
