@@ -22,10 +22,10 @@ interface Props {
   trafficLightStates?: TrafficLightStateSnapshot[];
 }
 
-const MAX_ZOOM = 18;
+const MAX_ZOOM = 22;
 const METERS_PER_DEGREE_LAT = 111320;
-const CAR_SIZE_LAT = 0.00005;
-const CAR_SIZE_LNG = 0.0000375;
+const CAR_SIZE_LAT = 0.00001324;
+const CAR_SIZE_LNG = 0.00000993;
 const LIGHT_CONE_LENGTH_METERS = 24;
 const LIGHT_CONE_WIDTH_METERS = 16;
 const LIGHT_CENTER_COLOR = '#3b82f6';
@@ -293,7 +293,7 @@ export default function MapView({
         <Polyline
           key={road.id}
           positions={road.path}
-          pathOptions={{ color: '#0f172a', weight: 3, opacity: 0.35 }}
+          pathOptions={{ color: '#3711d1', weight: 3, opacity: 0.35 }}
         />
       )) : null}
 

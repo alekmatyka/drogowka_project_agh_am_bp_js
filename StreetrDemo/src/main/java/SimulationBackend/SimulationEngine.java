@@ -33,6 +33,8 @@ public class SimulationEngine {
     private int outPrioritySum = 0;
     private int inPrioritySum = 0;
 
+    private final static int maxCars = 800;
+
     public SimulationEngine(UUID uuid, StreetModel model, double rate, int initialCars, double simulationTick) throws FactoryException {
         this.nodes = model.getNodes();
         this.spawnRate = rate;
@@ -122,7 +124,7 @@ public class SimulationEngine {
         //TODO Aktualizacja stanu świateł
         spawnAccumulator += this.deltaTime;
         if (spawnAccumulator >= spawnRate) {
-            for(int i = 0; i <= (int)(spawnAccumulator/spawnRate); i++) {
+            for(int i = 0; i <= (int)(spawnAccumulator/spawnRate) && cars.size()<=maxCars; i++) {
                 spawnNewVehicle();
             }
 //            spawnAccumulator %= spawnRate;

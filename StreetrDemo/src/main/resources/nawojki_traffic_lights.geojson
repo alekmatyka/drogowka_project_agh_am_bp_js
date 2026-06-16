@@ -3,6 +3,33 @@
   "generator": "overpass-turbo",
   "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
   "timestamp": "2026-05-13T15:07:16Z",
+  
+    "traffic_lights": [
+  {
+	  "type": "multiple",
+	  "@id": "node/236306981",
+	  "phases": [
+	  {
+		  "duration": 15,
+		  "phase" : 1
+	  },
+	  {
+		  "duration": 10,
+		  "phase" : 3
+	  },
+	  {
+		  "duration": 40,
+		  "phase" : 2
+	  },
+	  {
+		  "duration": 10,
+		  "phase" : 4
+	  }
+	  ]
+  }
+  ],
+  
+  
   "features": [
     {
       "type": "Feature",

@@ -67,8 +67,8 @@ export default function SetupPage() {
   const [mapSource, setMapSource] = useState<Record<string, unknown> | null>(null);
   const [entryNodes, setEntryNodes] = useState<EntryNodeDraft[]>([]);
   const [entryNodeMode, setEntryNodeMode] = useState<'idle' | 'placing' | 'moving'>('idle');
-  const [initialVehicles, setInitialVehicles] = useState('100');
-  const [spawnInterval, setSpawnInterval] = useState('1.0');
+  const [initialVehicles, setInitialVehicles] = useState('10');
+  const [spawnInterval, setSpawnInterval] = useState('3.0');
   const [showRoads, setShowRoads] = useState(true);
   const [showTrafficLights, setShowTrafficLights] = useState(true);
   const [isMapLoading, setIsMapLoading] = useState(false);

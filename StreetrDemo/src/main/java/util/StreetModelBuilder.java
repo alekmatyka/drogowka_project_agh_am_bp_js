@@ -134,7 +134,7 @@ public class StreetModelBuilder {
                 node.setHasLights(true);
                 System.out.println("set " + streetLightId + " as single-direction lights");
             } else {
-                node.setTrafficResolver(new MultipleDirectionTrafficResolver(node, 15, 15, 5, 5));
+                node.setTrafficResolver(new MultipleDirectionTrafficResolver(node, 35, 35, 20, 20));
                 node.setHasLights(true);
                 System.out.println("set " + streetLightId + " as multi-direction lights");
             }
