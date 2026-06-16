@@ -1,0 +1,1232 @@
+{
+  "type": "FeatureCollection",
+  "generator": "overpass-turbo",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+  "timestamp": "2026-05-18T12:55:02Z",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/212760551",
+        "footway": "sidewalk",
+        "highway": "footway",
+        "lit": "yes",
+        "smoothness": "good",
+        "surface": "paving_stones"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.9046666,
+            50.0673386
+          ],
+          [
+            19.9047764,
+            50.0676345
+          ],
+          [
+            19.9048529,
+            50.0678434
+          ],
+          [
+            19.9050209,
+            50.0682969
+          ],
+          [
+            19.9050575,
+            50.0684085
+          ],
+          [
+            19.9051074,
+            50.0685346
+          ],
+          [
+            19.9051411,
+            50.0686336
+          ],
+          [
+            19.9051626,
+            50.0686859
+          ],
+          [
+            19.9052474,
+            50.0689274
+          ],
+          [
+            19.9052703,
+            50.0689869
+          ],
+          [
+            19.9054034,
+            50.0693547
+          ],
+          [
+            19.9054872,
+            50.0695789
+          ]
+        ]
+      },
+      "id": "way/212760551"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/212760553",
+        "bicycle": "yes",
+        "highway": "footway",
+        "lit": "yes",
+        "smoothness": "good",
+        "surface": "paving_stones"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.9054872,
+            50.0695789
+          ],
+          [
+            19.9053147,
+            50.0696051
+          ],
+          [
+            19.9052045,
+            50.0697563
+          ]
+        ]
+      },
+      "id": "way/212760553"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/248187504",
+        "check_date:surface": "2022-03-30",
+        "highway": "footway",
+        "smoothness": "intermediate",
+        "surface": "paving_stones"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.9064237,
+            50.0697867
+          ],
+          [
+            19.9063516,
+            50.0700494
+          ]
+        ]
+      },
+      "id": "way/248187504"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/248187506",
+        "check_date:surface": "2022-03-30",
+        "highway": "footway",
+        "lit": "yes",
+        "smoothness": "intermediate",
+        "surface": "paving_stones"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.905965,
+            50.0698551
+          ],
+          [
+            19.9060153,
+            50.0698875
+          ],
+          [
+            19.906321,
+            50.0700312
+          ],
+          [
+            19.9063516,
+            50.0700494
+          ]
+        ]
+      },
+      "id": "way/248187506"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/250399728",
+        "bicycle": "designated",
+        "foot": "designated",
+        "highway": "path",
+        "lit": "yes",
+        "segregated": "no",
+        "smoothness": "excellent",
+        "surface": "paved"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.9059067,
+            50.0696799
+          ],
+          [
+            19.905923,
+            50.0697252
+          ]
+        ]
+      },
+      "id": "way/250399728"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/251473738",
+        "highway": "service",
+        "lanes": "1",
+        "surface": "paving_stones"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.9061163,
+            50.0700924
+          ],
+          [
+            19.9063516,
+            50.0700494
+          ],
+          [
+            19.9064012,
+            50.070041
+          ],
+          [
+            19.9064129,
+            50.070039
+          ],
+          [
+            19.9064392,
+            50.0700345
+          ]
+        ]
+      },
+      "id": "way/251473738"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/251473740",
+        "access": "private",
+        "highway": "service",
+        "lanes": "1",
+        "surface": "paving_stones"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.9064392,
+            50.0700345
+          ],
+          [
+            19.9067387,
+            50.0699849
+          ],
+          [
+            19.906756,
+            50.0699824
+          ],
+          [
+            19.906775,
+            50.0699802
+          ],
+          [
+            19.9067964,
+            50.0699798
+          ],
+          [
+            19.9068203,
+            50.0699825
+          ],
+          [
+            19.9069167,
+            50.0699988
+          ],
+          [
+            19.9069356,
+            50.0699998
+          ],
+          [
+            19.9069484,
+            50.0699991
+          ],
+          [
+            19.9070344,
+            50.0699853
+          ],
+          [
+            19.9070565,
+            50.0699833
+          ],
+          [
+            19.907078,
+            50.0699852
+          ],
+          [
+            19.9071017,
+            50.069991
+          ],
+          [
+            19.9071189,
+            50.0699974
+          ],
+          [
+            19.9071288,
+            50.0700023
+          ],
+          [
+            19.9071399,
+            50.0700093
+          ],
+          [
+            19.9071499,
+            50.0700195
+          ],
+          [
+            19.9072555,
+            50.0702826
+          ]
+        ]
+      },
+      "id": "way/251473740"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/504627054",
+        "footway": "sidewalk",
+        "highway": "footway",
+        "smoothness": "excellent",
+        "surface": "paving_stones"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.905965,
+            50.0698551
+          ],
+          [
+            19.9064237,
+            50.0697867
+          ],
+          [
+            19.9074414,
+            50.0696365
+          ],
+          [
+            19.9081643,
+            50.0695299
+          ],
+          [
+            19.9086303,
+            50.0694617
+          ],
+          [
+            19.9088536,
+            50.0694286
+          ],
+          [
+            19.909842,
+            50.0692828
+          ],
+          [
+            19.9105424,
+            50.0691787
+          ],
+          [
+            19.9106296,
+            50.0691652
+          ],
+          [
+            19.9107381,
+            50.0691469
+          ],
+          [
+            19.9108188,
+            50.0691332
+          ],
+          [
+            19.9109033,
+            50.0691169
+          ],
+          [
+            19.9110076,
+            50.0690945
+          ],
+          [
+            19.9110769,
+            50.0690792
+          ],
+          [
+            19.9111517,
+            50.0690598
+          ],
+          [
+            19.9112432,
+            50.0690345
+          ],
+          [
+            19.9113246,
+            50.0690105
+          ],
+          [
+            19.9113788,
+            50.0689926
+          ],
+          [
+            19.9114618,
+            50.0689626
+          ],
+          [
+            19.911602,
+            50.0689092
+          ],
+          [
+            19.9118487,
+            50.0688081
+          ],
+          [
+            19.9120648,
+            50.0687191
+          ],
+          [
+            19.9121844,
+            50.0686697
+          ],
+          [
+            19.9123035,
+            50.0686206
+          ],
+          [
+            19.9130865,
+            50.0682995
+          ],
+          [
+            19.913477,
+            50.0681375
+          ],
+          [
+            19.9135418,
+            50.0681182
+          ]
+        ]
+      },
+      "id": "way/504627054"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/504627061",
+        "footway": "sidewalk",
+        "highway": "footway",
+        "lit": "yes",
+        "surface": "paving_stones"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.9060306,
+            50.0699905
+          ],
+          [
+            19.9060369,
+            50.0700323
+          ],
+          [
+            19.9060946,
+            50.070173
+          ],
+          [
+            19.9064937,
+            50.0711206
+          ],
+          [
+            19.9066093,
+            50.0713915
+          ],
+          [
+            19.9066851,
+            50.0715675
+          ],
+          [
+            19.9068053,
+            50.0718538
+          ],
+          [
+            19.9068516,
+            50.0719613
+          ],
+          [
+            19.9068543,
+            50.0719694
+          ],
+          [
+            19.9068566,
+            50.0719778
+          ],
+          [
+            19.9068578,
+            50.0719856
+          ],
+          [
+            19.9068582,
+            50.0719929
+          ],
+          [
+            19.9068567,
+            50.0719995
+          ],
+          [
+            19.906852,
+            50.0720079
+          ],
+          [
+            19.9068462,
+            50.0720154
+          ],
+          [
+            19.9068387,
+            50.0720232
+          ]
+        ]
+      },
+      "id": "way/504627061"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/504627062",
+        "bicycle": "designated",
+        "crossing": "zebra",
+        "cycleway:surface": "asphalt",
+        "foot": "designated",
+        "footway:surface": "asphalt",
+        "highway": "path",
+        "lit": "yes",
+        "path": "crossing",
+        "segregated": "yes",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.905923,
+            50.0697252
+          ],
+          [
+            19.9059393,
+            50.0697658
+          ],
+          [
+            19.9059555,
+            50.0698085
+          ]
+        ]
+      },
+      "id": "way/504627062"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/504627063",
+        "bicycle": "designated",
+        "cycleway:surface": "asphalt",
+        "foot": "designated",
+        "footway:surface": "asphalt",
+        "highway": "path",
+        "lit": "yes",
+        "segregated": "yes",
+        "smoothness": "excellent",
+        "surface": "paved"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.9059555,
+            50.0698085
+          ],
+          [
+            19.905965,
+            50.0698551
+          ],
+          [
+            19.9060306,
+            50.0699905
+          ]
+        ]
+      },
+      "id": "way/504627063"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/759900796",
+        "bus:lanes:backward": "|designated",
+        "bus_bay": "left",
+        "highway": "secondary",
+        "lanes": "2",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Nawojki",
+        "sidewalk": "separate",
+        "smoothness": "excellent",
+        "source": "gps",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.9065908,
+            50.0696714
+          ],
+          [
+            19.90613,
+            50.0697385
+          ]
+        ]
+      },
+      "id": "way/759900796"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/759900797",
+        "cycleway:left": "separate",
+        "cycleway:right": "no",
+        "highway": "secondary",
+        "lanes": "2",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Nawojki",
+        "sidewalk": "separate",
+        "smoothness": "good",
+        "source": "gps",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.9060027,
+            50.0697567
+          ],
+          [
+            19.9059393,
+            50.0697658
+          ],
+          [
+            19.9055407,
+            50.0698262
+          ],
+          [
+            19.9053501,
+            50.0698547
+          ]
+        ]
+      },
+      "id": "way/759900797"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/956021667",
+        "footway": "sidewalk",
+        "highway": "footway",
+        "lit": "yes",
+        "smoothness": "excellent",
+        "surface": "paving_stones"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.9085728,
+            50.0692867
+          ],
+          [
+            19.908086,
+            50.0693586
+          ],
+          [
+            19.907373,
+            50.0694656
+          ],
+          [
+            19.9067696,
+            50.0695551
+          ],
+          [
+            19.9065316,
+            50.0695903
+          ],
+          [
+            19.9063336,
+            50.0696208
+          ],
+          [
+            19.9061428,
+            50.0696475
+          ],
+          [
+            19.9059067,
+            50.0696799
+          ]
+        ]
+      },
+      "id": "way/956021667"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/1189265770",
+        "bicycle": "yes",
+        "highway": "footway",
+        "lit": "yes",
+        "smoothness": "good",
+        "surface": "paving_stones"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.9054872,
+            50.0695789
+          ],
+          [
+            19.9054897,
+            50.0695852
+          ],
+          [
+            19.9054967,
+            50.0695867
+          ],
+          [
+            19.9056842,
+            50.0696346
+          ],
+          [
+            19.9058827,
+            50.069683
+          ]
+        ]
+      },
+      "id": "way/1189265770"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/1202105841",
+        "footway": "sidewalk",
+        "highway": "footway",
+        "smoothness": "good",
+        "surface": "paving_stones"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.904188,
+            50.0701991
+          ],
+          [
+            19.9042384,
+            50.0701899
+          ],
+          [
+            19.9042666,
+            50.0701456
+          ],
+          [
+            19.9043222,
+            50.0701369
+          ],
+          [
+            19.9048396,
+            50.0700585
+          ],
+          [
+            19.9050331,
+            50.0700261
+          ],
+          [
+            19.9055012,
+            50.0699343
+          ],
+          [
+            19.9057037,
+            50.0698962
+          ],
+          [
+            19.905965,
+            50.0698551
+          ]
+        ]
+      },
+      "id": "way/1202105841"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/1246831928",
+        "bus:lanes:backward": "|designated",
+        "highway": "secondary",
+        "lanes": "2",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Nawojki",
+        "sidewalk": "separate",
+        "smoothness": "excellent",
+        "source": "gps",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.90613,
+            50.0697385
+          ],
+          [
+            19.9060027,
+            50.0697567
+          ]
+        ]
+      },
+      "id": "way/1246831928"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/1246831929",
+        "bus:lanes:backward": "|designated",
+        "bus_bay": "left",
+        "highway": "secondary",
+        "lanes": "2",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Nawojki",
+        "sidewalk": "separate",
+        "smoothness": "excellent",
+        "source": "gps",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.9067395,
+            50.0696485
+          ],
+          [
+            19.9065908,
+            50.0696714
+          ]
+        ]
+      },
+      "id": "way/1246831929"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/1247205887",
+        "highway": "footway",
+        "surface": "paving_stones"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.9054967,
+            50.0695867
+          ],
+          [
+            19.9057464,
+            50.069551
+          ],
+          [
+            19.9059336,
+            50.0695206
+          ],
+          [
+            19.9059599,
+            50.0695159
+          ]
+        ]
+      },
+      "id": "way/1247205887"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/1247205888",
+        "highway": "footway",
+        "surface": "paving_stones"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.9058823,
+            50.0692999
+          ],
+          [
+            19.9059599,
+            50.0695159
+          ],
+          [
+            19.9059674,
+            50.0695187
+          ],
+          [
+            19.9061008,
+            50.0696176
+          ],
+          [
+            19.9061428,
+            50.0696475
+          ]
+        ]
+      },
+      "id": "way/1247205888"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/1435168858",
+        "highway": "footway"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.9058062,
+            50.0702419
+          ],
+          [
+            19.9057094,
+            50.0700728
+          ],
+          [
+            19.9055397,
+            50.0699888
+          ],
+          [
+            19.9055012,
+            50.0699343
+          ]
+        ]
+      },
+      "id": "way/1435168858"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/1453923099",
+        "highway": "cycleway",
+        "lit": "yes",
+        "smoothness": "excellent",
+        "source": "GPX",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.9085728,
+            50.0692867
+          ],
+          [
+            19.9084379,
+            50.0692721
+          ],
+          [
+            19.9083854,
+            50.0692602
+          ],
+          [
+            19.908317,
+            50.0692511
+          ],
+          [
+            19.9082235,
+            50.0692551
+          ],
+          [
+            19.908144,
+            50.0692671
+          ],
+          [
+            19.9080869,
+            50.0692977
+          ],
+          [
+            19.9079892,
+            50.0693243
+          ],
+          [
+            19.9073598,
+            50.069421
+          ],
+          [
+            19.9072632,
+            50.069434
+          ],
+          [
+            19.9069527,
+            50.0694775
+          ],
+          [
+            19.9068969,
+            50.0694906
+          ],
+          [
+            19.9068264,
+            50.0695194
+          ],
+          [
+            19.9067696,
+            50.0695551
+          ],
+          [
+            19.9066806,
+            50.0695373
+          ],
+          [
+            19.9066091,
+            50.069531
+          ],
+          [
+            19.9065471,
+            50.0695338
+          ],
+          [
+            19.9062885,
+            50.0695688
+          ],
+          [
+            19.9061008,
+            50.0696176
+          ],
+          [
+            19.9059067,
+            50.0696799
+          ]
+        ]
+      },
+      "id": "way/1453923099"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/1455501197",
+        "bicycle": "designated",
+        "check_date:surface": "2026-04-23",
+        "cycleway:surface": "asphalt",
+        "foot": "designated",
+        "footway:surface": "paving_stones",
+        "highway": "path",
+        "lit": "yes",
+        "segregated": "yes",
+        "surface": "paved"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.9059067,
+            50.0696799
+          ],
+          [
+            19.9058827,
+            50.069683
+          ],
+          [
+            19.9057104,
+            50.0697078
+          ],
+          [
+            19.9056521,
+            50.0697159
+          ],
+          [
+            19.9055962,
+            50.0697228
+          ],
+          [
+            19.9055205,
+            50.0697311
+          ],
+          [
+            19.9054784,
+            50.0697352
+          ],
+          [
+            19.9054298,
+            50.0697388
+          ],
+          [
+            19.9052045,
+            50.0697563
+          ],
+          [
+            19.9050095,
+            50.0697717
+          ]
+        ]
+      },
+      "id": "way/1455501197"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/1474002058",
+        "highway": "footway"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.9059067,
+            50.0696799
+          ],
+          [
+            19.9059036,
+            50.0696422
+          ],
+          [
+            19.9059031,
+            50.0696
+          ],
+          [
+            19.9059336,
+            50.0695206
+          ]
+        ]
+      },
+      "id": "way/1474002058"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/1490293789",
+        "footway": "sidewalk",
+        "highway": "footway"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.9064129,
+            50.070039
+          ],
+          [
+            19.9064252,
+            50.0700667
+          ],
+          [
+            19.9067771,
+            50.0700119
+          ],
+          [
+            19.9067966,
+            50.0700149
+          ],
+          [
+            19.906887,
+            50.0700287
+          ],
+          [
+            19.9069167,
+            50.0700315
+          ],
+          [
+            19.9069406,
+            50.0700307
+          ],
+          [
+            19.9069683,
+            50.0700277
+          ],
+          [
+            19.9070274,
+            50.0700182
+          ],
+          [
+            19.9070427,
+            50.0700175
+          ],
+          [
+            19.9070581,
+            50.0700192
+          ],
+          [
+            19.9070807,
+            50.0700274
+          ]
+        ]
+      },
+      "id": "way/1490293789"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "way/1490293837",
+        "highway": "service",
+        "service": "driveway"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            19.9061163,
+            50.0700924
+          ],
+          [
+            19.9060859,
+            50.0700275
+          ]
+        ]
+      },
+      "id": "way/1490293837"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "@id": "node/2525346517",
+        "highway": "traffic_signals"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          19.9060027,
+          50.0697567
+        ]
+      },
+      "id": "node/2525346517"
+    }
+  ]
+}

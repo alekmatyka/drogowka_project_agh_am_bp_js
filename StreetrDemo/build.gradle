@@ -1,0 +1,51 @@
+plugins {
+	id 'java'
+	id 'org.springframework.boot' version '4.0.6'
+	id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.example'
+version = '0.0.1-SNAPSHOT'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(25)
+	}
+}
+
+repositories {
+	maven { url "https://repo.osgeo.org/repository/release/" }
+	maven { url "https://download.osgeo.org/webdav/geotools/" }
+	mavenCentral()
+}
+
+dependencies {
+	implementation 'org.springframework.boot:spring-boot-starter-data-jdbc'
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+	runtimeOnly 'org.postgresql:postgresql'
+	testImplementation 'org.springframework.boot:spring-boot-starter-data-jdbc-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-jdbc-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.6.0'
+
+	testImplementation platform('org.junit:junit-bom:6.0.0')
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	implementation 'com.fasterxml.jackson.core:jackson-databind:2.15.2'
+//    implementation 'com.graphhopper.external:jackson-datatype-geojson:0.1.0'
+	implementation 'de.grundid.opendatalab:geojson-jackson:1.14'
+	implementation 'org.locationtech.jts:jts-core:1.19.0'
+	implementation 'org.n52.jackson:jackson-datatype-jts:1.2.10'
+	implementation 'org.jgrapht:jgrapht-core:1.5.2'
+	implementation 'org.geotools:gt-main:30.2'
+	implementation 'org.geotools:gt-referencing:30.2'
+	implementation 'org.geotools:gt-epsg-hsql:30.2'
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+}
