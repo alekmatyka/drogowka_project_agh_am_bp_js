@@ -32,6 +32,7 @@ public class SimulationEngine {
     private final Random random = new Random();
     private int outPrioritySum = 0;
     private int inPrioritySum = 0;
+    private double averageVelocity = 0;
 
     private final static int maxCars = 800;
 
@@ -134,15 +135,18 @@ public class SimulationEngine {
         for(JunctionNode node: nodes){
             if(node.hasLights()) node.updateTrafficResolver();
         }
-
+        averageVelocity = 0;
         for (int i = cars.size() - 1; i >= 0; i--) {
             Car car = cars.get(i);
             car.move(this.deltaTime, this.cars);
 
             if (car.hasFinished()) {
                 cars.remove(i);
+            } else {
+                averageVelocity += car.getSpeed();
             }
         }
+        averageVelocity = averageVelocity / cars.size();
 
         for (Car car: cars){
             car.reset();
@@ -265,5 +269,9 @@ public class SimulationEngine {
 
     public UUID getUuid() {
         return uuid;
+    }
+
+    public double getAverageVelocity(){
+        return averageVelocity;
     }
 }
