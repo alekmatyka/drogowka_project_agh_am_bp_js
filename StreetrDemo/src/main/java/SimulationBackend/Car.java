@@ -14,8 +14,8 @@ public class Car {
     private ArrayList<JunctionNode> path;
     private int accelerationRate;
     private ArrayList<StreetProperties> usedRoads;
-    private double length = 4.5;
-    private double safeDistance = 7.5;
+    protected double length = 4.5;
+    protected double safeDistance = 7.5;
     private double maxSpeedMultiplier;
     private boolean moved;
 

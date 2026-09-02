@@ -4,6 +4,10 @@ import DataModel.CarPosition;
 import DataModel.JunctionNode;
 import DataModel.StreetModel;
 import DataModel.TrafficLightState;
+import SimulationBackend.cars.SmallTruck;
+import SimulationBackend.cars.Tank;
+import SimulationBackend.cars.Taxi;
+import SimulationBackend.cars.Truck;
 import org.apache.commons.lang3.ObjectUtils;
 import org.geotools.api.referencing.FactoryException;
 import org.geotools.api.referencing.crs.CoordinateReferenceSystem;
@@ -112,8 +116,7 @@ public class SimulationEngine {
             ArrayList<JunctionNode> route = pathCalculator.CalculatePath(start, end);
             if (route.size() > 1) {
                 int acc = this.random.nextInt(5) + 1; //przyśpieszenie
-                initialCars.add(new Car(50, route, acc,carTotalIndex, setSpeedMultiplier()));
-                carTotalIndex++;
+                addCar(route, acc);
             } else {
 //                i--;
             }
@@ -186,8 +189,7 @@ public class SimulationEngine {
 
         if (route.size() > 1) {
             int randomAcc = random.nextInt(5) + 1;
-            cars.add(new Car(50, route, randomAcc,carTotalIndex, setSpeedMultiplier()));
-            carTotalIndex++;
+            addCar(route, randomAcc);
         }
     }
 
@@ -273,5 +275,15 @@ public class SimulationEngine {
 
     public double getAverageVelocity(){
         return averageVelocity;
+    }
+
+    private void addCar(ArrayList<JunctionNode> route, int acceleration){
+        int multi = this.random.nextInt(100);
+        if (multi <= 1) cars.add(new Tank(30, route, acceleration, carTotalIndex, setSpeedMultiplier()));
+        else if (multi <= 5) cars.add(new Truck(30, route, acceleration, carTotalIndex));
+        else if (multi <= 10) cars.add(new SmallTruck(30, route, acceleration, carTotalIndex));
+        else if (multi >= 98) cars.add(new Taxi(50, route, acceleration, carTotalIndex, setSpeedMultiplier()));
+        else cars.add(new Car(50, route, acceleration,carTotalIndex, setSpeedMultiplier()));
+        carTotalIndex++;
     }
 }
