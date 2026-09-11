@@ -130,4 +130,11 @@ public class JunctionNode {
     public int getOutPriority() {
         return outPriority;
     }
+    public void removeIngoingNode(JunctionNode node){
+        ingoingNodes.remove(node);
+    }
+
+    public void removeOutgoingNode(JunctionNode node){
+        outgoingNodes.remove(node);
+    }
 }

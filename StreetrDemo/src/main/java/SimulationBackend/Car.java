@@ -27,6 +27,22 @@ public class Car {
         return id;
     }
 
+    public ArrayList<JunctionNode> getPath() {
+        return path;
+    }
+
+    public ArrayList<JunctionNode> getPreviousPath() {
+        return new ArrayList<>(path.subList(0, nextNodeIndex));
+    }
+
+    public ArrayList<JunctionNode> getFurtherPath(){
+        return new ArrayList<>(path.subList(nextNodeIndex, path.size()));
+    }
+
+    public void setPath(ArrayList<JunctionNode> path) {
+        this.path = path;
+    }
+
     private int id;
 
     //TODO  1. logika pierwszeństwa prawej ręki i świateł
