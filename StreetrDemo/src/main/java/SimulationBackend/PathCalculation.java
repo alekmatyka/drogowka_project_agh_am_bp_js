@@ -20,6 +20,20 @@ public class PathCalculation {
         this.variantChance = chance;
     }
 
+    public void removeNodes(List<JunctionNode> toRemove){
+        for (JunctionNode node: toRemove){
+            if (G.contains(node)) {
+                for (JunctionNode neighbour : node.getOutgoingNodes()) {
+                    neighbour.removeIngoingNode(node);
+                }
+                for (JunctionNode neighbour : node.getIngoingNodes()) {
+                    neighbour.removeOutgoingNode(node);
+                }
+            }
+        }
+        G.removeAll(toRemove);
+    }
+
     private double estimateDistance(JunctionNode a, JunctionNode b) {
         double dx = a.getCoordinate().getX() - b.getCoordinate().getX();
         double dy = a.getCoordinate().getY() - b.getCoordinate().getY();
