@@ -4,6 +4,8 @@ import DataModel.CarPosition;
 import DataModel.JunctionNode;
 import DataModel.StreetModel;
 import DataModel.TrafficLightState;
+import Events.Event;
+import Events.RoadCloseEvent;
 import SimulationBackend.cars.SmallTruck;
 import SimulationBackend.cars.Tank;
 import SimulationBackend.cars.Taxi;
@@ -15,6 +17,7 @@ import org.geotools.api.referencing.operation.MathTransform;
 import org.geotools.api.referencing.operation.TransformException;
 import org.geotools.geometry.jts.JTS;
 import org.geotools.referencing.CRS;
+import org.hibernate.sql.ast.tree.expression.JsonObjectAggUniqueKeysBehavior;
 import org.locationtech.jts.geom.Coordinate;
 import tools.jackson.databind.util.Converter;
 
@@ -37,6 +40,8 @@ public class SimulationEngine {
     private int outPrioritySum = 0;
     private int inPrioritySum = 0;
     private double averageVelocity = 0;
+    private List<Event> eventList;
+    private int time = 0;
 
     private final static int maxCars = 800;
 
@@ -127,6 +132,7 @@ public class SimulationEngine {
     public void updateSimulation() {
         //TODO Aktualizacja stanu świateł
         spawnAccumulator += this.deltaTime;
+        time += 1;
         if (spawnAccumulator >= spawnRate) {
             for(int i = 0; i <= (int)(spawnAccumulator/spawnRate) && cars.size()<=maxCars; i++) {
                 spawnNewVehicle();
@@ -153,6 +159,11 @@ public class SimulationEngine {
 
         for (Car car: cars){
             car.reset();
+        }
+        for (Event event: eventList){
+            if (event.getAppearanceTime() == time){
+                playEvent(event);
+            }
         }
     }
 
@@ -285,5 +296,64 @@ public class SimulationEngine {
         else if (multi >= 950) cars.add(new Taxi(50, route, acceleration, carTotalIndex, setSpeedMultiplier()));
         else cars.add(new Car(50, route, acceleration,carTotalIndex, setSpeedMultiplier()));
         carTotalIndex++;
+    }
+
+    private JunctionNode findLast(List<JunctionNode> closed, List<JunctionNode> next){
+        for (int i = next.size() - 1; i >= 0; i--) {
+            JunctionNode node = next.get(i);
+            if (!closed.contains(node)) {
+                return node;
+            }
+        }
+        return null;
+    }
+
+    private void handleRoadClosing(RoadCloseEvent event){
+        pathCalculator.removeNodes(event.getClosedNodes());
+        List<JunctionNode> closed = event.getClosedNodes();
+        List<Car> toRemove = new ArrayList<>();
+        for(Car car: cars){
+            ArrayList<JunctionNode> passed = car.getPreviousPath();
+            ArrayList<JunctionNode> next = car.getFurtherPath();
+            if (car.getFurtherPath().stream().anyMatch(closed::contains)){
+                if (closed.contains(next.getFirst()) || closed.contains(passed.getLast())){
+                    toRemove.add(car);
+                } else {
+                    ArrayList<JunctionNode> route = new ArrayList<>(passed);
+                    ArrayList<JunctionNode> nextRoute;
+                    JunctionNode end;
+                    while (true) {
+                        if (closed.contains(next.getLast())){
+                            end = findLast(closed, next);
+                        } else {
+                            end = next.getLast();
+                            if (end == next.getFirst()){
+                                route.addAll(next);
+                                break;
+                            }
+                        }
+                        nextRoute = pathCalculator.CalculatePath(next.getFirst(), end);
+                        if (!nextRoute.isEmpty()){
+                            route.addAll(nextRoute);
+                            break;
+                        } else {
+                            next.removeLast();
+                        }
+                    }
+                    car.setPath(route);
+                }
+            }
+        }
+        cars.removeAll(toRemove);
+    }
+
+
+    private void playEvent(Event event) {
+        switch (event) {
+            case RoadCloseEvent roadCloseEvent -> {
+                handleRoadClosing(roadCloseEvent);
+            }
+            default -> {}
+        }
     }
 }
