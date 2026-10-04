@@ -16,6 +16,7 @@ import tools.jackson.databind.util.Converter;
 
 import java.time.Instant;
 import java.util.*;
+import java.util.stream.Collectors;
 
 public class SimulationEngine {
     List<JunctionNode> nodes;
@@ -32,15 +33,24 @@ public class SimulationEngine {
     private int outPrioritySum = 0;
     private int inPrioritySum = 0;
 
+    private final static int maxCars = 800;
+
     public SimulationEngine(UUID uuid, StreetModel model, double rate, int initialCars, double simulationTick) throws FactoryException {
         this.nodes = model.getNodes();
         this.spawnRate = rate;
         this.deltaTime = simulationTick;
         List<JunctionNode> defEntryNodes = TemporaryEntryNodeCalculation.CalculateEntryNodes(nodes);
         List<JunctionNode> customEntryNodes = TemporaryEntryNodeCalculation.CalculateCustom(model.getCustomEntryNodes());
-        defEntryNodes.addAll(customEntryNodes);
-        Collections.shuffle(defEntryNodes);
-        this.entryNodes = defEntryNodes;
+        Set<org.locationtech.jts.geom.Coordinate> customCoordinates = customEntryNodes.stream()
+                .map(JunctionNode::getCoordinate)
+                .collect(Collectors.toSet());
+        for (JunctionNode defNode : defEntryNodes) {
+            if (!customCoordinates.contains(defNode.getCoordinate())) {
+                customEntryNodes.add(defNode);
+            }
+        }
+        Collections.shuffle(customEntryNodes);
+        this.entryNodes = customEntryNodes;
         this.pathCalculator = new PathCalculation(nodes, 0.5);
         this.uuid = uuid;
         for (JunctionNode node: this.entryNodes){
@@ -114,8 +124,11 @@ public class SimulationEngine {
         //TODO Aktualizacja stanu świateł
         spawnAccumulator += this.deltaTime;
         if (spawnAccumulator >= spawnRate) {
-            spawnNewVehicle();
-            spawnAccumulator %= spawnRate;
+            for(int i = 0; i <= (int)(spawnAccumulator/spawnRate) && cars.size()<=maxCars; i++) {
+                spawnNewVehicle();
+            }
+//            spawnAccumulator %= spawnRate;
+            spawnAccumulator = 0;
         }
 
         for(JunctionNode node: nodes){

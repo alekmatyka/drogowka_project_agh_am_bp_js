@@ -302,7 +302,7 @@ function isDrivableHighway(highway: string | undefined): boolean {
     'path',
     'cycleway',
     'pedestrian',
-    'service',
+    // 'service',
     'bus_stop',
     'traffic_signals',
   ]);
