@@ -40,6 +40,11 @@ export interface FrameSimulation {
 }
 
 const DEFAULT_CENTER: [number, number] = [50.0647, 19.9238];
+const ONEWAY_BY_DIRECTION: Record<RoadDirection, string> = {
+  forward: 'yes',
+  backward: '-1',
+  twoway: 'no',
+};
 
 export const EMPTY_SIMULATION: Simulation = {
   metadata: {
@@ -163,7 +168,7 @@ export function parseFeatureCollectionModel(model: unknown): { roads: Road[]; in
       if (!isDrivableHighway(highway)) return;
       const path = toLinePath(geometry.coordinates);
       if (path.length < 2) return;
-      const id = getId(properties, `road-${index}`);
+      const id = getRoadId(properties, index);
       const name = asString(properties?.name) ?? id;
       roads.push({
         id,
@@ -191,6 +196,27 @@ export function parseFeatureCollectionModel(model: unknown): { roads: Road[]; in
   });
 
   return { roads, intersections, trafficLights };
+}
+
+export function applyRoadDirections(
+  model: Record<string, unknown>,
+  directions: Map<string, RoadDirection>,
+): Record<string, unknown> {
+  if (directions.size === 0 || !Array.isArray(model.features)) return model;
+
+  const features = model.features.map((feature, index) => {
+    if (!feature || typeof feature !== 'object') return feature;
+    const f = feature as Record<string, unknown>;
+    const properties = asRecord(f.properties);
+    const direction = directions.get(getRoadId(properties, index));
+    if (!direction) return feature;
+    return {
+      ...f,
+      properties: { ...properties, oneway: ONEWAY_BY_DIRECTION[direction] },
+    };
+  });
+
+  return { ...model, features };
 }
 
 function parseLightFrames(rawFrames: FrameSimulation['lights_frames']): TrafficLightFrame[] {
@@ -343,6 +369,10 @@ function getId(properties: Record<string, unknown> | null, fallback: string): st
   return candidate ?? fallback;
 }
 
+function getRoadId(properties: Record<string, unknown> | null, index: number): string {
+  return getId(properties, `road-${index}`);
+}
+
 function parseSpeed(properties: Record<string, unknown> | null): number | undefined {
   if (!properties) return undefined;
   const raw = properties.maxspeed;
@@ -354,16 +384,11 @@ function parseSpeed(properties: Record<string, unknown> | null): number | undefi
   return undefined;
 }
 
-function parseDirection(properties: Record<string, unknown> | null): RoadDirection | undefined {
-  if (!properties) return undefined;
-  const raw = properties.oneway;
-  if (typeof raw === 'string') {
-    if (raw === 'yes' || raw === '1' || raw === 'true') return 'oneway';
-    if (raw === 'no' || raw === '0' || raw === 'false') return 'twoway';
-  }
-  if (typeof raw === 'boolean') return raw ? 'oneway' : 'twoway';
-  if (typeof raw === 'number') return raw === 1 ? 'oneway' : 'twoway';
-  return undefined;
+function parseDirection(properties: Record<string, unknown> | null): RoadDirection {
+  const raw = properties?.oneway;
+  if (typeof raw !== 'string' || raw === 'no') return 'twoway';
+  if (raw === 'yes') return 'forward';
+  return 'backward';
 }
 
 function parseOsmId(id: string): number | undefined {

@@ -4,8 +4,8 @@ import type { Simulation, TrafficLight } from '../types/simulation';
 export interface EntryNodeDraft {
   id: string;
   position: [number, number];
-  sourcePriority: number;
-  destinationPriority: number;
+  sourcePriority: string;
+  destinationPriority: string;
 }
 
 export interface MapPreview {
@@ -58,8 +58,8 @@ function parseEntryNodes(raw: unknown): EntryNodeDraft[] {
       return {
         id: `entry-node-${index}`,
         position,
-        sourcePriority: toNumber(node.source_priority, 10),
-        destinationPriority: toNumber(node.destination_priority, 10),
+        sourcePriority: String(toNumber(node.source_priority, 10)),
+        destinationPriority: String(toNumber(node.destination_priority, 10)),
       };
     })
     .filter((entryNode): entryNode is EntryNodeDraft => entryNode !== null);

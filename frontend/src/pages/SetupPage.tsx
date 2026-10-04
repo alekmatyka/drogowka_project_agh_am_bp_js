@@ -1,12 +1,20 @@
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import MapView from '../components/MapView';
-import { EMPTY_SIMULATION, fromFrameSimulation, isFrameSimulation } from '../utils/frameSimulation';
+import type { RoadDirection, Simulation } from '../types/simulation';
+import { applyRoadDirections, EMPTY_SIMULATION, fromFrameSimulation, isFrameSimulation } from '../utils/frameSimulation';
 import { buildMapPreview, type EntryNodeDraft, type MapPreview } from '../utils/mapPreview';
 import { snapToRoad } from '../utils/roadSnap';
 
 const DEFAULT_ENTRY_PRIORITY = 10;
 const LAST_SETUP_MAP_STORAGE_KEY = 'drogowka:last-setup-map';
+const NEXT_ROAD_DIRECTION: Record<RoadDirection, RoadDirection> = {
+  twoway: 'forward',
+  forward: 'backward',
+  backward: 'twoway',
+};
+
+type MapMode = 'idle' | 'placing' | 'moving' | 'directions';
 
 interface StoredSetupMap {
   fileName: string;
@@ -17,8 +25,8 @@ function createEntryNode(position: [number, number]): EntryNodeDraft {
   return {
     id: `entry-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     position,
-    sourcePriority: DEFAULT_ENTRY_PRIORITY,
-    destinationPriority: DEFAULT_ENTRY_PRIORITY,
+    sourcePriority: String(DEFAULT_ENTRY_PRIORITY),
+    destinationPriority: String(DEFAULT_ENTRY_PRIORITY),
   };
 }
 
@@ -26,9 +34,18 @@ function formatCoordinate(value: number): string {
   return value.toFixed(6);
 }
 
-function readPriority(value: string, fallback: number): number {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
+// Text like '1.' reads as '' with badInput set, and '' is the only state React will not write back over it.
+function resolveNumericString(input: HTMLInputElement, oldValue: string): string {
+  const value = input.value;
+  if (value === '') return input.validity.badInput ? '' : '0';
+  if (oldValue === '0') {
+    if (value.startsWith('0') && value.length > 1 && !value.startsWith('0.')) {
+      return value.substring(1);
+    } else if (value.endsWith('0') && value.length === 2) {
+      return value.substring(0, 1);
+    }
+  }
+  return value;
 }
 
 function readStoredSetupMap(): StoredSetupMap | null {
@@ -54,8 +71,8 @@ function serializeEntryNodes(entryNodes: EntryNodeDraft[]) {
       type: 'Point',
       coordinates: [entryNode.position[1], entryNode.position[0]],
     },
-    source_priority: entryNode.sourcePriority,
-    destination_priority: entryNode.destinationPriority,
+    source_priority: Number(entryNode.sourcePriority) || 0,
+    destination_priority: Number(entryNode.destinationPriority) || 0,
   }));
 }
 
@@ -66,7 +83,8 @@ export default function SetupPage() {
   const [mapFile, setMapFile] = useState<File | null>(null);
   const [mapSource, setMapSource] = useState<Record<string, unknown> | null>(null);
   const [entryNodes, setEntryNodes] = useState<EntryNodeDraft[]>([]);
-  const [entryNodeMode, setEntryNodeMode] = useState<'idle' | 'placing' | 'moving'>('idle');
+  const [roadDirections, setRoadDirections] = useState<Map<string, RoadDirection>>(new Map());
+  const [mapMode, setMapMode] = useState<MapMode>('idle');
   const [initialVehicles, setInitialVehicles] = useState('10');
   const [spawnInterval, setSpawnInterval] = useState('3.0');
   const [showRoads, setShowRoads] = useState(true);
@@ -74,7 +92,18 @@ export default function SetupPage() {
   const [isMapLoading, setIsMapLoading] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState('');
-  const simulation = mapPreview?.simulation ?? EMPTY_SIMULATION;
+
+  const simulation = useMemo<Simulation>(() => {
+    const preview = mapPreview?.simulation ?? EMPTY_SIMULATION;
+    if (roadDirections.size === 0) return preview;
+    return {
+      ...preview,
+      roads: preview.roads.map(road => {
+        const direction = roadDirections.get(road.id);
+        return direction ? { ...road, direction } : road;
+      }),
+    };
+  }, [mapPreview, roadDirections]);
 
   const loadMapFromText = useCallback((rawText: string, fileName: string) => {
     const raw = JSON.parse(rawText) as unknown;
@@ -122,7 +151,8 @@ export default function SetupPage() {
     setMapPreview(null);
     setMapSource(null);
     setEntryNodes([]);
-    setEntryNodeMode('idle');
+    setRoadDirections(new Map());
+    setMapMode('idle');
     setError('');
 
     if (!file) return;
@@ -150,6 +180,22 @@ export default function SetupPage() {
     setEntryNodes(current => current.filter(entryNode => entryNode.id !== id));
   };
 
+  const cycleRoadDirection = (roadId: string) => {
+    const originalRoad = mapPreview?.simulation.roads.find(road => road.id === roadId);
+    if (!originalRoad) return;
+
+    setRoadDirections(current => {
+      const next = new Map(current);
+      const direction = NEXT_ROAD_DIRECTION[current.get(roadId) ?? originalRoad.direction];
+      if (direction === originalRoad.direction) {
+        next.delete(roadId);
+      } else {
+        next.set(roadId, direction);
+      }
+      return next;
+    });
+  };
+
   const handleRun = async () => {
     if (!mapFile || !mapPreview || !mapSource) {
       setError('Wczytaj poprawną mapę GeoJSON, aby uruchomić symulację.');
@@ -162,7 +208,7 @@ export default function SetupPage() {
     try {
       const formData = new FormData();
       const editedMap = {
-        ...mapSource,
+        ...applyRoadDirections(mapSource, roadDirections),
         entry_nodes: serializeEntryNodes(entryNodes),
       };
       const editedJson = JSON.stringify(editedMap, null, 2);
@@ -264,6 +310,31 @@ export default function SetupPage() {
               </section>
 
               <section className="panel">
+                <h2>Kierunki ulic</h2>
+                <div className="text-sm gray-light" style={{ marginBottom: 10 }}>
+                  {roadDirections.size > 0 ? `Zmienione ulice: ${roadDirections.size}` : 'Kierunki jak w pliku mapy.'}
+                </div>
+                <div className="btn-group">
+                  <button
+                    type="button"
+                    className={mapMode === 'directions' ? 'active' : ''}
+                    onClick={() => setMapMode(current => current === 'directions' ? 'idle' : 'directions')}
+                    disabled={simulation.roads.length === 0}
+                  >
+                    Edytuj na mapie
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRoadDirections(new Map())}
+                    disabled={roadDirections.size === 0}
+                  >
+                    Cofnij zmiany
+                  </button>
+                </div>
+                {mapMode === 'directions' ? <div className="text-sm gray-light" style={{ marginTop: 10 }}>Kliknij ulicę, aby zmienić jej kierunek: dwukierunkowa, jednokierunkowa, jednokierunkowa w drugą stronę. Strzałki pokazują kierunek jazdy.</div> : null}
+              </section>
+
+              <section className="panel">
                 <h2>Węzły wjazdu</h2>
                 <div className="text-sm gray-light" style={{ marginBottom: 10 }}>
                   {entryNodeSummary}
@@ -271,16 +342,16 @@ export default function SetupPage() {
                 <div className="btn-group" style={{ marginBottom: 10 }}>
                   <button
                     type="button"
-                    className={entryNodeMode === 'placing' ? 'active' : ''}
-                    onClick={() => setEntryNodeMode(current => current === 'placing' ? 'idle' : 'placing')}
+                    className={mapMode === 'placing' ? 'active' : ''}
+                    onClick={() => setMapMode(current => current === 'placing' ? 'idle' : 'placing')}
                     disabled={!mapPreview}
                   >
                     Dodaj na mapie
                   </button>
                   <button
                     type="button"
-                    className={entryNodeMode === 'moving' ? 'active' : ''}
-                    onClick={() => setEntryNodeMode(current => current === 'moving' ? 'idle' : 'moving')}
+                    className={mapMode === 'moving' ? 'active' : ''}
+                    onClick={() => setMapMode(current => current === 'moving' ? 'idle' : 'moving')}
                     disabled={entryNodes.length === 0}
                   >
                     Przesuwaj na mapie
@@ -293,8 +364,8 @@ export default function SetupPage() {
                     Wyczyść
                   </button>
                 </div>
-                {entryNodeMode === 'placing' ? <div className="text-sm gray-light" style={{ marginBottom: 10 }}>Kliknij na mapę, aby dodać nowy węzeł wjazdu. Punkt zostanie dociągnięty do najbliższej drogi.</div> : null}
-                {entryNodeMode === 'moving' ? <div className="text-sm gray-light" style={{ marginBottom: 10 }}>Przeciągaj węzły po mapie. Po puszczeniu marker zostanie dociągnięty do najbliższej drogi.</div> : null}
+                {mapMode === 'placing' ? <div className="text-sm gray-light" style={{ marginBottom: 10 }}>Kliknij na mapę, aby dodać nowy węzeł wjazdu. Punkt zostanie dociągnięty do najbliższej drogi.</div> : null}
+                {mapMode === 'moving' ? <div className="text-sm gray-light" style={{ marginBottom: 10 }}>Przeciągaj węzły po mapie. Po puszczeniu marker zostanie dociągnięty do najbliższej drogi.</div> : null}
                 <div className="entry-node-list">
                   {entryNodes.length > 0 ? entryNodes.map((entryNode, index) => (
                     <div key={entryNode.id} className="entry-node-card">
@@ -318,7 +389,7 @@ export default function SetupPage() {
                             value={entryNode.sourcePriority}
                             onChange={e => updateEntryNode(entryNode.id, current => ({
                               ...current,
-                              sourcePriority: readPriority(e.target.value, current.sourcePriority),
+                              sourcePriority: resolveNumericString(e.target, current.sourcePriority),
                             }))}
                           />
                         </div>
@@ -331,7 +402,7 @@ export default function SetupPage() {
                             value={entryNode.destinationPriority}
                             onChange={e => updateEntryNode(entryNode.id, current => ({
                               ...current,
-                              destinationPriority: readPriority(e.target.value, current.destinationPriority),
+                              destinationPriority: resolveNumericString(e.target, current.destinationPriority),
                             }))}
                           />
                         </div>
@@ -345,11 +416,11 @@ export default function SetupPage() {
                 <h2>Uruchomienie</h2>
                 <div className="field">
                   <label>Liczba pojazdów na starcie</label>
-                  <input type="number" min="0" value={initialVehicles} onChange={e => setInitialVehicles(e.target.value)} />
+                  <input type="number" min="0" value={initialVehicles} onChange={e => setInitialVehicles(resolveNumericString(e.target, initialVehicles))} />
                 </div>
                 <div className="field">
                   <label>Co ile sekund pojawia się nowy pojazd?</label>
-                  <input type="number" min="0.1" step="0.1" value={spawnInterval} onChange={e => setSpawnInterval(e.target.value)} />
+                  <input type="number" min="0.1" step="0.1" value={spawnInterval} onChange={e => setSpawnInterval(resolveNumericString(e.target, spawnInterval))} />
                 </div>
                 <button
                   type="button"
@@ -373,12 +444,13 @@ export default function SetupPage() {
               showRoads={showRoads}
               showTrafficLights={showTrafficLights}
               entryNodes={entryNodes}
-              entryNodeDragEnabled={entryNodeMode === 'moving'}
+              entryNodeDragEnabled={mapMode === 'moving'}
               onMapClick={position => {
-                if (entryNodeMode !== 'placing') return;
+                if (mapMode !== 'placing') return;
                 setEntryNodes(current => [...current, createEntryNode(snapToRoad(position, simulation.roads))]);
-                setEntryNodeMode('idle');
+                setMapMode('idle');
               }}
+              onRoadClick={mapMode === 'directions' ? cycleRoadDirection : undefined}
               onEntryNodeMove={(id, position) => {
                 setEntryNodes(current => current.map(entryNode => (
                   entryNode.id === id
