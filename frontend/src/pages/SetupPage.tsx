@@ -34,8 +34,10 @@ function formatCoordinate(value: number): string {
   return value.toFixed(6);
 }
 
-function resolveNumericString(value: string, oldValue: string): string {
-  if (value === '') return '0';
+// Text like '1.' reads as '' with badInput set, and '' is the only state React will not write back over it.
+function resolveNumericString(input: HTMLInputElement, oldValue: string): string {
+  const value = input.value;
+  if (value === '') return input.validity.badInput ? '' : '0';
   if (oldValue === '0') {
     if (value.startsWith('0') && value.length > 1 && !value.startsWith('0.')) {
       return value.substring(1);
@@ -387,7 +389,7 @@ export default function SetupPage() {
                             value={entryNode.sourcePriority}
                             onChange={e => updateEntryNode(entryNode.id, current => ({
                               ...current,
-                              sourcePriority: resolveNumericString(e.target.value, current.sourcePriority),
+                              sourcePriority: resolveNumericString(e.target, current.sourcePriority),
                             }))}
                           />
                         </div>
@@ -400,7 +402,7 @@ export default function SetupPage() {
                             value={entryNode.destinationPriority}
                             onChange={e => updateEntryNode(entryNode.id, current => ({
                               ...current,
-                              destinationPriority: resolveNumericString(e.target.value, current.destinationPriority),
+                              destinationPriority: resolveNumericString(e.target, current.destinationPriority),
                             }))}
                           />
                         </div>
@@ -414,11 +416,11 @@ export default function SetupPage() {
                 <h2>Uruchomienie</h2>
                 <div className="field">
                   <label>Liczba pojazdów na starcie</label>
-                  <input type="number" min="0" value={initialVehicles} onChange={e => setInitialVehicles(resolveNumericString(e.target.value, initialVehicles))} />
+                  <input type="number" min="0" value={initialVehicles} onChange={e => setInitialVehicles(resolveNumericString(e.target, initialVehicles))} />
                 </div>
                 <div className="field">
                   <label>Co ile sekund pojawia się nowy pojazd?</label>
-                  <input type="number" min="0.1" step="0.1" value={spawnInterval} onChange={e => setSpawnInterval(resolveNumericString(e.target.value, spawnInterval))} />
+                  <input type="number" min="0.1" step="0.1" value={spawnInterval} onChange={e => setSpawnInterval(resolveNumericString(e.target, spawnInterval))} />
                 </div>
                 <button
                   type="button"
