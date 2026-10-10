@@ -38,6 +38,7 @@ export interface ApproachBadge {
 }
 
 const MAX_ZOOM = 22;
+const MAX_TILE_ZOOM = 19;
 const METERS_PER_DEGREE_LAT = 111320;
 const CAR_SIZE_LAT = 0.00001324;
 const CAR_SIZE_LNG = 0.00000993;
@@ -460,6 +461,8 @@ export default function MapView({
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        maxNativeZoom={MAX_TILE_ZOOM}
+        maxZoom={MAX_ZOOM}
       />
 
       {showRoads ? roads.map(road => (
