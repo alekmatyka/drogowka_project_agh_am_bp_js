@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { CircleMarker, MapContainer, Marker, Polygon, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
-import { divIcon, type Marker as LeafletMarker } from 'leaflet';
+import { divIcon, type DivIcon, type Marker as LeafletMarker } from 'leaflet';
 import type { Road, RoadDirection, Simulation, TrafficLightStateSnapshot } from '../types/simulation';
 import type { EntryNodeDraft } from '../utils/mapPreview';
 import { getCarPosition } from '../utils/simulation';
@@ -20,7 +20,21 @@ interface Props {
   onMapClick?: (position: [number, number]) => void;
   onEntryNodeMove?: (id: string, position: [number, number]) => void;
   onRoadClick?: (id: string) => void;
+  roadLabel?: (road: Road) => string;
+  closedRoadIds?: Set<string>;
+  trafficLightColors?: Map<string, string>;
+  onTrafficLightClick?: (id: string) => void;
+  approachBadges?: ApproachBadge[];
+  onApproachClick?: (id: string) => void;
   trafficLightStates?: TrafficLightStateSnapshot[];
+}
+
+export interface ApproachBadge {
+  id: string;
+  lightPosition: [number, number];
+  from: [number, number];
+  label: string;
+  active: boolean;
 }
 
 const MAX_ZOOM = 22;
@@ -43,6 +57,10 @@ const ROAD_PATH_OPTIONS = { color: ROAD_COLOR, weight: 3, opacity: 0.35 };
 const ROAD_ARROW_PATH_OPTIONS = { color: ROAD_COLOR, weight: 0, opacity: 0, fillColor: ROAD_COLOR, fillOpacity: 0.75 };
 const ROAD_HIT_PATH_OPTIONS = { color: '#f59e0b', weight: 14, opacity: 0, bubblingMouseEvents: false };
 const ROAD_HIT_HOVER_PATH_OPTIONS = { ...ROAD_HIT_PATH_OPTIONS, opacity: 0.45 };
+const CLOSED_ROAD_PATH_OPTIONS = { color: '#dc2626', weight: 5, opacity: 0.85, dashArray: '8 6' };
+const APPROACH_OFFSET_PX = 30;
+const APPROACH_ACTIVE_COLOR = '#16a34a';
+const APPROACH_INACTIVE_COLOR = '#6b7280';
 const ARROW_MIN_ZOOM = 15;
 const ARROW_LENGTH_PX = 11;
 const ARROW_WIDTH_PX = 9;
@@ -59,6 +77,34 @@ const ENTRY_NODE_ICON = divIcon({
   iconSize: [16, 16],
   iconAnchor: [8, 8],
 });
+
+const approachIcons = new Map<string, DivIcon>();
+
+function getApproachIcon(label: string, active: boolean, interactive: boolean): DivIcon {
+  const key = `${label}-${active}-${interactive}`;
+  let icon = approachIcons.get(key);
+  if (!icon) {
+    const modifiers = `${active ? ' approach-icon--active' : ''}${interactive ? ' approach-icon--interactive' : ''}`;
+    icon = divIcon({
+      className: `approach-icon${modifiers}`,
+      html: `<span>${label}</span>`,
+      iconSize: [18, 18],
+      iconAnchor: [9, 9],
+    });
+    approachIcons.set(key, icon);
+  }
+  return icon;
+}
+
+function getApproachBadgePosition(badge: ApproachBadge, zoom: number): [number, number] | null {
+  const vector = toMetricVector(badge.lightPosition, badge.from);
+  const length = Math.hypot(vector.x, vector.y);
+  if (length === 0) return null;
+
+  const metersPerPixel = (360 * METERS_PER_DEGREE_LAT * Math.cos((badge.lightPosition[0] * Math.PI) / 180)) / (256 * 2 ** zoom);
+  const offset = APPROACH_OFFSET_PX * metersPerPixel;
+  return fromMetricVector(badge.lightPosition, { x: (vector.x / length) * offset, y: (vector.y / length) * offset });
+}
 
 type LightConeLayer = {
   points: Array<[number, number]>;
@@ -270,7 +316,19 @@ function CustomPane({ name, zIndex }: { name: string; zIndex: number }) {
   return null;
 }
 
-function RoadHitLines({ roads, onRoadClick }: { roads: Road[]; onRoadClick: (id: string) => void }) {
+function getDefaultRoadLabel(road: Road): string {
+  return `${road.name}: ${ROAD_DIRECTION_LABELS[road.direction]}`;
+}
+
+function RoadHitLines({
+  roads,
+  onRoadClick,
+  roadLabel,
+}: {
+  roads: Road[];
+  onRoadClick: (id: string) => void;
+  roadLabel: (road: Road) => string;
+}) {
   const [hoveredRoadId, setHoveredRoadId] = useState<string | null>(null);
 
   return roads.map(road => (
@@ -288,7 +346,7 @@ function RoadHitLines({ roads, onRoadClick }: { roads: Road[]; onRoadClick: (id:
       }}
     >
       <Tooltip sticky direction="top" offset={[0, -6]}>
-        {road.name}: {ROAD_DIRECTION_LABELS[road.direction]}
+        {roadLabel(road)}
       </Tooltip>
     </Polyline>
   ));
@@ -308,6 +366,12 @@ export default function MapView({
   onMapClick,
   onEntryNodeMove,
   onRoadClick,
+  roadLabel = getDefaultRoadLabel,
+  closedRoadIds,
+  trafficLightColors,
+  onTrafficLightClick,
+  approachBadges = [],
+  onApproachClick,
   trafficLightStates = [],
 }: Props) {
   const { metadata, cars, roads, trafficLights } = simulation;
@@ -319,6 +383,10 @@ export default function MapView({
       .map(road => ({ id: road.id, arrows: getRoadArrows(road, zoom) }))
       .filter(item => item.arrows.length > 0);
   }, [roads, zoom]);
+
+  const approachBadgePositions = useMemo(() => approachBadges
+    .map(badge => ({ badge, position: getApproachBadgePosition(badge, zoom) }))
+    .filter((item): item is { badge: ApproachBadge; position: [number, number] } => item.position !== null), [approachBadges, zoom]);
 
   const selectedPosition = useMemo(() => {
     if (!selectedCarId) return null;
@@ -413,7 +481,43 @@ export default function MapView({
         />
       )) : null}
 
-      {showRoads && onRoadClick ? <RoadHitLines roads={roads} onRoadClick={onRoadClick} /> : null}
+      {closedRoadIds ? roads.filter(road => closedRoadIds.has(road.id)).map(road => (
+        <Polyline
+          key={`${road.id}-closed`}
+          positions={road.path}
+          interactive={false}
+          pane={ROAD_PANE}
+          pathOptions={CLOSED_ROAD_PATH_OPTIONS}
+        />
+      )) : null}
+
+      {showRoads && onRoadClick ? <RoadHitLines roads={roads} onRoadClick={onRoadClick} roadLabel={roadLabel} /> : null}
+
+      {approachBadgePositions.map(({ badge, position }) => (
+        <Fragment key={`${badge.id}-${onApproachClick ? 'edit' : 'view'}`}>
+          <Polyline
+            positions={[badge.lightPosition, position]}
+            interactive={false}
+            pathOptions={{
+              color: badge.active ? APPROACH_ACTIVE_COLOR : APPROACH_INACTIVE_COLOR,
+              weight: badge.active ? 5 : 3,
+              opacity: badge.active ? 0.9 : 0.6,
+            }}
+          />
+          <Marker
+            position={position}
+            icon={getApproachIcon(badge.label, badge.active, Boolean(onApproachClick))}
+            interactive={Boolean(onApproachClick)}
+            keyboard={false}
+            eventHandlers={{
+              click: event => {
+                onApproachClick?.(badge.id);
+                event.originalEvent?.stopPropagation?.();
+              },
+            }}
+          />
+        </Fragment>
+      ))}
 
       {entryNodes.map(entryNode => (
         <Marker
@@ -500,14 +604,21 @@ export default function MapView({
             ))}
             <CircleMarker
               center={light.position}
-              radius={4}
+              radius={onTrafficLightClick ? 6 : 4}
               pane={TRAFFIC_LIGHT_PANE}
               pathOptions={{
                 color: '#111827',
                 weight: 1,
-                fillColor: LIGHT_CENTER_COLOR,
+                fillColor: trafficLightColors?.get(light.id) ?? LIGHT_CENTER_COLOR,
                 fillOpacity: 1,
+                bubblingMouseEvents: !onTrafficLightClick,
               }}
+              eventHandlers={onTrafficLightClick ? {
+                click: event => {
+                  onTrafficLightClick(light.id);
+                  event.originalEvent?.stopPropagation?.();
+                },
+              } : {}}
             >
               <Tooltip direction="top" offset={[0, -6]} permanent={false}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>

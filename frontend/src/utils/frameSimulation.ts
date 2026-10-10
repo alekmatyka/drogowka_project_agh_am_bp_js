@@ -219,6 +219,35 @@ export function applyRoadDirections(
   return { ...model, features };
 }
 
+export function applyTrafficLights(model: Record<string, unknown>, lights: TrafficLight[]): Record<string, unknown> {
+  if (!Array.isArray(model.features)) return model;
+
+  const lightIds = new Set(lights.map(light => light.id));
+  const existingLightIds = new Set<string>();
+  const features = model.features.filter((feature, index) => {
+    if (!feature || typeof feature !== 'object') return true;
+    const f = feature as Record<string, unknown>;
+    const geometry = asRecord(f.geometry);
+    const properties = asRecord(f.properties);
+    if (geometry?.type !== 'Point' || asString(properties?.highway) !== 'traffic_signals') return true;
+
+    const id = getId(properties, `light-${index}`);
+    existingLightIds.add(id);
+    return lightIds.has(id);
+  });
+
+  for (const light of lights) {
+    if (existingLightIds.has(light.id)) continue;
+    features.push({
+      type: 'Feature',
+      properties: { '@id': light.id, highway: 'traffic_signals' },
+      geometry: { type: 'Point', coordinates: [light.position[1], light.position[0]] },
+    });
+  }
+
+  return { ...model, features };
+}
+
 function parseLightFrames(rawFrames: FrameSimulation['lights_frames']): TrafficLightFrame[] {
   if (!Array.isArray(rawFrames)) return [];
 

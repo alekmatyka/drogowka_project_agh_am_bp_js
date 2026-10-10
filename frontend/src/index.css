@@ -169,6 +169,51 @@ button.icon { padding: 6px 10px; display: inline-flex; align-items: center; just
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 
+.approach-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #fff;
+  border: 2px solid #6b7280;
+  color: #111827;
+  font-size: 10px;
+  font-weight: bold;
+  line-height: 1;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.approach-icon--active {
+  background: #16a34a;
+  border-color: #14532d;
+  color: #fff;
+}
+
+.approach-icon--interactive {
+  cursor: pointer;
+}
+
+.light-phase {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+
+.light-phase.active {
+  border-color: var(--accent);
+  background: #f5f9ff;
+}
+
+.light-phase-controls {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 6px;
+  align-items: end;
+}
+
 .entry-node-list {
   display: flex;
   flex-direction: column;
