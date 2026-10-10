@@ -193,25 +193,21 @@ button.icon { padding: 6px 10px; display: inline-flex; align-items: center; just
   cursor: pointer;
 }
 
-.light-phase {
+.inline-row {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 8px;
-  border: 1px solid var(--border);
-  border-radius: 3px;
-}
-
-.light-phase.active {
-  border-color: var(--accent);
-  background: #f5f9ff;
-}
-
-.light-phase-controls {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
+  align-items: center;
   gap: 6px;
-  align-items: end;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.inline-row-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.inline-row input[type="number"] {
+  width: 60px;
 }
 
 .entry-node-list {

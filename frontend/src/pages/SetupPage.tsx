@@ -277,7 +277,7 @@ export default function SetupPage() {
 
   const entryNodeSummary = useMemo(() => {
     if (entryNodes.length === 0) return 'Brak specjalnych węzłów w pliku.';
-    return `${entryNodes.length} węzłów wjazdu`;
+    return formatCount(entryNodes.length, 'węzeł wjazdu', 'węzły wjazdu', 'węzłów wjazdu');
   }, [entryNodes.length]);
 
   const closureSummary = useMemo(() => {
@@ -472,6 +472,11 @@ export default function SetupPage() {
       }
       return next;
     });
+  };
+
+  const getRoadClosureName = (roadId: string) => {
+    const name = roadsById.get(roadId)?.name;
+    return name && name !== roadId ? name : 'Ulica bez nazwy';
   };
 
   const getRoadClosureLabel = (road: Road) => {
@@ -757,7 +762,7 @@ export default function SetupPage() {
                     Cofnij zmiany
                   </button>
                 </div>
-                {mapMode === 'lights' ? <div className="text-sm gray-light" style={{ marginTop: 10 }}>Kliknij na mapę, aby dodać światła w najbliższym punkcie drogi. Kliknij światła, aby je usunąć. Numery przy światłach to kierunki wjazdu, liczone zgodnie z ruchem wskazówek zegara od północy.</div> : null}
+                {mapMode === 'lights' ? <div className="text-sm gray-light" style={{ marginTop: 10 }}>Kliknij na mapę, aby dodać światła na najbliższej drodze, albo kliknij światła, aby je usunąć. Numery to kierunki wjazdu do świateł.</div> : null}
               </section>
 
               <LightGroupsPanel
@@ -799,34 +804,29 @@ export default function SetupPage() {
                     Wyczyść
                   </button>
                 </div>
-                {mapMode === 'closures' ? <div className="text-sm gray-light" style={{ marginBottom: 10 }}>Kliknij ulicę, aby ją zamknąć albo otworzyć. Czas 0 s oznacza ulicę zamkniętą od początku symulacji, późniejszy czas to zamknięcie w trakcie jazdy.</div> : null}
-                <div className="entry-node-list">
-                  {[...roadClosures].map(([roadId, time]) => (
-                    <div key={roadId} className="entry-node-card">
-                      <div className="entry-node-head">
-                        <div>
-                          <div className="entry-node-title">{roadsById.get(roadId)?.name ?? roadId}</div>
-                          <div className="entry-node-meta text-mono">{roadId}</div>
-                        </div>
-                        <button type="button" className="small" onClick={() => toggleRoadClosure(roadId)}>Usuń</button>
-                      </div>
-                      <div className="field">
-                        <label>Zamknięta od [s]</label>
-                        <input
-                          type="number"
-                          min="0"
-                          max={SIMULATION_TICKS - 1}
-                          step="1"
-                          value={time}
-                          onChange={e => {
-                            const input = e.target;
-                            setRoadClosures(current => new Map(current).set(roadId, resolveNumericString(input, current.get(roadId) ?? '0')));
-                          }}
-                        />
-                      </div>
+                {mapMode === 'closures' ? <div className="text-sm gray-light" style={{ marginBottom: 10 }}>Kliknij ulicę, aby ją zamknąć albo otworzyć. Czas to sekunda zamknięcia, 0 to od początku symulacji.</div> : null}
+                {[...roadClosures].map(([roadId, time]) => (
+                  <div key={roadId} className="inline-row">
+                    <div className="inline-row-title">
+                      <div className="entry-node-title">{getRoadClosureName(roadId)}</div>
+                      <div className="entry-node-meta text-mono">{roadId}</div>
                     </div>
-                  ))}
-                </div>
+                    <span className="text-sm gray">od</span>
+                    <input
+                      type="number"
+                      min="0"
+                      max={SIMULATION_TICKS - 1}
+                      step="1"
+                      value={time}
+                      onChange={e => {
+                        const input = e.target;
+                        setRoadClosures(current => new Map(current).set(roadId, resolveNumericString(input, current.get(roadId) ?? '0')));
+                      }}
+                    />
+                    <span className="text-sm gray">s</span>
+                    <button type="button" className="small" onClick={() => toggleRoadClosure(roadId)}>Usuń</button>
+                  </div>
+                ))}
               </section>
 
               <section className="panel">

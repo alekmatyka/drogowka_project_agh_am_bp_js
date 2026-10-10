@@ -45,7 +45,7 @@ export default function LightGroupsPanel({
       </div>
       {editedPhase ? (
         <div className="text-sm gray-light" style={{ marginBottom: 10 }}>
-          Kliknij numer kierunku, aby dać mu zielone światło w tej fazie. Kliknij światła, aby dodać je do grupy albo z niej usunąć. Szare światła należą do innej grupy.
+          Kliknij numer kierunku, aby dać mu zielone w tej fazie. Kliknij światła, aby dodać je do grupy albo usunąć. Szare są w innej grupie.
         </div>
       ) : null}
       <div className="entry-node-list">
@@ -58,42 +58,39 @@ export default function LightGroupsPanel({
                   <div className="entry-node-title">Grupa {groupIndex + 1}</div>
                   <div className="entry-node-meta">{formatCount(group.lightIds.length, 'światło', 'światła', 'świateł')}, cykl {cycle} s</div>
                 </div>
-                <button type="button" className="small" onClick={() => onRemoveGroup(group.id)}>Usuń</button>
+                <div className="flex gap-s">
+                  <button type="button" className="small" onClick={() => onAddPhase(group.id)}>Dodaj fazę</button>
+                  <button type="button" className="small" onClick={() => onRemoveGroup(group.id)}>Usuń</button>
+                </div>
               </div>
 
               {group.phases.map((phase, phaseIndex) => {
                 const isEdited = editedPhase?.groupId === group.id && editedPhase.phaseId === phase.id;
                 return (
-                  <div key={phase.id} className={`light-phase${isEdited ? ' active' : ''}`}>
-                    <div className="entry-node-head">
+                  <div key={phase.id} className="inline-row">
+                    <div className="inline-row-title">
                       <div className="entry-node-title">Faza {phaseIndex + 1}</div>
-                      <div className="entry-node-meta">Zielone kierunki: {phase.approachIds.length}</div>
+                      <div className="entry-node-meta">zielone: {phase.approachIds.length}</div>
                     </div>
-                    <div className="light-phase-controls">
-                      <div className="field">
-                        <label>Czas trwania [s]</label>
-                        <input
-                          type="number"
-                          min="1"
-                          step="1"
-                          value={phase.duration}
-                          onChange={e => onPhaseDurationChange(group.id, phase.id, e.target)}
-                        />
-                      </div>
-                      <button
-                        type="button"
-                        className={`small${isEdited ? ' active' : ''}`}
-                        onClick={() => onEditPhase(group.id, phase.id)}
-                      >
-                        Edytuj na mapie
-                      </button>
-                      <button type="button" className="small" onClick={() => onRemovePhase(group.id, phase.id)}>Usuń</button>
-                    </div>
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      value={phase.duration}
+                      onChange={e => onPhaseDurationChange(group.id, phase.id, e.target)}
+                    />
+                    <span className="text-sm gray">s</span>
+                    <button
+                      type="button"
+                      className={`small${isEdited ? ' active' : ''}`}
+                      onClick={() => onEditPhase(group.id, phase.id)}
+                    >
+                      Edytuj
+                    </button>
+                    <button type="button" className="small" onClick={() => onRemovePhase(group.id, phase.id)}>Usuń</button>
                   </div>
                 );
               })}
-
-              <button type="button" className="dashed" onClick={() => onAddPhase(group.id)}>Dodaj fazę</button>
             </div>
           );
         })}
