@@ -16,7 +16,7 @@ public class PathCalculation {
     private final Object lock = new Object();
 
     public  PathCalculation(List<JunctionNode> nodes, double chance) {
-        this.G = nodes;
+        this.G = new ArrayList<>(nodes);
         this.variantChance = chance;
     }
 

@@ -2,6 +2,8 @@ package util;
 
 import DataModel.*;
 import DataModel.trafficResolvers.*;
+import Events.Event;
+import Events.RoadCloseEvent;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -224,6 +226,8 @@ public class StreetModelBuilder {
 
         Optional<JsonNode> trafficLightOptional = Optional.ofNullable(root.get("traffic_lights"));
 
+        Optional<JsonNode> eventsOptional = Optional.ofNullable(root.get("events"));
+
         for (JsonNode feature : features) {
 
             JsonNode properties = feature.get("properties");
@@ -271,6 +275,7 @@ public class StreetModelBuilder {
         registerTrafficResolvers(model, trafficLightsMap);
         if (entryNodesOptional.isPresent()) parseEntryNodesOptions(entryNodesOptional.get(), objectMapper);
         trafficLightOptional.ifPresent(jsonNode -> parseTrafficLightOptions(jsonNode, objectMapper, trafficLightsMap));
+        if (eventsOptional.isPresent()) parseEventsOptions(eventsOptional.get(),objectMapper);
     }
 
     private void parseEntryNodesOptions(JsonNode options, ObjectMapper objectMapper) throws JsonProcessingException, TransformException {
@@ -298,6 +303,38 @@ public class StreetModelBuilder {
         }
 
 
+    }
+
+    private void parseEventsOptions(JsonNode options, ObjectMapper objectMapper) throws JsonProcessingException, TransformException {
+        for (JsonNode eventNode: options){
+            String eventType = eventNode.get("event_type").textValue();
+            int startTime = eventNode.get("start_time").asInt(0);
+
+            List<JunctionNode> affectedNodes = new ArrayList<>();
+            System.out.println(eventType + startTime);
+
+            JsonNode affectedNodesList = eventNode.get("nodes");
+
+            for(JsonNode geomNode: affectedNodesList){
+                Point point = (Point) JTS.transform(
+                        objectMapper.treeToValue(geomNode, Point.class),
+                        this.transform
+                );
+                System.out.println(point.getCoordinate());
+                if (this.model.doesNodeExistsAtCoordinate(point.getCoordinate())) {
+                    System.out.println("entry node found");
+                    JunctionNode node = this.model.getOrCreateNode(point.getCoordinate());
+                    affectedNodes.add(node);
+                }
+
+            }
+
+            if(eventType.equals("CLOSE")){
+                Event event = new RoadCloseEvent(startTime,affectedNodes);
+
+                model.addEvent(event);
+            }
+        }
     }
 
 

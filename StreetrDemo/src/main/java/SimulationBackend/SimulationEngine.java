@@ -67,8 +67,9 @@ public class SimulationEngine {
             this.inPrioritySum += node.getInPriority();
             this.outPrioritySum += node.getOutPriority();
         }
-        this.cars = spawnInitials(initialCars, nodes, this.pathCalculator);
-
+        this.cars = new ArrayList<>();
+        spawnInitials(initialCars, nodes, this.pathCalculator);
+        this.eventList = model.getEvents();
 
         CoordinateReferenceSystem targetCRS  = CRS.decode("EPSG:4326",true);
         CoordinateReferenceSystem sourceCRS  = CRS.decode("EPSG:2178",true);
@@ -84,10 +85,10 @@ public class SimulationEngine {
         else return 1.0;
     }
 
-    private ArrayList<Car> spawnInitials(int number, List<JunctionNode> nodes, PathCalculation pathCalculator) {
-        ArrayList<Car> initialCars = new ArrayList<>();
-        if (nodes.isEmpty()) return initialCars;
-        while (initialCars.size()<number) {
+    private void spawnInitials(int number, List<JunctionNode> nodes, PathCalculation pathCalculator) {
+//        ArrayList<Car> initialCars = new ArrayList<>();
+        if (nodes.isEmpty()) return;
+        while (cars.size()<number) {
             int startWeight = this.random.nextInt(outPrioritySum);
             int endWeight = this.random.nextInt(inPrioritySum);
             int s = 0;
@@ -126,7 +127,7 @@ public class SimulationEngine {
 //                i--;
             }
         }
-        return initialCars;
+//        return initialCars;
     }
 
     public void updateSimulation() {
