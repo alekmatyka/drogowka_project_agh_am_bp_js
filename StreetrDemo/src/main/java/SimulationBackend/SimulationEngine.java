@@ -231,7 +231,8 @@ public class SimulationEngine {
                     Instant.ofEpochSecond(Ticks),
                     coordinate.getX(),
                     coordinate.getY(),
-                    car.getSpeed()
+                    car.getSpeed(),
+                    car.getLength()
             );
 
             carPositions.add(carPosition);

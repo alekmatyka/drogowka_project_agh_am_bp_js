@@ -348,7 +348,9 @@ public class Car {
         moved = false;
     }
 
-
+    public double getLength() {
+        return length;
+    }
 }
 
 

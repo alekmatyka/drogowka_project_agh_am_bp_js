@@ -11,6 +11,8 @@ public class CarPosition {
     private double y;
     private double speed;
 
+    private double length;
+
     public UUID getSimulationId() {
         return simulationId;
     }
@@ -34,6 +36,17 @@ public class CarPosition {
         this.x = x;
         this.time = time;
         this.carId = carId;
+        this.length = 5.5;
+    }
+
+    public CarPosition(UUID simulationId, int carId, Instant time, double x,  double y, double speed, double length ) {
+        this.simulationId = simulationId;
+        this.speed = speed;
+        this.y = y;
+        this.x = x;
+        this.time = time;
+        this.carId = carId;
+        this.length = length;
     }
 
     public int getCarId() {
@@ -66,5 +79,9 @@ public class CarPosition {
 
     public void setY(double y) {
         this.y = y;
+    }
+
+    public double getLength() {
+        return length;
     }
 }

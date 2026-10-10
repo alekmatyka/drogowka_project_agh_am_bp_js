@@ -86,6 +86,7 @@ public class TestJsonExportService {
                     gen.writeNumberField("x", roundTo7Places( rs.getDouble("x")));
                     gen.writeNumberField("y", roundTo7Places( rs.getDouble("y")));
                     gen.writeNumberField("s", roundTo7Places( rs.getDouble("speed")));
+                    gen.writeNumberField("l", rs.getDouble("length"));
                     gen.writeEndObject();
                 } catch (IOException e) {
                     e.printStackTrace();
