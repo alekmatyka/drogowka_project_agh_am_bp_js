@@ -6,7 +6,8 @@ CREATE TABLE IF NOT EXISTS car_position (
     time TIMESTAMPTZ,
     x DOUBLE PRECISION,
     y DOUBLE PRECISION,
-    speed DOUBLE PRECISION
+    speed DOUBLE PRECISION,
+    length DOUBLE PRECISION
 );
 
 SELECT create_hypertable('car_position', 'time', if_not_exists => TRUE);
