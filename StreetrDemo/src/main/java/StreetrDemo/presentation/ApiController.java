@@ -6,6 +6,7 @@ import StreetrDemo.service.TestJsonExportService;
 import StreetrDemo.service.TestSimulationService;
 import StreetrDemo.Repo.TrafficLightStateJdbcRepository;
 import DataModel.TrafficLightState;
+import com.fasterxml.jackson.databind.JsonNode;
 import org.locationtech.jts.io.ParseException;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -13,11 +14,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -60,6 +57,24 @@ public class ApiController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
 
+    }
+
+
+    @PostMapping(value = "/run-preprocessed")
+    public ResponseEntity<?> runSimulationFromPreprocessed(
+            @RequestParam UUID uuid,
+            @RequestParam(defaultValue = "1.0") double spawnRate,
+            @RequestParam(defaultValue = "100") int maxVehicles,
+            @RequestBody JsonNode options){
+        try{
+            System.out.println(uuid);
+            UUID id = testSimulationService.runSimulationFromIdPreprocessed(uuid,spawnRate,maxVehicles,options);
+
+            return ResponseEntity.status(200).body(id);
+        } catch (Exception e){
+            e.printStackTrace();
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
     }
 
     @PostMapping(value = "/run")

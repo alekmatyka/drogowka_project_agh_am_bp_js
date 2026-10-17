@@ -6,10 +6,20 @@ import DataModel.TrafficLightState;
 import SimulationBackend.SimulationEngine;
 import StreetrDemo.Repo.CarPositionJdbcRepository;
 import StreetrDemo.Repo.TrafficLightStateJdbcRepository;
+import com.fasterxml.jackson.core.JsonFactory;
+import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.geotools.api.referencing.FactoryException;
 import org.springframework.stereotype.Service;
 import util.StreetModelBuilder;
 
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -110,5 +120,42 @@ public class TestSimulationService {
             lightStateJdbcRepository.batchInsert(lightBatch);
         carBatch.clear();
         lightBatch.clear();
+    }
+
+    public UUID runSimulationFromIdPreprocessed(UUID uuid, double spawnRate, int maxVehicles, JsonNode options){
+
+        //zbuduj model
+        StreetModel model = modelBuilder.buildFromPreprocessedFileWithUUID(uuid,options);
+        //zapisz opcje pod uuid symulacji
+        UUID simulationID = UUID.randomUUID();
+
+        Path outputDir = Paths.get("options");
+        try{
+            Files.createDirectories(outputDir);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
+        Path outputFile = outputDir.resolve(
+                "options-" + simulationID + ".json"
+        );
+        ObjectMapper mapper = new ObjectMapper();
+
+        try (OutputStream os = new FileOutputStream(outputFile.toFile());
+             JsonGenerator gen = mapper.getFactory().createGenerator(os)){
+            gen.useDefaultPrettyPrinter();
+            gen.writeStartObject();
+            gen.writeStringField("dataUUID",simulationID.toString());
+            gen.writeFieldName("options");
+            gen.writeTree(options);
+
+            gen.writeEndObject();
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }finally {
+            System.out.println("Options saved");
+        }
+
+        return simulationID;
     }
 }

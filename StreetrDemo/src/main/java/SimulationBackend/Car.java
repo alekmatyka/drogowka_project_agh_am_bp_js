@@ -340,6 +340,14 @@ public class Car {
         return path.get(nextNodeIndex);
     }
 
+    public JunctionNode getFutureNode(){
+        if(nextNodeIndex + 1 >= path.size()){
+            return null;
+        }
+        return path.get(nextNodeIndex+1);
+    }
+
+
     public boolean hasMoved(){
         return moved;
     }
