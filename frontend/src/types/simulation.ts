@@ -71,11 +71,17 @@ export interface SimulationMetadata {
   simSecondsPerTick?: number;
 }
 
+export interface RoadClosure {
+  roadId: string;
+  startTick: number;
+}
+
 export interface Simulation {
   metadata: SimulationMetadata;
   roads: Road[];
   intersections: Intersection[];
   trafficLights: TrafficLight[];
   lightFrames?: TrafficLightFrame[];
+  roadClosures?: RoadClosure[];
   cars: Car[];
 }

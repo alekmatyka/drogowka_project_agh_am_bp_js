@@ -43,7 +43,7 @@ export default function SimulationPage() {
   const [showTrafficLights, setShowTrafficLights] = useState(true);
   const [selectedCarId, setSelectedCarId] = useState<string | null>(null);
   const [trafficLightStates, setTrafficLightStates] = useState<TrafficLightStateSnapshot[]>([]);
-  const { metadata, cars, roads, trafficLights } = simulation;
+  const { metadata, cars, roads, trafficLights, roadClosures = [] } = simulation;
 
   const playback = usePlayback({
     totalTicks: metadata.totalTicks,
@@ -153,6 +153,11 @@ export default function SimulationPage() {
     return trafficLightStates.slice(startIndex, startIndex + statesPerTick);
   }, [playback.currentTick, trafficLightStates, trafficLights.length]);
 
+  const closedRoadIds = useMemo(
+    () => new Set(roadClosures.filter(closure => closure.startTick <= playback.currentTick).map(closure => closure.roadId)),
+    [playback.currentTick, roadClosures],
+  );
+
   const scrollToCar = useCallback((id: string) => {
     const el = document.getElementById(`car-row-${id}`);
     if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -192,6 +197,9 @@ export default function SimulationPage() {
             <div className="row"><span>Pojazdów łącznie</span><span className="text-mono">{cars.length}</span></div>
             <div className="row"><span>Odcinków dróg</span><span className="text-mono">{roads.length}</span></div>
             <div className="row"><span>Świateł</span><span className="text-mono">{trafficLights.length}</span></div>
+            {roadClosures.length > 0 ? (
+              <div className="row"><span>Zamknięte ulice</span><span className="text-mono">{closedRoadIds.size} / {roadClosures.length}</span></div>
+            ) : null}
           </section>
 
           <section className="panel">
@@ -276,6 +284,7 @@ export default function SimulationPage() {
               selectedCarId={selectedVisibleCarId}
               onCarSelect={id => selectCar(id, true)}
               onMapClick={() => clearSelection()}
+              closedRoadIds={closedRoadIds}
               trafficLightStates={trafficLightStates}
             />
           </div>

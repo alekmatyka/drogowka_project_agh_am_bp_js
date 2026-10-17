@@ -1,4 +1,4 @@
-import type { Road } from '../types/simulation';
+import type { Road, RoadClosure } from '../types/simulation';
 import { toPositionKey } from './lightGroups';
 
 const CLOSE_EVENT_TYPE = 'CLOSE';
@@ -36,6 +36,14 @@ export function parseRoadClosures(raw: unknown, closableNodes: Map<string, [numb
     closures.set(roadId, Number.isFinite(startTime) && startTime > MIN_START_TIME ? String(startTime) : '0');
   }
   return closures;
+}
+
+// frame i is recorded after tick i + 1
+export function getRoadClosureTicks(raw: unknown, roads: Road[]): RoadClosure[] {
+  return [...parseRoadClosures(raw, getClosableNodes(roads))].map(([roadId, time]) => ({
+    roadId,
+    startTick: Math.max(Number(time) - 1, 0),
+  }));
 }
 
 export function serializeRoadClosures(

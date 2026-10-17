@@ -9,6 +9,7 @@ import type {
   TrafficLightFrame,
   TrafficLightFrameLight,
 } from '../types/simulation';
+import { getRoadClosureTicks } from './roadClosures';
 
 interface FrameCar {
   id: number | string;
@@ -91,6 +92,7 @@ export function fromFrameSimulation(raw: FrameSimulation): Simulation {
     intersections: model.intersections,
     trafficLights,
     lightFrames,
+    roadClosures: getRoadClosureTicks(asRecord(raw.model)?.events, model.roads),
     cars,
   };
 }
