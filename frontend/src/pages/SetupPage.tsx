@@ -280,15 +280,6 @@ export default function SetupPage() {
     return formatCount(entryNodes.length, 'węzeł wjazdu', 'węzły wjazdu', 'węzłów wjazdu');
   }, [entryNodes.length]);
 
-  const closureSummary = useMemo(() => {
-    const parts: string[] = [];
-    if (roadClosures.size > 0) parts.push(formatCount(roadClosures.size, 'zamknięta ulica', 'zamknięte ulice', 'zamkniętych ulic'));
-    if (otherEventCount > 0) parts.push(`inne zdarzenia z pliku: ${otherEventCount}`);
-    if (parts.length === 0) return 'Wszystkie ulice są otwarte.';
-    const summary = parts.join(', ');
-    return summary.charAt(0).toUpperCase() + summary.slice(1);
-  }, [otherEventCount, roadClosures.size]);
-
   const handleMapFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] ?? null;
     setMapFile(file);
@@ -355,10 +346,7 @@ export default function SetupPage() {
 
   const removeTrafficLight = (id: string) => {
     setTrafficLights(current => current.filter(light => light.id !== id));
-    if (lightGroups.some(group => group.lightIds.includes(id))) {
-      setLightGroups(current => current.map(group => ({ ...group, lightIds: group.lightIds.filter(lightId => lightId !== id) })));
-      setLightGroupsEdited(true);
-    }
+    if (groupIdByLightId.has(id)) setLightGroupsEdited(true);
   };
 
   const editLightGroups = (updater: (current: LightGroupDraft[]) => LightGroupDraft[]) => {
@@ -749,7 +737,7 @@ export default function SetupPage() {
               <section className="panel">
                 <h2>Światła</h2>
                 <div className="text-sm gray-light" style={{ marginBottom: 10 }}>
-                  {trafficLights.length > 0 ? formatCount(trafficLights.length, 'światło', 'światła', 'świateł') : 'Brak świateł.'}
+                  {trafficLights.length > 0 ? formatCount(trafficLights.length, 'światło', 'światła', 'świateł') : 'Brak świateł'}
                   {lightChanges.added > 0 ? `, dodane: ${lightChanges.added}` : ''}
                   {lightChanges.removed > 0 ? `, usunięte: ${lightChanges.removed}` : ''}
                 </div>
@@ -793,7 +781,8 @@ export default function SetupPage() {
               <section className="panel">
                 <h2>Zamknięcia ulic</h2>
                 <div className="text-sm gray-light" style={{ marginBottom: 10 }}>
-                  {closureSummary}
+                  {roadClosures.size > 0 ? formatCount(roadClosures.size, 'zamknięta ulica', 'zamknięte ulice', 'zamkniętych ulic') : 'Brak zamkniętych ulic'}
+                  {otherEventCount > 0 ? `, inne zdarzenia z pliku: ${otherEventCount}` : ''}
                 </div>
                 <div className="btn-group" style={{ marginBottom: 10 }}>
                   <button

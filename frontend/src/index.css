@@ -189,10 +189,6 @@ button.icon { padding: 6px 10px; display: inline-flex; align-items: center; just
   color: #fff;
 }
 
-.approach-icon--interactive {
-  cursor: pointer;
-}
-
 .inline-row {
   display: flex;
   align-items: center;

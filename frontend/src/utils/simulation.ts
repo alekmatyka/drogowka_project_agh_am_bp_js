@@ -138,6 +138,7 @@ export function formatSimClock(
 function pad(n: number): string {
   return n.toString().padStart(2, '0');
 }
+
 export function formatCount(count: number, one: string, few: string, many: string): string {
   if (count === 1) return `1 ${one}`;
   const lastDigit = count % 10;

@@ -80,13 +80,12 @@ const ENTRY_NODE_ICON = divIcon({
 
 const approachIcons = new Map<string, DivIcon>();
 
-function getApproachIcon(label: string, active: boolean, interactive: boolean): DivIcon {
-  const key = `${label}-${active}-${interactive}`;
+function getApproachIcon(label: string, active: boolean): DivIcon {
+  const key = `${label}-${active}`;
   let icon = approachIcons.get(key);
   if (!icon) {
-    const modifiers = `${active ? ' approach-icon--active' : ''}${interactive ? ' approach-icon--interactive' : ''}`;
     icon = divIcon({
-      className: `approach-icon${modifiers}`,
+      className: `approach-icon${active ? ' approach-icon--active' : ''}`,
       html: `<span>${label}</span>`,
       iconSize: [18, 18],
       iconAnchor: [9, 9],
@@ -96,11 +95,9 @@ function getApproachIcon(label: string, active: boolean, interactive: boolean): 
   return icon;
 }
 
-function getApproachBadgePosition(badge: ApproachBadge, zoom: number): [number, number] | null {
+function getApproachBadgePosition(badge: ApproachBadge, zoom: number): [number, number] {
   const vector = toMetricVector(badge.lightPosition, badge.from);
   const length = Math.hypot(vector.x, vector.y);
-  if (length === 0) return null;
-
   const metersPerPixel = (360 * METERS_PER_DEGREE_LAT * Math.cos((badge.lightPosition[0] * Math.PI) / 180)) / (256 * 2 ** zoom);
   const offset = APPROACH_OFFSET_PX * metersPerPixel;
   return fromMetricVector(badge.lightPosition, { x: (vector.x / length) * offset, y: (vector.y / length) * offset });
@@ -384,9 +381,10 @@ export default function MapView({
       .filter(item => item.arrows.length > 0);
   }, [roads, zoom]);
 
-  const approachBadgePositions = useMemo(() => approachBadges
-    .map(badge => ({ badge, position: getApproachBadgePosition(badge, zoom) }))
-    .filter((item): item is { badge: ApproachBadge; position: [number, number] } => item.position !== null), [approachBadges, zoom]);
+  const approachBadgePositions = useMemo(
+    () => approachBadges.map(badge => ({ badge, position: getApproachBadgePosition(badge, zoom) })),
+    [approachBadges, zoom],
+  );
 
   const selectedPosition = useMemo(() => {
     if (!selectedCarId) return null;
@@ -507,7 +505,7 @@ export default function MapView({
           />
           <Marker
             position={position}
-            icon={getApproachIcon(badge.label, badge.active, Boolean(onApproachClick))}
+            icon={getApproachIcon(badge.label, badge.active)}
             interactive={Boolean(onApproachClick)}
             keyboard={false}
             eventHandlers={{
