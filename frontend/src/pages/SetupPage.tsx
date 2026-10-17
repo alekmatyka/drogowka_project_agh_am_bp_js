@@ -499,6 +499,14 @@ export default function SetupPage() {
       const groupIndex = effectiveLightGroups.findIndex(group => group.lightIds.length > 0 && group.phases.length === 0);
       if (groupIndex >= 0) return `Grupa świateł ${groupIndex + 1} nie ma żadnej fazy.`;
 
+      for (const [index, group] of effectiveLightGroups.entries()) {
+        const lightWithoutGreen = group.lightIds.find(lightId => (
+          (lightApproaches.get(lightId)?.approaches.length ?? 0) > 0
+          && !group.phases.some(phase => phase.approachIds.some(id => approachLightIds.get(id) === lightId))
+        ));
+        if (lightWithoutGreen) return `Światła ${lightWithoutGreen} w grupie ${index + 1} nie mają zielonego w żadnej fazie.`;
+      }
+
       const hasBadDuration = effectiveLightGroups.some(group => (
         group.lightIds.length > 0 && group.phases.some(phase => !isWholeNumberInRange(phase.duration, 1, SIMULATION_TICKS))
       ));
