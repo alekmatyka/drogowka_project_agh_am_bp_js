@@ -64,11 +64,11 @@ public class ApiController {
     public ResponseEntity<?> runSimulationFromPreprocessed(
             @RequestParam UUID uuid,
             @RequestParam(defaultValue = "1.0") double spawnRate,
-            @RequestParam(defaultValue = "100") int maxVehicles,
+            @RequestParam(defaultValue = "100") int initialVehicles,
             @RequestBody JsonNode options){
         try{
             System.out.println(uuid);
-            UUID id = testSimulationService.runSimulationFromIdPreprocessed(uuid,spawnRate,maxVehicles,options);
+            UUID id = testSimulationService.runSimulationFromIdPreprocessed(uuid,spawnRate,initialVehicles,options);
 
             return ResponseEntity.status(200).body(id);
         } catch (Exception e){
@@ -88,6 +88,65 @@ public class ApiController {
             testSimulationService.runTestSimulationFromId(uuid, spawnRate, maxVehicles);
 
             return ResponseEntity.status(200).body("recieved");
+        } catch (Exception e){
+            e.printStackTrace();
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+
+    }
+
+    @GetMapping(value = "/download-model")
+    public ResponseEntity<Resource> downloadSimulationModel(@RequestParam UUID uuid){
+        try{
+            String modelUUID = testJsonExportService.getModelUUIDString(uuid);
+            System.out.println(modelUUID);
+            Path outputDir = Paths.get("preprocessed");
+            Path path = outputDir.resolve("preprocessed-" + modelUUID + ".json");
+            if(Files.notExists(path)){
+                return ResponseEntity.notFound().build();
+            }
+
+            File file = path.toFile();
+            Resource resource = new FileSystemResource(file);
+
+            return ResponseEntity.ok()
+                    // Tells the browser to treat it as a downloadable file
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\""+"model-" + uuid+".json\"")
+                    // Keeps the JSON content type
+                    .contentType(MediaType.APPLICATION_JSON)
+                    // Optional: Provides progress bars for the client if they know the total size
+                    .contentLength(file.length())
+                    .body(resource);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @GetMapping(value = "/download-data")
+    public ResponseEntity<Resource> downloadSimulationData(@RequestParam UUID uuid){
+        try{
+            Path outputDir = Paths.get("out");
+            Path path = outputDir.resolve("simulation-" + uuid + ".json");
+            if(Files.notExists(path)){
+                testJsonExportService.exportSimulationData(uuid);
+            }
+            if(Files.notExists(path)){
+                return ResponseEntity.notFound().build();
+            }
+            File file = path.toFile();
+            Resource resource = new FileSystemResource(file);
+
+            return ResponseEntity.ok()
+                    // Tells the browser to treat it as a downloadable file
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\""+"simulation-" + uuid+".json\"")
+                    // Keeps the JSON content type
+                    .contentType(MediaType.APPLICATION_JSON)
+                    // Optional: Provides progress bars for the client if they know the total size
+                    .contentLength(file.length())
+                    .body(resource);
+
+
+
         } catch (Exception e){
             e.printStackTrace();
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);

@@ -102,4 +102,9 @@ public class SingleDirectionStreetLightResolver implements LightsTrafficResolver
     public boolean isGroup() {
         return isGroup;
     }
+
+    @Override
+    public JunctionNode getNode() {
+        return this.node;
+    }
 }

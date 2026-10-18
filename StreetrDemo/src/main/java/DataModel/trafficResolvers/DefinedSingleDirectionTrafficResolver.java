@@ -1,6 +1,7 @@
 package DataModel.trafficResolvers;
 
 import DataModel.JunctionNode;
+import DataModel.LightPhase;
 import SimulationBackend.Car;
 import org.locationtech.jts.geom.Coordinate;
 
@@ -9,7 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class DefinedSingleDirectionTrafficResolver implements TrafficResolver{
+public class DefinedSingleDirectionTrafficResolver implements LightsTrafficResolver{
 
     private Map<Integer, JunctionNode> directions = new HashMap<>();
 
@@ -21,7 +22,11 @@ public class DefinedSingleDirectionTrafficResolver implements TrafficResolver{
 
     private int phase = 0;
 
-    private int phaseTime;
+    private int phaseTime = 0;
+
+    public DefinedSingleDirectionTrafficResolver(JunctionNode node) {
+        this.node = node;
+    }
 
     @Override
     public boolean canCarPass(Car car) {
@@ -48,6 +53,31 @@ public class DefinedSingleDirectionTrafficResolver implements TrafficResolver{
 
     @Override
     public TrafficResolverType getType() {
-        return null;
+        return TrafficResolverType.LIGHTS_SINGLE;
+    }
+
+    @Override
+    public void clearPhases() {
+        this.phases.clear();
+    }
+
+    @Override
+    public void addPhase(LightPhase phase) {
+
+    }
+
+    @Override
+    public boolean isGroup() {
+        return this.isGroup;
+    }
+
+    @Override
+    public void setGroup(boolean group) {
+        this.isGroup = group;
+    }
+
+    @Override
+    public JunctionNode getNode() {
+        return this.node;
     }
 }

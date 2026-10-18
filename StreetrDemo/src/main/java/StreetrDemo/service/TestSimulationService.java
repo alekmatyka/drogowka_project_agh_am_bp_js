@@ -145,7 +145,7 @@ public class TestSimulationService {
              JsonGenerator gen = mapper.getFactory().createGenerator(os)){
             gen.useDefaultPrettyPrinter();
             gen.writeStartObject();
-            gen.writeStringField("dataUUID",simulationID.toString());
+            gen.writeStringField("dataUUID",uuid.toString());
             gen.writeFieldName("options");
             gen.writeTree(options);
 
@@ -155,6 +155,45 @@ public class TestSimulationService {
         }finally {
             System.out.println("Options saved");
         }
+
+        SimulationEngine simulation = null;
+
+        try {
+            simulation = new SimulationEngine(simulationID, model,
+                    spawnRate, maxVehicles, 1.0);
+        } catch (FactoryException e){
+            throw new RuntimeException(e);
+        }
+
+        System.out.println("UUID: "+simulation.getUuid());
+        List<CarPosition> carBatch = new ArrayList<>();
+        List<TrafficLightState> lightBatch = new ArrayList<>();
+        System.out.println(simulation.getCars().size());
+
+        for(int i = 0; i<1000; i++){
+            if(i%100 == 0) System.out.println("tick: "+i);
+            simulation.updateSimulation();
+            //TODO tutaj dodać zapis średniej prędkości pojzdów (simulation.getAverageVelocity)
+            carBatch.addAll(simulation.getSnapshot(i));
+            lightBatch.addAll(simulation.getLightsSnapshot(i));
+//            System.out.println(batch.size());
+            if(carBatch.size()>1000){
+                carPositionJdbcRepository.batchInsert(carBatch);
+                carBatch.clear();
+            }
+            if(lightBatch.size()>1000){
+                lightStateJdbcRepository.batchInsert(lightBatch);
+                lightBatch.clear();
+            }
+
+        }
+        if(!carBatch.isEmpty()){
+            carPositionJdbcRepository.batchInsert(carBatch);
+        }
+        if (!lightBatch.isEmpty())
+            lightStateJdbcRepository.batchInsert(lightBatch);
+        carBatch.clear();
+        lightBatch.clear();
 
         return simulationID;
     }

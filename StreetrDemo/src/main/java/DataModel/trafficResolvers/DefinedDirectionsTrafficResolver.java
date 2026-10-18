@@ -1,13 +1,14 @@
 package DataModel.trafficResolvers;
 
 import DataModel.JunctionNode;
+import DataModel.LightPhase;
 import SimulationBackend.Car;
 import SimulationBackend.Vector2d;
 import org.locationtech.jts.geom.Coordinate;
 
 import java.util.*;
 
-public class DefinedDirectionsTrafficResolver implements TrafficResolver{
+public class DefinedDirectionsTrafficResolver implements LightsTrafficResolver{
 
     private Map<Integer, JunctionNode> directions = new HashMap<>();
 
@@ -19,7 +20,7 @@ public class DefinedDirectionsTrafficResolver implements TrafficResolver{
 
     private int phase = 0;
 
-    private int phaseTime;
+    private int phaseTime = 0;
 
     public DefinedDirectionsTrafficResolver(JunctionNode node) {
         this.node = node;
@@ -128,11 +129,48 @@ public class DefinedDirectionsTrafficResolver implements TrafficResolver{
     }
 
 
+    @Override
+    public void clearPhases() {
+        this.phases.clear();
+    }
+
+    @Override
+    public void addPhase(LightPhase phase) {
+
+    }
+
+    @Override
+    public boolean isGroup() {
+        return this.isGroup;
+    }
+
+    @Override
+    public void setGroup(boolean group) {
+        this.isGroup = group;
+    }
+
+    @Override
     public void addDirection(int dirNumber, JunctionNode direction){
         directions.put(dirNumber,direction);
     }
 
     public void addPhase(DefinedDirectionPhaseData phaseData){
         phases.add(phaseData);
+    }
+
+    @Override
+    public JunctionNode getNode() {
+        return this.node;
+    }
+
+    public void defaultCycle(){
+        phases.clear();
+        for(int dir: directions.keySet()){
+            phases.add(new DefinedDirectionPhaseData(
+                    List.of(dir),
+                    List.of(0),
+                    20
+            ));
+        }
     }
 }

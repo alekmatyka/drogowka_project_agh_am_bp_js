@@ -219,4 +219,9 @@ public class MultipleDirectionTrafficResolver implements LightsTrafficResolver{
     public boolean isGroup() {
         return isGroup;
     }
+
+    @Override
+    public JunctionNode getNode() {
+        return this.node;
+    }
 }
