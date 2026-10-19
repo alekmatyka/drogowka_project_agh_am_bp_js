@@ -26,7 +26,7 @@ interface Props {
   onTrafficLightClick?: (id: string) => void;
   approachBadges?: ApproachBadge[];
   onApproachClick?: (id: string) => void;
-  trafficLightStates?: TrafficLightStateSnapshot[];
+  lightStates?: Map<string, TrafficLightStateSnapshot>;
 }
 
 export interface ApproachBadge {
@@ -369,7 +369,7 @@ export default function MapView({
   onTrafficLightClick,
   approachBadges = [],
   onApproachClick,
-  trafficLightStates = [],
+  lightStates,
 }: Props) {
   const { metadata, cars, roads, trafficLights } = simulation;
   const [zoom, setZoom] = useState(metadata.mapZoom);
@@ -395,45 +395,13 @@ export default function MapView({
     return [pos.lat, pos.lng] as [number, number];
   }, [cars, currentTick, selectedCarId, tickProgress]);
 
-  const lightIndicators = useMemo(() => {
-    const byId = new Map<string, TrafficLightStateSnapshot | null>();
-    if (trafficLightStates.length === 0 || trafficLights.length === 0) return byId;
-
-    const statesPerTick = trafficLights.length;
-    const startIndex = currentTick * statesPerTick;
-    const currentStates = trafficLightStates.slice(startIndex, startIndex + statesPerTick);
-    const remaining = [...currentStates];
-
-    trafficLights.forEach(light => {
-      let bestIndex = -1;
-      let bestDistance = Infinity;
-
-      remaining.forEach((state, index) => {
-        const distance = (state.x - light.position[1]) ** 2 + (state.y - light.position[0]) ** 2;
-        if (distance < bestDistance) {
-          bestDistance = distance;
-          bestIndex = index;
-        }
-      });
-
-      if (bestIndex >= 0) {
-        byId.set(light.id, remaining[bestIndex]);
-        remaining.splice(bestIndex, 1);
-      } else {
-        byId.set(light.id, null);
-      }
-    });
-
-    return byId;
-  }, [currentTick, trafficLightStates, trafficLights]);
-
   const lightCones = useMemo(() => {
     const byId = new Map<string, LightConeLayer[]>();
     trafficLights.forEach(light => {
-      byId.set(light.id, getTrafficLightCones(light.position, lightIndicators.get(light.id) ?? null));
+      byId.set(light.id, getTrafficLightCones(light.position, lightStates?.get(light.id) ?? null));
     });
     return byId;
-  }, [lightIndicators, trafficLights]);
+  }, [lightStates, trafficLights]);
 
   return (
     <MapContainer
@@ -580,7 +548,7 @@ export default function MapView({
       })}
 
       {showTrafficLights ? trafficLights.map(light => {
-        const state = lightIndicators.get(light.id) ?? null;
+        const state = lightStates?.get(light.id) ?? null;
         const cones = lightCones.get(light.id) ?? [];
         const greenDirectionCount = state ? Math.min(state.greenDirectionX.length, state.greenDirectionY.length) : 0;
 
