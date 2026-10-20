@@ -39,8 +39,8 @@ export interface ApproachBadge {
 
 const MAX_ZOOM = 18;
 const METERS_PER_DEGREE_LAT = 111320;
-const CAR_SIZE_LAT = 0.00001324;
-const CAR_SIZE_LNG = 0.00000993;
+const DEFAULT_CAR_LENGTH_METERS = 4.5;
+const CAR_WIDTH_METERS = 1.8;
 const LIGHT_CONE_LENGTH_METERS = 24;
 const LIGHT_CONE_WIDTH_METERS = 16;
 const LIGHT_CENTER_COLOR = '#3b82f6';
@@ -228,19 +228,21 @@ function getRoadArrows(road: Road, zoom: number): Array<Array<[number, number]>>
   return arrows;
 }
 
-function getCarRectangle(lat: number, lng: number, heading: number): Array<[number, number]> {
+function getCarRectangle(lat: number, lng: number, heading: number, lengthMeters: number): Array<[number, number]> {
   const angleRad = ((0 - heading) * Math.PI) / 180;
   const cosH = Math.cos(angleRad);
   const sinH = Math.sin(angleRad);
 
   const latScale = 1;
   const lngScale = Math.cos((lat * Math.PI) / 180);
+  const halfLength = lengthMeters / METERS_PER_DEGREE_LAT / 2;
+  const halfWidth = CAR_WIDTH_METERS / METERS_PER_DEGREE_LAT / lngScale / 2;
 
   const corners = [
-    [-CAR_SIZE_LAT / 2, -CAR_SIZE_LNG / 2],
-    [CAR_SIZE_LAT / 2, -CAR_SIZE_LNG / 2],
-    [CAR_SIZE_LAT / 2, CAR_SIZE_LNG / 2],
-    [-CAR_SIZE_LAT / 2, CAR_SIZE_LNG / 2],
+    [-halfLength, -halfWidth],
+    [halfLength, -halfWidth],
+    [halfLength, halfWidth],
+    [-halfLength, halfWidth],
   ];
 
   return corners.map(([dLat, dLng]) => {
@@ -520,7 +522,7 @@ export default function MapView({
         if (!pos) return null;
         const color = car.color ?? '#3b82f6';
         const fillColor = pos.stopped ? shade(color, -10) : color;
-        const corners = getCarRectangle(pos.lat, pos.lng, pos.heading);
+        const corners = getCarRectangle(pos.lat, pos.lng, pos.heading, car.length ?? DEFAULT_CAR_LENGTH_METERS);
         const isSelected = selectedCarId === car.id;
         return (
           <Polygon

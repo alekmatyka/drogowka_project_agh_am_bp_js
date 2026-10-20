@@ -58,6 +58,7 @@ export interface Car {
   id: string;
   label?: string;
   color?: string;
+  length?: number;
   positions: CarSnapshot[];
 }
 

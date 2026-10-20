@@ -16,6 +16,7 @@ interface FrameCar {
   x: number;
   y: number;
   s: number;
+  l?: number;
 }
 
 interface Frame {
@@ -440,6 +441,7 @@ function toCars(frames: Frame[]): Car[] {
           id,
           label: `Car ${id}`,
           color: colorFromId(id),
+          length: car.l,
           positions: [],
         });
       }
