@@ -489,6 +489,11 @@ export default function SetupPage() {
       const groupIndex = effectiveLightGroups.findIndex(group => group.lightIds.length > 0 && group.phases.length === 0);
       if (groupIndex >= 0) return `Grupa świateł ${groupIndex + 1} nie ma żadnej fazy.`;
 
+      const oddGroupIndex = effectiveLightGroups.findIndex(group => (
+        group.phases.length % 2 === 1 && group.lightIds.some(lightId => lightApproaches.get(lightId)?.kind === 'single')
+      ));
+      if (oddGroupIndex >= 0) return `Grupa świateł ${oddGroupIndex + 1} musi mieć parzystą liczbę faz.`;
+
       for (const [index, group] of effectiveLightGroups.entries()) {
         const lightWithoutGreen = group.lightIds.find(lightId => (
           (lightApproaches.get(lightId)?.approaches.length ?? 0) > 0
