@@ -138,6 +138,7 @@ export default function SetupPage() {
   const [isMapLoading, setIsMapLoading] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState('');
+  const [runError, setRunError] = useState('');
 
   const simulation = useMemo<Simulation>(() => {
     const preview = mapPreview?.simulation ?? EMPTY_SIMULATION;
@@ -294,6 +295,7 @@ export default function SetupPage() {
     setMapMode('idle');
     setEditedPhase(null);
     setError('');
+    setRunError('');
 
     if (!file) return;
 
@@ -509,18 +511,18 @@ export default function SetupPage() {
 
   const handleRun = async () => {
     if (!mapFile || !mapPreview || !mapSource) {
-      setError('Wczytaj poprawną mapę GeoJSON, aby uruchomić symulację.');
+      setRunError('Wczytaj poprawną mapę GeoJSON, aby uruchomić symulację.');
       return;
     }
 
     const setupError = getSetupError();
     if (setupError) {
-      setError(setupError);
+      setRunError(setupError);
       return;
     }
 
     setIsGenerating(true);
-    setError('');
+    setRunError('');
 
     try {
       const formData = new FormData();
@@ -577,7 +579,7 @@ export default function SetupPage() {
       const generatedSimulation = fromFrameSimulation(simulationJson);
       navigate('/simulation', { state: { simulation: generatedSimulation } });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Wystąpił nieznany błąd.');
+      setRunError(err instanceof Error ? err.message : 'Wystąpił nieznany błąd.');
     } finally {
       setIsGenerating(false);
     }
@@ -844,6 +846,7 @@ export default function SetupPage() {
                 >
                   {isGenerating ? 'Uruchamianie...' : 'Uruchom symulację'}
                 </button>
+                {runError ? <div className="text-sm" style={{ color: '#b91c1c', marginTop: 10 }}>{runError}</div> : null}
               </section>
             </>
           ) : null}
