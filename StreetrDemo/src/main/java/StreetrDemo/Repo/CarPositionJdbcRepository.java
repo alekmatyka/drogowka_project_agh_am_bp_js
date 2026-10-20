@@ -19,8 +19,8 @@ public class CarPositionJdbcRepository {
 
     public void batchInsert(List<CarPosition> data) {
         String sql = """
-            INSERT INTO car_position (simulation_id, car_id, time, x, y, speed)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO car_position (simulation_id, car_id, time, x, y, speed, length)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
         """;
 
         jdbcTemplate.batchUpdate(sql, data, 1000, (ps, cp) -> {
@@ -30,12 +30,13 @@ public class CarPositionJdbcRepository {
             ps.setDouble(4, cp.getX());
             ps.setDouble(5, cp.getY());
             ps.setDouble(6, cp.getSpeed());
+            ps.setDouble(7,cp.getLength());
         });
     }
 
     public void streamSimulation(UUID simulationId, org.springframework.jdbc.core.RowCallbackHandler handler) {
         String sql = """
-            SELECT time, car_id, x, y, speed
+            SELECT time, car_id, x, y, speed, length
             FROM car_position
             WHERE simulation_id = ?
             ORDER BY time

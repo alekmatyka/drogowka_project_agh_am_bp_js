@@ -1,5 +1,6 @@
 package DataModel;
 
+import Events.Event;
 import org.locationtech.jts.geom.Coordinate;
 
 import java.util.*;
@@ -12,6 +13,7 @@ public class StreetModel {
 
     private Map<Coordinate, JunctionNode> junctionNodeMap = new HashMap<>();
 
+    List<Event> events = new ArrayList<>();
     public StreetModel() {
     }
 
@@ -50,5 +52,13 @@ public class StreetModel {
 
     public void addCustomEntryNode(EntryNodeRecord entryNodeRecord){
         this.customEntryNodes.add(entryNodeRecord);
+    }
+
+    public void addEvent(Event event) {
+        this.events.add(event);
+    }
+
+    public List<Event> getEvents() {
+        return events;
     }
 }

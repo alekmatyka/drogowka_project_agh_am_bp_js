@@ -14,8 +14,8 @@ public class Car {
     private ArrayList<JunctionNode> path;
     private int accelerationRate;
     private ArrayList<StreetProperties> usedRoads;
-    private double length = 4.5;
-    private double safeDistance = 7.5;
+    protected double length = 4.5;
+    protected double safeDistance = 7.5;
     private double maxSpeedMultiplier;
     private boolean moved;
 
@@ -25,6 +25,22 @@ public class Car {
 
     public int getId() {
         return id;
+    }
+
+    public ArrayList<JunctionNode> getPath() {
+        return path;
+    }
+
+    public ArrayList<JunctionNode> getPreviousPath() {
+        return new ArrayList<>(path.subList(0, nextNodeIndex));
+    }
+
+    public ArrayList<JunctionNode> getFurtherPath(){
+        return new ArrayList<>(path.subList(nextNodeIndex, path.size()));
+    }
+
+    public void setPath(ArrayList<JunctionNode> path) {
+        this.path = path;
     }
 
     private int id;
@@ -332,7 +348,9 @@ public class Car {
         moved = false;
     }
 
-
+    public double getLength() {
+        return length;
+    }
 }
 
 

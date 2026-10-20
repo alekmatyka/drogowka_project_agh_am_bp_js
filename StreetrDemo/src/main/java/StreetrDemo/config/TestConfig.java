@@ -42,6 +42,7 @@ public class TestConfig {
                 Instant.now(),
                 1.0,
                 1.0,
+                1.0,
                 1.0
         );
 

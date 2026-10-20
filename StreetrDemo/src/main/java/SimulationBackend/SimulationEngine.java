@@ -4,6 +4,12 @@ import DataModel.CarPosition;
 import DataModel.JunctionNode;
 import DataModel.StreetModel;
 import DataModel.TrafficLightState;
+import Events.Event;
+import Events.RoadCloseEvent;
+import SimulationBackend.cars.SmallTruck;
+import SimulationBackend.cars.Tank;
+import SimulationBackend.cars.Taxi;
+import SimulationBackend.cars.Truck;
 import org.apache.commons.lang3.ObjectUtils;
 import org.geotools.api.referencing.FactoryException;
 import org.geotools.api.referencing.crs.CoordinateReferenceSystem;
@@ -11,6 +17,7 @@ import org.geotools.api.referencing.operation.MathTransform;
 import org.geotools.api.referencing.operation.TransformException;
 import org.geotools.geometry.jts.JTS;
 import org.geotools.referencing.CRS;
+import org.hibernate.sql.ast.tree.expression.JsonObjectAggUniqueKeysBehavior;
 import org.locationtech.jts.geom.Coordinate;
 import tools.jackson.databind.util.Converter;
 
@@ -32,6 +39,9 @@ public class SimulationEngine {
     private final Random random = new Random();
     private int outPrioritySum = 0;
     private int inPrioritySum = 0;
+    private double averageVelocity = 0;
+    private List<Event> eventList;
+    private int time = 0;
 
     private final static int maxCars = 800;
 
@@ -57,8 +67,9 @@ public class SimulationEngine {
             this.inPrioritySum += node.getInPriority();
             this.outPrioritySum += node.getOutPriority();
         }
-        this.cars = spawnInitials(initialCars, nodes, this.pathCalculator);
-
+        this.cars = new ArrayList<>();
+        spawnInitials(initialCars, nodes, this.pathCalculator);
+        this.eventList = model.getEvents();
 
         CoordinateReferenceSystem targetCRS  = CRS.decode("EPSG:4326",true);
         CoordinateReferenceSystem sourceCRS  = CRS.decode("EPSG:2178",true);
@@ -74,10 +85,10 @@ public class SimulationEngine {
         else return 1.0;
     }
 
-    private ArrayList<Car> spawnInitials(int number, List<JunctionNode> nodes, PathCalculation pathCalculator) {
-        ArrayList<Car> initialCars = new ArrayList<>();
-        if (nodes.isEmpty()) return initialCars;
-        while (initialCars.size()<number) {
+    private void spawnInitials(int number, List<JunctionNode> nodes, PathCalculation pathCalculator) {
+//        ArrayList<Car> initialCars = new ArrayList<>();
+        if (nodes.isEmpty()) return;
+        while (cars.size()<number) {
             int startWeight = this.random.nextInt(outPrioritySum);
             int endWeight = this.random.nextInt(inPrioritySum);
             int s = 0;
@@ -111,18 +122,18 @@ public class SimulationEngine {
             ArrayList<JunctionNode> route = pathCalculator.CalculatePath(start, end);
             if (route.size() > 1) {
                 int acc = this.random.nextInt(5) + 1; //przyśpieszenie
-                initialCars.add(new Car(50, route, acc,carTotalIndex, setSpeedMultiplier()));
-                carTotalIndex++;
+                addCar(route, acc);
             } else {
 //                i--;
             }
         }
-        return initialCars;
+//        return initialCars;
     }
 
     public void updateSimulation() {
         //TODO Aktualizacja stanu świateł
         spawnAccumulator += this.deltaTime;
+        time += 1;
         if (spawnAccumulator >= spawnRate) {
             for(int i = 0; i <= (int)(spawnAccumulator/spawnRate) && cars.size()<=maxCars; i++) {
                 spawnNewVehicle();
@@ -134,18 +145,26 @@ public class SimulationEngine {
         for(JunctionNode node: nodes){
             if(node.hasLights()) node.updateTrafficResolver();
         }
-
+        averageVelocity = 0;
         for (int i = cars.size() - 1; i >= 0; i--) {
             Car car = cars.get(i);
             car.move(this.deltaTime, this.cars);
 
             if (car.hasFinished()) {
                 cars.remove(i);
+            } else {
+                averageVelocity += car.getSpeed();
             }
         }
+        averageVelocity = averageVelocity / cars.size();
 
         for (Car car: cars){
             car.reset();
+        }
+        for (Event event: eventList){
+            if (event.getAppearanceTime() == time){
+                playEvent(event);
+            }
         }
     }
 
@@ -182,8 +201,7 @@ public class SimulationEngine {
 
         if (route.size() > 1) {
             int randomAcc = random.nextInt(5) + 1;
-            cars.add(new Car(50, route, randomAcc,carTotalIndex, setSpeedMultiplier()));
-            carTotalIndex++;
+            addCar(route, randomAcc);
         }
     }
 
@@ -213,7 +231,8 @@ public class SimulationEngine {
                     Instant.ofEpochSecond(Ticks),
                     coordinate.getX(),
                     coordinate.getY(),
-                    car.getSpeed()
+                    car.getSpeed(),
+                    car.getLength()
             );
 
             carPositions.add(carPosition);
@@ -265,5 +284,78 @@ public class SimulationEngine {
 
     public UUID getUuid() {
         return uuid;
+    }
+
+    public double getAverageVelocity(){
+        return averageVelocity;
+    }
+
+    private void addCar(ArrayList<JunctionNode> route, int acceleration){
+        int multi = this.random.nextInt(1000);
+        if (multi <= 1) cars.add(new Tank(30, route, acceleration, carTotalIndex, setSpeedMultiplier()));
+        else if (multi <= 10) cars.add(new Truck(30, route, acceleration, carTotalIndex));
+        else if (multi <= 20) cars.add(new SmallTruck(30, route, acceleration, carTotalIndex));
+        else if (multi >= 950) cars.add(new Taxi(50, route, acceleration, carTotalIndex, setSpeedMultiplier()));
+        else cars.add(new Car(50, route, acceleration,carTotalIndex, setSpeedMultiplier()));
+        carTotalIndex++;
+    }
+
+    private JunctionNode findLast(List<JunctionNode> closed, List<JunctionNode> next){
+        for (int i = next.size() - 1; i >= 0; i--) {
+            JunctionNode node = next.get(i);
+            if (!closed.contains(node)) {
+                return node;
+            }
+        }
+        return null;
+    }
+
+    private void handleRoadClosing(RoadCloseEvent event){
+        pathCalculator.removeNodes(event.getClosedNodes());
+        List<JunctionNode> closed = event.getClosedNodes();
+        List<Car> toRemove = new ArrayList<>();
+        for(Car car: cars){
+            ArrayList<JunctionNode> passed = car.getPreviousPath();
+            ArrayList<JunctionNode> next = car.getFurtherPath();
+            if (car.getFurtherPath().stream().anyMatch(closed::contains)){
+                if (closed.contains(next.getFirst()) || closed.contains(passed.getLast())){
+                    toRemove.add(car);
+                } else {
+                    ArrayList<JunctionNode> route = new ArrayList<>(passed);
+                    ArrayList<JunctionNode> nextRoute;
+                    JunctionNode end;
+                    while (true) {
+                        if (closed.contains(next.getLast())){
+                            end = findLast(closed, next);
+                        } else {
+                            end = next.getLast();
+                            if (end == next.getFirst()){
+                                route.addAll(next);
+                                break;
+                            }
+                        }
+                        nextRoute = pathCalculator.CalculatePath(next.getFirst(), end);
+                        if (!nextRoute.isEmpty()){
+                            route.addAll(nextRoute);
+                            break;
+                        } else {
+                            next.removeLast();
+                        }
+                    }
+                    car.setPath(route);
+                }
+            }
+        }
+        cars.removeAll(toRemove);
+    }
+
+
+    private void playEvent(Event event) {
+        switch (event) {
+            case RoadCloseEvent roadCloseEvent -> {
+                handleRoadClosing(roadCloseEvent);
+            }
+            default -> {}
+        }
     }
 }

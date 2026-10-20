@@ -89,6 +89,7 @@ public class TestSimulationService {
         for(int i = 0; i<1000; i++){
             if(i%100 == 0) System.out.println("tick: "+i);
             simulation.updateSimulation();
+            //TODO tutaj dodać zapis średniej prędkości pojzdów (simulation.getAverageVelocity)
             carBatch.addAll(simulation.getSnapshot(i));
             lightBatch.addAll(simulation.getLightsSnapshot(i));
 //            System.out.println(batch.size());

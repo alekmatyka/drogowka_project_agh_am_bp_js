@@ -16,8 +16,22 @@ public class PathCalculation {
     private final Object lock = new Object();
 
     public  PathCalculation(List<JunctionNode> nodes, double chance) {
-        this.G = nodes;
+        this.G = new ArrayList<>(nodes);
         this.variantChance = chance;
+    }
+
+    public void removeNodes(List<JunctionNode> toRemove){
+        for (JunctionNode node: toRemove){
+            if (G.contains(node)) {
+                for (JunctionNode neighbour : node.getOutgoingNodes()) {
+                    neighbour.removeIngoingNode(node);
+                }
+                for (JunctionNode neighbour : node.getIngoingNodes()) {
+                    neighbour.removeOutgoingNode(node);
+                }
+            }
+        }
+        G.removeAll(toRemove);
     }
 
     private double estimateDistance(JunctionNode a, JunctionNode b) {
