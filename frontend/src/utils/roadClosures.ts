@@ -49,16 +49,18 @@ export function getRoadClosureTicks(raw: unknown, roads: Road[]): RoadClosure[] 
 export function serializeRoadClosures(
   raw: unknown,
   closures: Map<string, string>,
-  closableNodes: Map<string, [number, number][]>,
+  roads: Road[],
 ): unknown[] {
+  const closableNodes = getClosableNodes(roads);
+  const roadsById = new Map(roads.map(road => [road.id, road] as const));
   const otherEvents = Array.isArray(raw) ? raw.filter(event => !getClosedRoadId(event, closableNodes)) : [];
   const closeEvents = [...closures].flatMap(([roadId, time]) => {
-    const nodes = closableNodes.get(roadId) ?? [];
-    if (nodes.length === 0) return [];
+    const road = roadsById.get(roadId);
+    if (!road || road.path.length === 0 || (closableNodes.get(roadId)?.length ?? 0) === 0) return [];
     return [{
       event_type: CLOSE_EVENT_TYPE,
       start_time: Math.max(MIN_START_TIME, Number(time) || 0),
-      nodes: nodes.map(point => ({ type: 'Point', coordinates: [point[1], point[0]] })),
+      nodes: road.path.map(point => ({ type: 'Point', coordinates: [point[1], point[0]] })),
     }];
   });
   return [...otherEvents, ...closeEvents];
@@ -81,8 +83,12 @@ function getClosedRoadId(event: unknown, closableNodes: Map<string, [number, num
   }
   if (keys.size === 0) return null;
 
+  // Preserve exact matching for legacy events, then recognize events with the full road path.
   for (const [roadId, nodes] of closableNodes) {
     if (nodes.length === keys.size && nodes.every(point => keys.has(toPositionKey(point)))) return roadId;
+  }
+  for (const [roadId, nodes] of closableNodes) {
+    if (nodes.length > 0 && nodes.every(point => keys.has(toPositionKey(point)))) return roadId;
   }
   return null;
 }

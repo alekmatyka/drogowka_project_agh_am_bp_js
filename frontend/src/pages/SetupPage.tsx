@@ -538,7 +538,7 @@ export default function SetupPage() {
       if (lightGroupsEdited) {
         editedMap.traffic_lights = serializeTrafficLightOptions(mapSource.traffic_lights, effectiveLightGroups, lightApproaches);
       }
-      const events = serializeRoadClosures(mapSource.events, roadClosures, closableNodes);
+      const events = serializeRoadClosures(mapSource.events, roadClosures, simulation.roads);
       if (events.length > 0 || 'events' in mapSource) editedMap.events = events;
       const editedJson = JSON.stringify(editedMap, null, 2);
       const editedFile = new File([editedJson], mapFile.name, { type: 'application/json' });
