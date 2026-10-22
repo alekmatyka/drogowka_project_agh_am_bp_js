@@ -20,18 +20,46 @@ public class PathCalculation {
         this.variantChance = chance;
     }
 
-    public void removeNodes(List<JunctionNode> toRemove){
-        for (JunctionNode node: toRemove){
+    public void removeNodes(List<JunctionNode> toRemove, List<JunctionNode> intersections){
+        for (JunctionNode node : toRemove) {
             if (G.contains(node)) {
                 for (JunctionNode neighbour : node.getOutgoingNodes()) {
-                    neighbour.removeIngoingNode(node);
+                    int index = G.indexOf(neighbour);
+
+                    if (index != -1) {
+                        G.get(index).removeIngoingNode(node);
+                    }
                 }
+
                 for (JunctionNode neighbour : node.getIngoingNodes()) {
-                    neighbour.removeOutgoingNode(node);
+                    int index = G.indexOf(neighbour);
+
+                    if (index != -1) {
+                        G.get(index).removeOutgoingNode(node);
+                    }
                 }
             }
         }
         G.removeAll(toRemove);
+        for (JunctionNode node1: intersections) {
+            for (JunctionNode node2: intersections) {
+                if (node1.equals(node2)) continue;
+                if (node1.getIngoingNodes().contains(node2)) {
+                    node1.removeIngoingNode(node2);
+                    node2.removeOutgoingNode(node1);
+                }
+                if (node1.getOutgoingNodes().contains(node2)) {
+                    node1.removeOutgoingNode(node2);
+                    node2.removeIngoingNode(node1);
+                }
+            }
+        }
+        for (JunctionNode intersection : intersections) {
+            int index = G.indexOf(intersection);
+            if (index != -1) {
+                G.set(index, intersection);
+            }
+        }
     }
 
     private double estimateDistance(JunctionNode a, JunctionNode b) {
