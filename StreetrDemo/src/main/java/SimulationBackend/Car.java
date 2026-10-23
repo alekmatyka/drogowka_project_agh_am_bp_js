@@ -41,6 +41,15 @@ public class Car {
 
     public void setPath(ArrayList<JunctionNode> path) {
         this.path = path;
+        this.usedRoads.clear();
+
+        for (int i = 0; i < this.path.size() - 1; i++) {
+            JunctionNode current = this.path.get(i);
+            JunctionNode next = this.path.get(i + 1);
+
+            StreetFragment fragment = current.getStreetsMap().get(next);
+            this.usedRoads.add(fragment.getStreetProperties());
+        }
     }
 
     private int id;

@@ -311,14 +311,28 @@ public class SimulationEngine {
     }
 
     private void handleRoadClosing(RoadCloseEvent event){
-        pathCalculator.removeNodes(event.getClosedNodes());
-        List<JunctionNode> closed = event.getClosedNodes();
+        entryNodes.removeAll(event.getClosedNodes());
+        List<JunctionNode> closed = new ArrayList<>(event.getClosedNodes());
+        List<JunctionNode> allClosed = new ArrayList<>(event.getClosedNodes());
+        List<JunctionNode> intersections = new ArrayList<>();
+        Iterator<JunctionNode> iterator = closed.iterator();
+
+        while (iterator.hasNext()) {
+            JunctionNode node = iterator.next();
+
+            if (node.getOutgoingNodes().size() > 2 ||
+                    node.getIngoingNodes().size() > 2) {
+                intersections.add(node);
+                iterator.remove();
+            }
+        }
+        pathCalculator.removeNodes(closed, intersections);
         List<Car> toRemove = new ArrayList<>();
         for(Car car: cars){
             ArrayList<JunctionNode> passed = car.getPreviousPath();
             ArrayList<JunctionNode> next = car.getFurtherPath();
-            if (car.getFurtherPath().stream().anyMatch(closed::contains)){
-                if (closed.contains(next.getFirst()) || closed.contains(passed.getLast())){
+            if (car.getFurtherPath().stream().anyMatch(allClosed::contains)){
+                if (allClosed.contains(next.getFirst()) || allClosed.contains(passed.getLast())){
                     toRemove.add(car);
                 } else {
                     ArrayList<JunctionNode> route = new ArrayList<>(passed);

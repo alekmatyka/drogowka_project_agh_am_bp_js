@@ -1,16 +1,20 @@
 import { EMPTY_SIMULATION, parseFeatureCollectionModel } from './frameSimulation';
+import { computeLightApproaches, parseLightGroups, type LightGroupDraft } from './lightGroups';
+import { getClosableNodes, parseRoadClosures } from './roadClosures';
 import type { Simulation, TrafficLight } from '../types/simulation';
 
 export interface EntryNodeDraft {
   id: string;
   position: [number, number];
-  sourcePriority: number;
-  destinationPriority: number;
+  sourcePriority: string;
+  destinationPriority: string;
 }
 
 export interface MapPreview {
   simulation: Simulation;
   entryNodes: EntryNodeDraft[];
+  lightGroups: LightGroupDraft[];
+  roadClosures: Map<string, string>;
 }
 
 const DEFAULT_MAP_ZOOM = 16;
@@ -23,6 +27,7 @@ export function buildMapPreview(raw: unknown, name: string): MapPreview | null {
 
   const model = parseFeatureCollectionModel(raw);
   const entryNodes = parseEntryNodes(root.entry_nodes);
+  const lightApproaches = computeLightApproaches(model.roads, model.trafficLights);
 
   return {
     simulation: {
@@ -41,6 +46,8 @@ export function buildMapPreview(raw: unknown, name: string): MapPreview | null {
       cars: [],
     },
     entryNodes,
+    lightGroups: parseLightGroups(root.traffic_lights, lightApproaches),
+    roadClosures: parseRoadClosures(root.events, getClosableNodes(model.roads)),
   };
 }
 
@@ -58,8 +65,8 @@ function parseEntryNodes(raw: unknown): EntryNodeDraft[] {
       return {
         id: `entry-node-${index}`,
         position,
-        sourcePriority: toNumber(node.source_priority, 10),
-        destinationPriority: toNumber(node.destination_priority, 10),
+        sourcePriority: String(toNumber(node.source_priority, 10)),
+        destinationPriority: String(toNumber(node.destination_priority, 10)),
       };
     })
     .filter((entryNode): entryNode is EntryNodeDraft => entryNode !== null);

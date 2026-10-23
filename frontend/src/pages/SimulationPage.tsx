@@ -43,7 +43,7 @@ export default function SimulationPage() {
   const [showTrafficLights, setShowTrafficLights] = useState(true);
   const [selectedCarId, setSelectedCarId] = useState<string | null>(null);
   const [trafficLightStates, setTrafficLightStates] = useState<TrafficLightStateSnapshot[]>([]);
-  const { metadata, cars, roads, trafficLights } = simulation;
+  const { metadata, cars, roads, trafficLights, roadClosures = [] } = simulation;
 
   const playback = usePlayback({
     totalTicks: metadata.totalTicks,
@@ -147,11 +147,31 @@ export default function SimulationPage() {
     : null;
 
   const currentLightStates = useMemo(() => {
+    const byId = new Map<string, TrafficLightStateSnapshot>();
     const statesPerTick = trafficLights.length;
-    if (statesPerTick === 0 || trafficLightStates.length === 0) return [] as TrafficLightStateSnapshot[];
     const startIndex = playback.currentTick * statesPerTick;
-    return trafficLightStates.slice(startIndex, startIndex + statesPerTick);
-  }, [playback.currentTick, trafficLightStates, trafficLights.length]);
+    const remaining = trafficLightStates.slice(startIndex, startIndex + statesPerTick);
+
+    trafficLights.forEach(light => {
+      let bestIndex = -1;
+      let bestDistance = Infinity;
+      remaining.forEach((state, index) => {
+        const distance = (state.x - light.position[1]) ** 2 + (state.y - light.position[0]) ** 2;
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          bestIndex = index;
+        }
+      });
+      if (bestIndex >= 0) byId.set(light.id, remaining.splice(bestIndex, 1)[0]);
+    });
+
+    return byId;
+  }, [playback.currentTick, trafficLightStates, trafficLights]);
+
+  const closedRoadIds = useMemo(
+    () => new Set(roadClosures.filter(closure => closure.startTick <= playback.currentTick).map(closure => closure.roadId)),
+    [playback.currentTick, roadClosures],
+  );
 
   const scrollToCar = useCallback((id: string) => {
     const el = document.getElementById(`car-row-${id}`);
@@ -192,6 +212,9 @@ export default function SimulationPage() {
             <div className="row"><span>Pojazdów łącznie</span><span className="text-mono">{cars.length}</span></div>
             <div className="row"><span>Odcinków dróg</span><span className="text-mono">{roads.length}</span></div>
             <div className="row"><span>Świateł</span><span className="text-mono">{trafficLights.length}</span></div>
+            {roadClosures.length > 0 ? (
+              <div className="row"><span>Zamknięte ulice</span><span className="text-mono">{closedRoadIds.size} / {roadClosures.length}</span></div>
+            ) : null}
           </section>
 
           <section className="panel">
@@ -205,13 +228,14 @@ export default function SimulationPage() {
           <section className="panel">
             <h2>Światła teraz</h2>
             <div className="car-list" style={{ height: 190 }}>
-              {currentLightStates.length > 0 ? currentLightStates.map((state, index) => {
+              {currentLightStates.size > 0 ? trafficLights.map(light => {
+                const state = currentLightStates.get(light.id);
+                if (!state) return null;
                 const greenDirectionCount = Math.min(state.greenDirectionX.length, state.greenDirectionY.length);
                 const stateLabel = greenDirectionCount > 0 ? `zielone kierunki: ${greenDirectionCount}` : 'brak zielonych kierunków';
-                const lightLabel = trafficLights[index]?.id ?? `światło ${index + 1}`;
                 return (
-                  <div key={`${state.time}-${index}`} className="row" style={{ borderBottom: '1px dashed var(--border)' }}>
-                    <span>{lightLabel}</span>
+                  <div key={light.id} className="row" style={{ borderBottom: '1px dashed var(--border)' }}>
+                    <span>{light.id}</span>
                     <span className="text-mono">{stateLabel}</span>
                   </div>
                 );
@@ -276,7 +300,8 @@ export default function SimulationPage() {
               selectedCarId={selectedVisibleCarId}
               onCarSelect={id => selectCar(id, true)}
               onMapClick={() => clearSelection()}
-              trafficLightStates={trafficLightStates}
+              closedRoadIds={closedRoadIds}
+              lightStates={currentLightStates}
             />
           </div>
           <PlaybackControls
