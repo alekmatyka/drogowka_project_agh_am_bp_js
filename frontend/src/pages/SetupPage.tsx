@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import LightGroupsPanel, { type EditedPhase } from '../components/LightGroupsPanel';
-import MapView, { type ApproachBadge } from '../components/MapView';
+import LightPhasesCard from '../components/LightPhasesCard';
+import MapView, { type DirectionBadge } from '../components/MapView';
 import type { Road, RoadDirection, Simulation, TrafficLight } from '../types/simulation';
 import { applyRoadDirections, applyTrafficLights, EMPTY_SIMULATION, fromFrameSimulation, isFrameSimulation } from '../utils/frameSimulation';
 import {
-  computeLightApproaches,
-  parseLightGroups,
+  computeLightDirections,
+  getPhaseDirections,
+  MAX_LIGHT_CYCLE,
   serializeTrafficLightOptions,
   toPositionKey,
-  type LightGroupDraft,
   type LightPhaseDraft,
-} from '../utils/lightGroups';
+} from '../utils/trafficLights';
 import { buildMapPreview, type EntryNodeDraft, type MapPreview } from '../utils/mapPreview';
 import { countOtherEvents, getClosableNodes, serializeRoadClosures } from '../utils/roadClosures';
 import { snapToRoad } from '../utils/roadSnap';
@@ -20,9 +20,7 @@ import { formatCount } from '../utils/simulation';
 const DEFAULT_ENTRY_PRIORITY = 10;
 const DEFAULT_PHASE_DURATION = 30;
 const SIMULATION_TICKS = 1000;
-const GREEN_LIGHT_COLOR = '#16a34a';
-const RED_LIGHT_COLOR = '#dc2626';
-const OTHER_GROUP_LIGHT_COLOR = '#9ca3af';
+const SELECTED_LIGHT_COLOR = '#f59e0b';
 const LAST_SETUP_MAP_STORAGE_KEY = 'drogowka:last-setup-map';
 const NEXT_ROAD_DIRECTION: Record<RoadDirection, RoadDirection> = {
   twoway: 'forward',
@@ -30,7 +28,7 @@ const NEXT_ROAD_DIRECTION: Record<RoadDirection, RoadDirection> = {
   backward: 'twoway',
 };
 
-type MapMode = 'idle' | 'placing' | 'moving' | 'directions' | 'lights' | 'phase' | 'closures';
+type MapMode = 'idle' | 'placing' | 'moving' | 'directions' | 'lights' | 'closures';
 
 interface StoredSetupMap {
   fileName: string;
@@ -62,7 +60,8 @@ function createPhase(): LightPhaseDraft {
   return {
     id: createId('phase'),
     duration: String(DEFAULT_PHASE_DURATION),
-    approachIds: [],
+    pass: [],
+    to: [],
   };
 }
 
@@ -126,11 +125,10 @@ export default function SetupPage() {
   const [entryNodes, setEntryNodes] = useState<EntryNodeDraft[]>([]);
   const [roadDirections, setRoadDirections] = useState<Map<string, RoadDirection>>(new Map());
   const [trafficLights, setTrafficLights] = useState<TrafficLight[]>([]);
-  const [lightGroups, setLightGroups] = useState<LightGroupDraft[]>([]);
-  const [lightGroupsEdited, setLightGroupsEdited] = useState(false);
+  const [lightPhases, setLightPhases] = useState<Map<string, LightPhaseDraft[]>>(new Map());
+  const [selectedLightId, setSelectedLightId] = useState<string | null>(null);
   const [roadClosures, setRoadClosures] = useState<Map<string, string>>(new Map());
   const [mapMode, setMapMode] = useState<MapMode>('idle');
-  const [editedPhase, setEditedPhase] = useState<EditedPhase | null>(null);
   const [initialVehicles, setInitialVehicles] = useState('10');
   const [spawnInterval, setSpawnInterval] = useState('3.0');
   const [showRoads, setShowRoads] = useState(true);
@@ -152,76 +150,28 @@ export default function SetupPage() {
     };
   }, [mapPreview, roadDirections, trafficLights]);
 
-  const lightApproaches = useMemo(
-    () => computeLightApproaches(simulation.roads, simulation.trafficLights),
+  const lightDirections = useMemo(
+    () => computeLightDirections(simulation.roads, simulation.trafficLights),
     [simulation.roads, simulation.trafficLights],
   );
 
-  const approachLightIds = useMemo(() => {
-    const byApproachId = new Map<string, string>();
-    lightApproaches.forEach(({ approaches }, lightId) => {
-      approaches.forEach(approach => byApproachId.set(approach.id, lightId));
-    });
-    return byApproachId;
-  }, [lightApproaches]);
+  const selectedLight = selectedLightId ? lightDirections.get(selectedLightId) : undefined;
 
-  const effectiveLightGroups = useMemo(() => lightGroups.map(group => {
-    const lightIds = group.lightIds.filter(id => lightApproaches.has(id));
-    return {
-      ...group,
-      lightIds,
-      phases: group.phases.map(phase => ({
-        ...phase,
-        approachIds: phase.approachIds.filter(id => {
-          const lightId = approachLightIds.get(id);
-          return lightId !== undefined && lightIds.includes(lightId);
-        }),
-      })),
-    };
-  }), [approachLightIds, lightApproaches, lightGroups]);
+  const trafficLightColors = useMemo(
+    () => new Map(selectedLightId ? [[selectedLightId, SELECTED_LIGHT_COLOR]] : []),
+    [selectedLightId],
+  );
 
-  const groupIdByLightId = useMemo(() => {
-    const byLightId = new Map<string, string>();
-    effectiveLightGroups.forEach(group => group.lightIds.forEach(lightId => byLightId.set(lightId, group.id)));
-    return byLightId;
-  }, [effectiveLightGroups]);
-
-  const activeEditedPhase = mapMode === 'phase' ? editedPhase : null;
-  const editedGroup = effectiveLightGroups.find(group => group.id === activeEditedPhase?.groupId) ?? null;
-  const editedPhaseDraft = editedGroup?.phases.find(phase => phase.id === activeEditedPhase?.phaseId) ?? null;
-
-  const trafficLightColors = useMemo(() => {
-    const colors = new Map<string, string>();
-    if (!editedGroup || !editedPhaseDraft) return colors;
-
-    simulation.trafficLights.forEach(light => {
-      const groupId = groupIdByLightId.get(light.id);
-      if (groupId === undefined) return;
-      if (groupId !== editedGroup.id) {
-        colors.set(light.id, OTHER_GROUP_LIGHT_COLOR);
-        return;
-      }
-      const hasGreen = editedPhaseDraft.approachIds.some(id => approachLightIds.get(id) === light.id);
-      colors.set(light.id, hasGreen ? GREEN_LIGHT_COLOR : RED_LIGHT_COLOR);
-    });
-    return colors;
-  }, [approachLightIds, editedGroup, editedPhaseDraft, groupIdByLightId, simulation.trafficLights]);
-
-  const approachBadges = useMemo<ApproachBadge[]>(() => {
-    if (mapMode !== 'lights' && !editedPhaseDraft) return [];
-
-    return simulation.trafficLights.flatMap(light => {
-      const groupId = groupIdByLightId.get(light.id);
-      if (editedGroup && groupId !== undefined && groupId !== editedGroup.id) return [];
-      return (lightApproaches.get(light.id)?.approaches ?? []).map(approach => ({
-        id: approach.id,
+  const directionBadges = useMemo<DirectionBadge[]>(() => (
+    simulation.trafficLights
+      .filter(light => mapMode === 'lights' || light.id === selectedLightId)
+      .flatMap(light => (lightDirections.get(light.id)?.directions ?? []).map(direction => ({
+        id: `${light.id}|${direction.id}`,
         lightPosition: light.position,
-        from: approach.from,
-        label: String(approach.number),
-        active: editedPhaseDraft?.approachIds.includes(approach.id) ?? false,
-      }));
-    });
-  }, [editedGroup, editedPhaseDraft, groupIdByLightId, lightApproaches, mapMode, simulation.trafficLights]);
+        position: direction.position,
+        label: String(direction.id),
+      })))
+  ), [lightDirections, mapMode, selectedLightId, simulation.trafficLights]);
 
   const roadsById = useMemo(() => new Map(simulation.roads.map(road => [road.id, road])), [simulation.roads]);
   const closedRoadIds = useMemo(() => new Set(roadClosures.keys()), [roadClosures]);
@@ -236,6 +186,8 @@ export default function SetupPage() {
       removed: [...originalIds].filter(id => !currentIds.has(id)).length,
     };
   }, [mapPreview, trafficLights]);
+
+  const ownPhaseCount = trafficLights.filter(light => (lightPhases.get(light.id)?.length ?? 0) > 0).length;
 
   const loadMapFromText = useCallback((rawText: string, fileName: string) => {
     const raw = JSON.parse(rawText) as unknown;
@@ -252,8 +204,7 @@ export default function SetupPage() {
       position: snapToRoad(node.position, preview.simulation.roads),
     })));
     setTrafficLights(preview.simulation.trafficLights);
-    setLightGroups(preview.lightGroups);
-    setLightGroupsEdited(false);
+    setLightPhases(preview.lightPhases);
     setRoadClosures(preview.roadClosures);
     sessionStorage.setItem(LAST_SETUP_MAP_STORAGE_KEY, JSON.stringify({
       fileName,
@@ -289,11 +240,10 @@ export default function SetupPage() {
     setEntryNodes([]);
     setRoadDirections(new Map());
     setTrafficLights([]);
-    setLightGroups([]);
-    setLightGroupsEdited(false);
+    setLightPhases(new Map());
+    setSelectedLightId(null);
     setRoadClosures(new Map());
     setMapMode('idle');
-    setEditedPhase(null);
     setError('');
     setRunError('');
 
@@ -348,107 +298,14 @@ export default function SetupPage() {
 
   const removeTrafficLight = (id: string) => {
     setTrafficLights(current => current.filter(light => light.id !== id));
-    if (groupIdByLightId.has(id)) setLightGroupsEdited(true);
   };
 
-  const editLightGroups = (updater: (current: LightGroupDraft[]) => LightGroupDraft[]) => {
-    setLightGroups(updater);
-    setLightGroupsEdited(true);
+  const updateLightPhases = (lightId: string, updater: (current: LightPhaseDraft[]) => LightPhaseDraft[]) => {
+    setLightPhases(current => new Map(current).set(lightId, updater(current.get(lightId) ?? [])));
   };
 
-  const startEditingPhase = (groupId: string, phaseId: string) => {
-    setEditedPhase({ groupId, phaseId });
-    setMapMode('phase');
-  };
-
-  const toggleEditedPhase = (groupId: string, phaseId: string) => {
-    if (activeEditedPhase?.groupId === groupId && activeEditedPhase.phaseId === phaseId) {
-      setMapMode('idle');
-      return;
-    }
-    startEditingPhase(groupId, phaseId);
-  };
-
-  const addLightGroup = () => {
-    const phase = createPhase();
-    const group: LightGroupDraft = { id: createId('group'), lightIds: [], phases: [phase] };
-    editLightGroups(current => [...current, group]);
-    startEditingPhase(group.id, phase.id);
-  };
-
-  const removeLightGroup = (groupId: string) => {
-    editLightGroups(current => current.filter(group => group.id !== groupId));
-    if (activeEditedPhase?.groupId === groupId) setMapMode('idle');
-  };
-
-  const addLightPhase = (groupId: string) => {
-    const phase = createPhase();
-    editLightGroups(current => current.map(group => (
-      group.id === groupId ? { ...group, phases: [...group.phases, phase] } : group
-    )));
-    startEditingPhase(groupId, phase.id);
-  };
-
-  const removeLightPhase = (groupId: string, phaseId: string) => {
-    editLightGroups(current => current.map(group => (
-      group.id === groupId ? { ...group, phases: group.phases.filter(phase => phase.id !== phaseId) } : group
-    )));
-    if (activeEditedPhase?.phaseId === phaseId) setMapMode('idle');
-  };
-
-  const updateLightPhase = (groupId: string, phaseId: string, updater: (current: LightPhaseDraft) => LightPhaseDraft) => {
-    editLightGroups(current => current.map(group => (
-      group.id === groupId
-        ? { ...group, phases: group.phases.map(phase => (phase.id === phaseId ? updater(phase) : phase)) }
-        : group
-    )));
-  };
-
-  const toggleApproach = (approachId: string) => {
-    const lightId = approachLightIds.get(approachId);
-    if (!editedGroup || !editedPhaseDraft || !lightId) return;
-    const groupId = groupIdByLightId.get(lightId);
-    if (groupId !== undefined && groupId !== editedGroup.id) return;
-
-    editLightGroups(current => current.map(group => {
-      if (group.id !== editedGroup.id) return group;
-      return {
-        ...group,
-        lightIds: group.lightIds.includes(lightId) ? group.lightIds : [...group.lightIds, lightId],
-        phases: group.phases.map(phase => {
-          if (phase.id !== editedPhaseDraft.id) return phase;
-          const approachIds = phase.approachIds.includes(approachId)
-            ? phase.approachIds.filter(id => id !== approachId)
-            : [...phase.approachIds, approachId];
-          return { ...phase, approachIds };
-        }),
-      };
-    }));
-  };
-
-  const toggleGroupLight = (lightId: string) => {
-    if (!editedGroup) return;
-    const groupId = groupIdByLightId.get(lightId);
-    if (groupId !== undefined && groupId !== editedGroup.id) return;
-
-    editLightGroups(current => current.map(group => {
-      if (group.id !== editedGroup.id) return group;
-      if (groupId === undefined) return { ...group, lightIds: [...group.lightIds, lightId] };
-      return {
-        ...group,
-        lightIds: group.lightIds.filter(id => id !== lightId),
-        phases: group.phases.map(phase => ({
-          ...phase,
-          approachIds: phase.approachIds.filter(id => approachLightIds.get(id) !== lightId),
-        })),
-      };
-    }));
-  };
-
-  const resetLightGroups = () => {
-    setLightGroups(parseLightGroups(mapSource?.traffic_lights, lightApproaches));
-    setLightGroupsEdited(false);
-    if (mapMode === 'phase') setMapMode('idle');
+  const updateLightPhase = (lightId: string, phaseId: string, updater: (current: LightPhaseDraft) => LightPhaseDraft) => {
+    updateLightPhases(lightId, current => current.map(phase => (phase.id === phaseId ? updater(phase) : phase)));
   };
 
   const toggleRoadClosure = (roadId: string) => {
@@ -477,35 +334,26 @@ export default function SetupPage() {
   };
 
   const getSetupError = (): string | null => {
-    const lightWithoutApproaches = simulation.trafficLights.find(light => {
-      const approaches = lightApproaches.get(light.id);
-      return approaches?.kind === 'multiple' && approaches.approaches.length === 0;
-    });
-    if (lightWithoutApproaches) {
-      return `Do świateł ${lightWithoutApproaches.id} nie prowadzi żadna ulica. Zmień kierunki ulic albo usuń te światła.`;
-    }
+    for (const light of trafficLights) {
+      const phases = lightPhases.get(light.id) ?? [];
+      if (phases.length === 0) continue;
 
-    if (lightGroupsEdited) {
-      const groupIndex = effectiveLightGroups.findIndex(group => group.lightIds.length > 0 && group.phases.length === 0);
-      if (groupIndex >= 0) return `Grupa świateł ${groupIndex + 1} nie ma żadnej fazy.`;
-
-      const oddGroupIndex = effectiveLightGroups.findIndex(group => (
-        group.phases.length % 2 === 1 && group.lightIds.some(lightId => lightApproaches.get(lightId)?.kind === 'single')
-      ));
-      if (oddGroupIndex >= 0) return `Grupa świateł ${oddGroupIndex + 1} musi mieć parzystą liczbę faz.`;
-
-      for (const [index, group] of effectiveLightGroups.entries()) {
-        const lightWithoutGreen = group.lightIds.find(lightId => (
-          (lightApproaches.get(lightId)?.approaches.length ?? 0) > 0
-          && !group.phases.some(phase => phase.approachIds.some(id => approachLightIds.get(id) === lightId))
-        ));
-        if (lightWithoutGreen) return `Światła ${lightWithoutGreen} w grupie ${index + 1} nie mają zielonego w żadnej fazie.`;
+      if (phases.some(phase => !isWholeNumberInRange(phase.duration, 1, MAX_LIGHT_CYCLE))) {
+        return `Czas fazy świateł ${light.id} musi być liczbą całkowitą od 1 do ${MAX_LIGHT_CYCLE} s.`;
       }
+      const cycle = phases.reduce((sum, phase) => sum + Number(phase.duration), 0);
+      if (cycle > MAX_LIGHT_CYCLE) return `Cykl świateł ${light.id} trwa ${cycle} s, a może najwyżej ${MAX_LIGHT_CYCLE} s.`;
 
-      const hasBadDuration = effectiveLightGroups.some(group => (
-        group.lightIds.length > 0 && group.phases.some(phase => !isWholeNumberInRange(phase.duration, 1, SIMULATION_TICKS))
-      ));
-      if (hasBadDuration) return `Czas trwania fazy musi być liczbą całkowitą od 1 do ${SIMULATION_TICKS} s.`;
+      const { directions } = lightDirections.get(light.id)!;
+      const greenPhases = phases.map(phase => getPhaseDirections(phase, directions));
+      for (const from of directions.filter(direction => direction.incoming)) {
+        const exitIds = greenPhases
+          .filter(phase => phase.pass.includes(from.id))
+          .flatMap(phase => (phase.to.length > 0 ? phase.to : directions.map(direction => direction.id)));
+        if (exitIds.length === 0) return `Wjazd ${from.id} do świateł ${light.id} nie ma zielonego w żadnej fazie.`;
+        const blocked = directions.find(exit => exit.outgoing && exit.id !== from.id && !exitIds.includes(exit.id));
+        if (blocked) return `Z wjazdu ${from.id} świateł ${light.id} żadna faza nie puszcza na wyjazd ${blocked.id}, więc auta tam staną.`;
+      }
     }
 
     const hasBadClosure = [...roadClosures.values()].some(time => !isWholeNumberInRange(time, 0, SIMULATION_TICKS - 1));
@@ -534,10 +382,8 @@ export default function SetupPage() {
       const editedMap: Record<string, unknown> = {
         ...applyTrafficLights(applyRoadDirections(mapSource, roadDirections), trafficLights),
         entry_nodes: serializeEntryNodes(entryNodes),
+        traffic_lights: serializeTrafficLightOptions(trafficLights, lightDirections, lightPhases),
       };
-      if (lightGroupsEdited) {
-        editedMap.traffic_lights = serializeTrafficLightOptions(mapSource.traffic_lights, effectiveLightGroups, lightApproaches);
-      }
       const events = serializeRoadClosures(mapSource.events, roadClosures, simulation.roads);
       if (events.length > 0 || 'events' in mapSource) editedMap.events = events;
       const editedJson = JSON.stringify(editedMap, null, 2);
@@ -747,6 +593,7 @@ export default function SetupPage() {
                   {trafficLights.length > 0 ? formatCount(trafficLights.length, 'światło', 'światła', 'świateł') : 'Brak świateł'}
                   {lightChanges.added > 0 ? `, dodane: ${lightChanges.added}` : ''}
                   {lightChanges.removed > 0 ? `, usunięte: ${lightChanges.removed}` : ''}
+                  {ownPhaseCount > 0 ? `, z własnymi fazami: ${ownPhaseCount}` : ''}
                 </div>
                 <div className="btn-group">
                   <button
@@ -765,25 +612,32 @@ export default function SetupPage() {
                     Cofnij zmiany
                   </button>
                 </div>
-                {mapMode === 'lights' ? <div className="text-sm gray-light" style={{ marginTop: 10 }}>Kliknij na mapę, aby dodać światła na najbliższej drodze, albo kliknij światła, aby je usunąć. Numery to kierunki wjazdu do świateł.</div> : null}
+                {mapMode === 'lights' ? <div className="text-sm gray-light" style={{ marginTop: 10 }}>Kliknij na mapę, aby dodać światła na najbliższej drodze, albo kliknij światła, aby je usunąć. Numery to kierunki świateł.</div> : null}
+                {mapMode === 'idle' && !selectedLight && trafficLights.length > 0 ? <div className="text-sm gray-light" style={{ marginTop: 10 }}>Kliknij światła na mapie, aby ustawić ich fazy.</div> : null}
+                {selectedLight && selectedLightId ? (
+                  <div style={{ marginTop: 10 }}>
+                    <div className="text-sm gray-light" style={{ marginBottom: 10 }}>Wjazd to kierunki z zielonym w fazie, wyjazd to kierunki, w które mogą jechać (bez zaznaczenia wszystkie).</div>
+                    <LightPhasesCard
+                      lightId={selectedLightId}
+                      light={selectedLight}
+                      phases={lightPhases.get(selectedLightId) ?? []}
+                      onAddPhase={() => updateLightPhases(selectedLightId, current => [...current, createPhase()])}
+                      onRemovePhase={phaseId => updateLightPhases(selectedLightId, current => current.filter(phase => phase.id !== phaseId))}
+                      onDurationChange={(phaseId, input) => updateLightPhase(selectedLightId, phaseId, current => ({
+                        ...current,
+                        duration: resolveNumericString(input, current.duration),
+                      }))}
+                      onToggleDirection={(phaseId, field, directionId) => updateLightPhase(selectedLightId, phaseId, current => ({
+                        ...current,
+                        [field]: current[field].includes(directionId)
+                          ? current[field].filter(id => id !== directionId)
+                          : [...current[field], directionId],
+                      }))}
+                      onClose={() => setSelectedLightId(null)}
+                    />
+                  </div>
+                ) : null}
               </section>
-
-              <LightGroupsPanel
-                groups={effectiveLightGroups}
-                editedPhase={activeEditedPhase}
-                edited={lightGroupsEdited}
-                disabled={trafficLights.length === 0}
-                onAddGroup={addLightGroup}
-                onRemoveGroup={removeLightGroup}
-                onAddPhase={addLightPhase}
-                onRemovePhase={removeLightPhase}
-                onPhaseDurationChange={(groupId, phaseId, input) => updateLightPhase(groupId, phaseId, current => ({
-                  ...current,
-                  duration: resolveNumericString(input, current.duration),
-                }))}
-                onEditPhase={toggleEditedPhase}
-                onReset={resetLightGroups}
-              />
 
               <section className="panel">
                 <h2>Zamknięcia ulic</h2>
@@ -880,9 +734,10 @@ export default function SetupPage() {
               roadLabel={mapMode === 'closures' ? getRoadClosureLabel : undefined}
               closedRoadIds={closedRoadIds}
               trafficLightColors={trafficLightColors}
-              onTrafficLightClick={mapMode === 'lights' ? removeTrafficLight : editedPhaseDraft ? toggleGroupLight : undefined}
-              approachBadges={approachBadges}
-              onApproachClick={editedPhaseDraft ? toggleApproach : undefined}
+              onTrafficLightClick={mapMode === 'lights'
+                ? removeTrafficLight
+                : mapMode === 'idle' ? id => setSelectedLightId(current => (current === id ? null : id)) : undefined}
+              directionBadges={directionBadges}
               onEntryNodeMove={(id, position) => {
                 setEntryNodes(current => current.map(entryNode => (
                   entryNode.id === id

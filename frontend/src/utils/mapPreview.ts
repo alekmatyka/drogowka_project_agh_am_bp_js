@@ -1,5 +1,5 @@
 import { EMPTY_SIMULATION, parseFeatureCollectionModel } from './frameSimulation';
-import { computeLightApproaches, parseLightGroups, type LightGroupDraft } from './lightGroups';
+import { computeLightDirections, parseLightPhases, type LightPhaseDraft } from './trafficLights';
 import { getClosableNodes, parseRoadClosures } from './roadClosures';
 import type { Simulation, TrafficLight } from '../types/simulation';
 
@@ -13,7 +13,7 @@ export interface EntryNodeDraft {
 export interface MapPreview {
   simulation: Simulation;
   entryNodes: EntryNodeDraft[];
-  lightGroups: LightGroupDraft[];
+  lightPhases: Map<string, LightPhaseDraft[]>;
   roadClosures: Map<string, string>;
 }
 
@@ -27,7 +27,7 @@ export function buildMapPreview(raw: unknown, name: string): MapPreview | null {
 
   const model = parseFeatureCollectionModel(raw);
   const entryNodes = parseEntryNodes(root.entry_nodes);
-  const lightApproaches = computeLightApproaches(model.roads, model.trafficLights);
+  const lightDirections = computeLightDirections(model.roads, model.trafficLights);
 
   return {
     simulation: {
@@ -46,7 +46,7 @@ export function buildMapPreview(raw: unknown, name: string): MapPreview | null {
       cars: [],
     },
     entryNodes,
-    lightGroups: parseLightGroups(root.traffic_lights, lightApproaches),
+    lightPhases: parseLightPhases(root.traffic_lights, lightDirections),
     roadClosures: parseRoadClosures(root.events, getClosableNodes(model.roads)),
   };
 }

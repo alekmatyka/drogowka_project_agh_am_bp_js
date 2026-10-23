@@ -6,6 +6,7 @@ import { usePlayback } from '../hooks/usePlayback';
 import type { Car, Simulation, TrafficLightStateSnapshot } from '../types/simulation';
 import { EMPTY_SIMULATION, fromFrameSimulation, isFrameSimulation } from '../utils/frameSimulation';
 import { getCarPosition, type InterpolatedPosition } from '../utils/simulation';
+import { computeLightDirections, type LightDirection } from '../utils/trafficLights';
 
 type VisibleCar = { car: Car; pos: InterpolatedPosition };
 
@@ -29,6 +30,15 @@ function isTrafficLightStateSnapshot(value: unknown): value is TrafficLightState
     && typeof candidate.y === 'number'
     && Array.isArray(candidate.greenDirectionX)
     && Array.isArray(candidate.greenDirectionY);
+}
+
+function getGreenDirectionIds(state: TrafficLightStateSnapshot, directions: LightDirection[]): number[] {
+  if (directions.length === 0) return [];
+  return state.greenDirectionX.map((lng, index) => {
+    const lat = state.greenDirectionY[index];
+    const distance = (direction: LightDirection) => (direction.position[0] - lat) ** 2 + (direction.position[1] - lng) ** 2;
+    return directions.reduce((best, direction) => (distance(direction) < distance(best) ? direction : best)).id;
+  }).sort((a, b) => a - b);
 }
 
 export default function SimulationPage() {
@@ -146,6 +156,8 @@ export default function SimulationPage() {
     ? selectedCarId
     : null;
 
+  const lightDirections = useMemo(() => computeLightDirections(roads, trafficLights), [roads, trafficLights]);
+
   const currentLightStates = useMemo(() => {
     const byId = new Map<string, TrafficLightStateSnapshot>();
     const statesPerTick = trafficLights.length;
@@ -231,8 +243,8 @@ export default function SimulationPage() {
               {currentLightStates.size > 0 ? trafficLights.map(light => {
                 const state = currentLightStates.get(light.id);
                 if (!state) return null;
-                const greenDirectionCount = Math.min(state.greenDirectionX.length, state.greenDirectionY.length);
-                const stateLabel = greenDirectionCount > 0 ? `zielone kierunki: ${greenDirectionCount}` : 'brak zielonych kierunków';
+                const greenIds = getGreenDirectionIds(state, lightDirections.get(light.id)?.directions ?? []);
+                const stateLabel = greenIds.length > 0 ? `zielone kierunki: ${greenIds.join(', ')}` : 'brak zielonych kierunków';
                 return (
                   <div key={light.id} className="row" style={{ borderBottom: '1px dashed var(--border)' }}>
                     <span>{light.id}</span>

@@ -1,5 +1,5 @@
 import type { Road, RoadClosure } from '../types/simulation';
-import { toPositionKey } from './lightGroups';
+import { toPositionKey } from './trafficLights';
 
 const CLOSE_EVENT_TYPE = 'CLOSE';
 const MIN_START_TIME = 1;

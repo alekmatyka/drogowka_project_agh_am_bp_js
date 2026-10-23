@@ -24,17 +24,15 @@ interface Props {
   closedRoadIds?: Set<string>;
   trafficLightColors?: Map<string, string>;
   onTrafficLightClick?: (id: string) => void;
-  approachBadges?: ApproachBadge[];
-  onApproachClick?: (id: string) => void;
+  directionBadges?: DirectionBadge[];
   lightStates?: Map<string, TrafficLightStateSnapshot>;
 }
 
-export interface ApproachBadge {
+export interface DirectionBadge {
   id: string;
   lightPosition: [number, number];
-  from: [number, number];
+  position: [number, number];
   label: string;
-  active: boolean;
 }
 
 const MAX_ZOOM = 18;
@@ -58,9 +56,8 @@ const ROAD_ARROW_PATH_OPTIONS = { color: ROAD_COLOR, weight: 0, opacity: 0, fill
 const ROAD_HIT_PATH_OPTIONS = { color: '#f59e0b', weight: 14, opacity: 0, bubblingMouseEvents: false };
 const ROAD_HIT_HOVER_PATH_OPTIONS = { ...ROAD_HIT_PATH_OPTIONS, opacity: 0.45 };
 const CLOSED_ROAD_PATH_OPTIONS = { color: '#dc2626', weight: 5, opacity: 0.85, dashArray: '8 6' };
-const APPROACH_OFFSET_PX = 30;
-const APPROACH_ACTIVE_COLOR = '#16a34a';
-const APPROACH_INACTIVE_COLOR = '#6b7280';
+const DIRECTION_OFFSET_PX = 30;
+const DIRECTION_LINE_PATH_OPTIONS = { color: '#6b7280', weight: 3, opacity: 0.6 };
 const ARROW_MIN_ZOOM = 15;
 const ARROW_LENGTH_PX = 11;
 const ARROW_WIDTH_PX = 9;
@@ -78,28 +75,27 @@ const ENTRY_NODE_ICON = divIcon({
   iconAnchor: [8, 8],
 });
 
-const approachIcons = new Map<string, DivIcon>();
+const directionIcons = new Map<string, DivIcon>();
 
-function getApproachIcon(label: string, active: boolean): DivIcon {
-  const key = `${label}-${active}`;
-  let icon = approachIcons.get(key);
+function getDirectionIcon(label: string): DivIcon {
+  let icon = directionIcons.get(label);
   if (!icon) {
     icon = divIcon({
-      className: `approach-icon${active ? ' approach-icon--active' : ''}`,
+      className: 'direction-icon',
       html: `<span>${label}</span>`,
       iconSize: [18, 18],
       iconAnchor: [9, 9],
     });
-    approachIcons.set(key, icon);
+    directionIcons.set(label, icon);
   }
   return icon;
 }
 
-function getApproachBadgePosition(badge: ApproachBadge, zoom: number): [number, number] {
-  const vector = toMetricVector(badge.lightPosition, badge.from);
+function getDirectionBadgePosition(badge: DirectionBadge, zoom: number): [number, number] {
+  const vector = toMetricVector(badge.lightPosition, badge.position);
   const length = Math.hypot(vector.x, vector.y);
   const metersPerPixel = (360 * METERS_PER_DEGREE_LAT * Math.cos((badge.lightPosition[0] * Math.PI) / 180)) / (256 * 2 ** zoom);
-  const offset = APPROACH_OFFSET_PX * metersPerPixel;
+  const offset = DIRECTION_OFFSET_PX * metersPerPixel;
   return fromMetricVector(badge.lightPosition, { x: (vector.x / length) * offset, y: (vector.y / length) * offset });
 }
 
@@ -369,8 +365,7 @@ export default function MapView({
   closedRoadIds,
   trafficLightColors,
   onTrafficLightClick,
-  approachBadges = [],
-  onApproachClick,
+  directionBadges = [],
   lightStates,
 }: Props) {
   const { metadata, cars, roads, trafficLights } = simulation;
@@ -383,9 +378,9 @@ export default function MapView({
       .filter(item => item.arrows.length > 0);
   }, [roads, zoom]);
 
-  const approachBadgePositions = useMemo(
-    () => approachBadges.map(badge => ({ badge, position: getApproachBadgePosition(badge, zoom) })),
-    [approachBadges, zoom],
+  const directionBadgePositions = useMemo(
+    () => directionBadges.map(badge => ({ badge, position: getDirectionBadgePosition(badge, zoom) })),
+    [directionBadges, zoom],
   );
 
   const selectedPosition = useMemo(() => {
@@ -462,28 +457,18 @@ export default function MapView({
 
       {showRoads && onRoadClick ? <RoadHitLines roads={roads} onRoadClick={onRoadClick} roadLabel={roadLabel} /> : null}
 
-      {approachBadgePositions.map(({ badge, position }) => (
-        <Fragment key={`${badge.id}-${onApproachClick ? 'edit' : 'view'}`}>
+      {directionBadgePositions.map(({ badge, position }) => (
+        <Fragment key={badge.id}>
           <Polyline
             positions={[badge.lightPosition, position]}
             interactive={false}
-            pathOptions={{
-              color: badge.active ? APPROACH_ACTIVE_COLOR : APPROACH_INACTIVE_COLOR,
-              weight: badge.active ? 5 : 3,
-              opacity: badge.active ? 0.9 : 0.6,
-            }}
+            pathOptions={DIRECTION_LINE_PATH_OPTIONS}
           />
           <Marker
             position={position}
-            icon={getApproachIcon(badge.label, badge.active)}
-            interactive={Boolean(onApproachClick)}
+            icon={getDirectionIcon(badge.label)}
+            interactive={false}
             keyboard={false}
-            eventHandlers={{
-              click: event => {
-                onApproachClick?.(badge.id);
-                event.originalEvent?.stopPropagation?.();
-              },
-            }}
           />
         </Fragment>
       ))}
