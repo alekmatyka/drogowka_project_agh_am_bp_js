@@ -273,7 +273,7 @@ public class StreetModelBuilder {
                 System.out.println("TRAFFIC LIGHT ERROR");
         }
 
-        registerTrafficResolvers(model, trafficLightsMap);
+        registerTrafficResolvers2(model, trafficLightsMap);
         if (entryNodesOptional.isPresent()) parseEntryNodesOptions(entryNodesOptional.get(), objectMapper);
         trafficLightOptional.ifPresent(jsonNode -> parseTrafficLightOptions2(jsonNode, objectMapper, trafficLightsMap));
         if (eventsOptional.isPresent()) parseEventsOptions(eventsOptional.get(), objectMapper);
