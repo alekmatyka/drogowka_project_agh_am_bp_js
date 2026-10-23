@@ -275,7 +275,7 @@ public class StreetModelBuilder {
 
         registerTrafficResolvers(model, trafficLightsMap);
         if (entryNodesOptional.isPresent()) parseEntryNodesOptions(entryNodesOptional.get(), objectMapper);
-        trafficLightOptional.ifPresent(jsonNode -> parseTrafficLightOptions(jsonNode, objectMapper, trafficLightsMap));
+        trafficLightOptional.ifPresent(jsonNode -> parseTrafficLightOptions2(jsonNode, objectMapper, trafficLightsMap));
         if (eventsOptional.isPresent()) parseEventsOptions(eventsOptional.get(), objectMapper);
     }
     
