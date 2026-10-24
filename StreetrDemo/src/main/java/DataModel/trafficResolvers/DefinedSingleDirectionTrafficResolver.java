@@ -10,7 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class DefinedSingleDirectionTrafficResolver implements LightsTrafficResolver{
+public class DefinedSingleDirectionTrafficResolver implements LightsTrafficResolver {
 
     private Map<Integer, JunctionNode> directions = new HashMap<>();
 
@@ -35,16 +35,23 @@ public class DefinedSingleDirectionTrafficResolver implements LightsTrafficResol
 
     @Override
     public void update() {
-        phaseTime++;
-        if(phaseTime>phases.get(phase).duration()){
-            phaseTime = 0;
-            phase = (phase+1)% phases.size();
+        try {
+            phaseTime++;
+            if (phaseTime > phases.get(phase).duration()) {
+                phaseTime = 0;
+                phase = (phase + 1) % phases.size();
+            }
+        } catch (IndexOutOfBoundsException e) {
+            System.out.println("ERROR: error while updating traffic light");
+            System.out.println("Phases: " + this.phases);
+
+            throw e;
         }
     }
 
     @Override
     public List<Coordinate> getGreenDirections() {
-        if(phases.get(phase).pass().isEmpty()){
+        if (phases.get(phase).pass().isEmpty()) {
             return List.of();
         } else {
             return directions.values().stream().map(JunctionNode::getCoordinate).toList();
@@ -67,6 +74,11 @@ public class DefinedSingleDirectionTrafficResolver implements LightsTrafficResol
     }
 
     @Override
+    public void addPhase(DefinedDirectionPhaseData phase) {
+        this.phases.add(phase);
+    }
+
+    @Override
     public boolean isGroup() {
         return this.isGroup;
     }
@@ -77,7 +89,19 @@ public class DefinedSingleDirectionTrafficResolver implements LightsTrafficResol
     }
 
     @Override
+    public void addDirection(int dirNumber, JunctionNode direction) {
+        directions.put(dirNumber, direction);
+
+
+    }
+
+    @Override
     public JunctionNode getNode() {
         return this.node;
+    }
+
+    @Override
+    public List<DefinedDirectionPhaseData> getPhases() {
+        return phases;
     }
 }

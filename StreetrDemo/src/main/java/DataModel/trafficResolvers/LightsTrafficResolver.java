@@ -3,6 +3,8 @@ package DataModel.trafficResolvers;
 import DataModel.JunctionNode;
 import DataModel.LightPhase;
 
+import java.util.List;
+
 public interface LightsTrafficResolver extends TrafficResolver{
 
     public void clearPhases();
@@ -21,5 +23,7 @@ public interface LightsTrafficResolver extends TrafficResolver{
     }
 
     public JunctionNode getNode();
+
+    public default List<DefinedDirectionPhaseData> getPhases(){return List.of();}
 
 }

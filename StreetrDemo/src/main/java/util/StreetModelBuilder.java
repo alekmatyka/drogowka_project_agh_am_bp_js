@@ -344,7 +344,7 @@ public class StreetModelBuilder {
 
                 String nodeId = nodeIdOpt.get().textValue();
                 if (trafficLightsMap.containsKey(nodeId)) {
-                    System.out.println("traffic light node for options found");
+                    System.out.println("traffic light node "+ nodeId +" for options found");
 
                 } else {
                     System.out.println("traffic light node for options missing");
@@ -388,6 +388,8 @@ public class StreetModelBuilder {
                                 List.of(),List.of(),30
                         ));
                     }
+                    System.out.println(trafficLight.getPhases().size());
+                    break;
 
                 case "multiple":
 
@@ -409,6 +411,7 @@ public class StreetModelBuilder {
                         DefinedDirectionsTrafficResolver directedTrafficLight = (DefinedDirectionsTrafficResolver) trafficLight;
                         directedTrafficLight.defaultCycle();
                     }
+                    break;
                 case "group":
                     JsonNode groupNodesNode = trafficLightOption.get("nodes");
                     if(groupNodesNode == null) break;
@@ -472,6 +475,7 @@ public class StreetModelBuilder {
                             }
                         }
                     }
+                    break;
 
             }
 
@@ -479,6 +483,7 @@ public class StreetModelBuilder {
     }
 
     public void registerLightPhases(LightsTrafficResolver trafficLight, JsonNode phases, Integer duration){
+        System.out.println("registering light phases");
         for(JsonNode phaseNode: phases){
             if(duration == null) {
                 duration = phaseNode.get("duration").intValue();
