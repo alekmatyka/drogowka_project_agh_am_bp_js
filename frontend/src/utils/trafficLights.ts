@@ -1,4 +1,5 @@
 import type { Road, TrafficLight } from '../types/simulation';
+import { toMetricVector } from './geo';
 
 export type LightKind = 'single' | 'multiple';
 
@@ -22,7 +23,6 @@ export interface LightPhaseDraft {
 }
 
 export const MAX_LIGHT_CYCLE = 120;
-const METERS_PER_DEGREE_LAT = 111320;
 const DEFAULT_PHASE_DURATION = 30;
 
 export function toPositionKey(position: [number, number]): string {
@@ -152,10 +152,8 @@ function readDirectionIds(raw: unknown, ownIds: Map<number, number>, all: number
 }
 
 function getBearing(origin: [number, number], target: [number, number]): number {
-  const metersPerDegreeLng = METERS_PER_DEGREE_LAT * Math.cos((origin[0] * Math.PI) / 180);
-  const east = (target[1] - origin[1]) * metersPerDegreeLng;
-  const north = (target[0] - origin[0]) * METERS_PER_DEGREE_LAT;
-  const bearing = Math.atan2(east, north);
+  const { x, y } = toMetricVector(origin, target);
+  const bearing = Math.atan2(x, y);
   return bearing < 0 ? bearing + 2 * Math.PI : bearing;
 }
 

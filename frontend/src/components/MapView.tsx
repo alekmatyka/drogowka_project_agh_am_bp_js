@@ -5,6 +5,7 @@ import type { Road, RoadDirection, Simulation, TrafficLightStateSnapshot } from 
 import type { EntryNodeDraft } from '../utils/mapPreview';
 import { getCarPosition } from '../utils/simulation';
 import { snapToRoad } from '../utils/roadSnap';
+import { getDirection, getDistance, getMetersPerPixel, offsetPoint, type Vector } from '../utils/geo';
 
 interface Props {
   simulation: Simulation;
@@ -36,7 +37,6 @@ export interface DirectionBadge {
 }
 
 const MAX_ZOOM = 18;
-const METERS_PER_DEGREE_LAT = 111320;
 const DEFAULT_CAR_LENGTH_METERS = 4.5;
 const CAR_WIDTH_METERS = 1.8;
 const LIGHT_CONE_LENGTH_METERS = 24;
@@ -92,11 +92,9 @@ function getDirectionIcon(label: string): DivIcon {
 }
 
 function getDirectionBadgePosition(badge: DirectionBadge, zoom: number): [number, number] {
-  const vector = toMetricVector(badge.lightPosition, badge.position);
-  const length = Math.hypot(vector.x, vector.y);
-  const metersPerPixel = (360 * METERS_PER_DEGREE_LAT * Math.cos((badge.lightPosition[0] * Math.PI) / 180)) / (256 * 2 ** zoom);
-  const offset = DIRECTION_OFFSET_PX * metersPerPixel;
-  return fromMetricVector(badge.lightPosition, { x: (vector.x / length) * offset, y: (vector.y / length) * offset });
+  const direction = getDirection(badge.lightPosition, badge.position);
+  if (!direction) return badge.position;
+  return offsetPoint(badge.lightPosition, direction, DIRECTION_OFFSET_PX * getMetersPerPixel(badge.lightPosition[0], zoom), 0);
 }
 
 type LightConeLayer = {
@@ -104,88 +102,40 @@ type LightConeLayer = {
   opacity: number;
 };
 
-function getTrafficLightCones(
-  lightPosition: [number, number],
-  state: TrafficLightStateSnapshot | null,
-): LightConeLayer[] {
-  const greenPoints = getGreenDirectionPoints(state);
-  if (greenPoints.length === 0) return [];
-
-  return greenPoints.flatMap(point => createConeLayers(lightPosition, point));
-}
-
-function getGreenDirectionPoints(state: TrafficLightStateSnapshot | null): Array<[number, number]> {
+function getTrafficLightCones(lightPosition: [number, number], state: TrafficLightStateSnapshot | null): LightConeLayer[] {
   if (!state) return [];
 
+  const layers: LightConeLayer[] = [];
   const count = Math.min(state.greenDirectionX.length, state.greenDirectionY.length);
-  const greenPoints: Array<[number, number]> = [];
   for (let index = 0; index < count; index++) {
-    greenPoints.push([state.greenDirectionY[index], state.greenDirectionX[index]]);
+    const direction = getDirection(lightPosition, [state.greenDirectionY[index], state.greenDirectionX[index]]);
+    if (!direction) continue;
+
+    for (const layer of LIGHT_CONE_LAYERS) {
+      const length = LIGHT_CONE_LENGTH_METERS * layer.lengthScale;
+      const halfWidth = (LIGHT_CONE_WIDTH_METERS * layer.widthScale) / 2;
+      layers.push({
+        points: [
+          lightPosition,
+          offsetPoint(lightPosition, direction, length, halfWidth),
+          offsetPoint(lightPosition, direction, length, -halfWidth),
+        ],
+        opacity: layer.opacity,
+      });
+    }
   }
-  return greenPoints;
-}
-
-function createConeLayers(
-  origin: [number, number],
-  target: [number, number],
-): LightConeLayer[] {
-  const vector = toMetricVector(origin, target);
-  const distance = Math.sqrt(vector.x * vector.x + vector.y * vector.y);
-  if (distance === 0) return [];
-
-  const directionX = vector.x / distance;
-  const directionY = vector.y / distance;
-  const perpendicularX = -directionY;
-  const perpendicularY = directionX;
-
-  return LIGHT_CONE_LAYERS.map(layer => {
-    const length = LIGHT_CONE_LENGTH_METERS * layer.lengthScale;
-    const halfWidth = (LIGHT_CONE_WIDTH_METERS * layer.widthScale) / 2;
-    const tipX = directionX * length;
-    const tipY = directionY * length;
-
-    const left: [number, number] = [
-      origin[0] + (tipY + perpendicularY * halfWidth) / METERS_PER_DEGREE_LAT,
-      origin[1] + (tipX + perpendicularX * halfWidth) / Math.max(1, METERS_PER_DEGREE_LAT * Math.cos((origin[0] * Math.PI) / 180)),
-    ];
-    const right: [number, number] = [
-      origin[0] + (tipY - perpendicularY * halfWidth) / METERS_PER_DEGREE_LAT,
-      origin[1] + (tipX - perpendicularX * halfWidth) / Math.max(1, METERS_PER_DEGREE_LAT * Math.cos((origin[0] * Math.PI) / 180)),
-    ];
-
-    return {
-      points: [origin, left, right],
-      opacity: layer.opacity,
-    };
-  });
-}
-
-function toMetricVector(origin: [number, number], point: [number, number]): { x: number; y: number } {
-  const latScale = METERS_PER_DEGREE_LAT;
-  const lngScale = Math.max(1, METERS_PER_DEGREE_LAT * Math.cos((origin[0] * Math.PI) / 180));
-  return {
-    x: (point[1] - origin[1]) * lngScale,
-    y: (point[0] - origin[0]) * latScale,
-  };
-}
-
-function fromMetricVector(origin: [number, number], vector: { x: number; y: number }): [number, number] {
-  const latScale = METERS_PER_DEGREE_LAT;
-  const lngScale = Math.max(1, METERS_PER_DEGREE_LAT * Math.cos((origin[0] * Math.PI) / 180));
-  return [origin[0] + vector.y / latScale, origin[1] + vector.x / lngScale];
+  return layers;
 }
 
 function getRoadArrows(road: Road, zoom: number): Array<Array<[number, number]>> {
   if (road.direction === 'twoway') return [];
 
   const path = road.direction === 'backward' ? [...road.path].reverse() : road.path;
-  const origin = path[0];
-  const metersPerPixel = (360 * METERS_PER_DEGREE_LAT * Math.cos((origin[0] * Math.PI) / 180)) / (256 * 2 ** zoom);
+  const metersPerPixel = getMetersPerPixel(path[0][0], zoom);
   const arrowLength = ARROW_LENGTH_PX * metersPerPixel;
   const arrowHalfWidth = (ARROW_WIDTH_PX * metersPerPixel) / 2;
 
-  const points = path.map(point => toMetricVector(origin, point));
-  const segmentLengths = points.slice(1).map((point, index) => Math.hypot(point.x - points[index].x, point.y - points[index].y));
+  const segmentLengths = path.slice(1).map((point, index) => getDistance(path[index], point));
   const totalLength = segmentLengths.reduce((sum, length) => sum + length, 0);
   if (totalLength < arrowLength) return [];
 
@@ -202,57 +152,33 @@ function getRoadArrows(road: Road, zoom: number): Array<Array<[number, number]>>
       segmentIndex++;
     }
 
-    const length = segmentLengths[segmentIndex];
-    if (length === 0) continue;
-    const start = points[segmentIndex];
-    const end = points[segmentIndex + 1];
-    const directionX = (end.x - start.x) / length;
-    const directionY = (end.y - start.y) / length;
-    const centerX = start.x + directionX * (distance - segmentStart);
-    const centerY = start.y + directionY * (distance - segmentStart);
-    const backX = centerX - (directionX * arrowLength) / 2;
-    const backY = centerY - (directionY * arrowLength) / 2;
+    const start = path[segmentIndex];
+    const end = path[segmentIndex + 1];
+    const direction = getDirection(start, end);
+    if (!direction) continue;
+    const progress = (distance - segmentStart) / segmentLengths[segmentIndex];
+    const center: [number, number] = [start[0] + (end[0] - start[0]) * progress, start[1] + (end[1] - start[1]) * progress];
 
     arrows.push([
-      { x: centerX + (directionX * arrowLength) / 2, y: centerY + (directionY * arrowLength) / 2 },
-      { x: backX - directionY * arrowHalfWidth, y: backY + directionX * arrowHalfWidth },
-      { x: centerX - directionX * arrowLength * 0.2, y: centerY - directionY * arrowLength * 0.2 },
-      { x: backX + directionY * arrowHalfWidth, y: backY - directionX * arrowHalfWidth },
-    ].map(vector => fromMetricVector(origin, vector)));
+      offsetPoint(center, direction, arrowLength / 2, 0),
+      offsetPoint(center, direction, -arrowLength / 2, arrowHalfWidth),
+      offsetPoint(center, direction, -arrowLength * 0.2, 0),
+      offsetPoint(center, direction, -arrowLength / 2, -arrowHalfWidth),
+    ]);
   }
 
   return arrows;
 }
 
-function getCarRectangle(lat: number, lng: number, heading: number, lengthMeters: number): Array<[number, number]> {
-  const angleRad = ((0 - heading) * Math.PI) / 180;
-  const cosH = Math.cos(angleRad);
-  const sinH = Math.sin(angleRad);
-
-  const latScale = 1;
-  const lngScale = Math.cos((lat * Math.PI) / 180);
-  const halfLength = lengthMeters / METERS_PER_DEGREE_LAT / 2;
-  const halfWidth = CAR_WIDTH_METERS / METERS_PER_DEGREE_LAT / lngScale / 2;
-
-  const corners = [
-    [-halfLength, -halfWidth],
-    [halfLength, -halfWidth],
-    [halfLength, halfWidth],
-    [-halfLength, halfWidth],
+function getCarRectangle(center: [number, number], direction: Vector, length: number): Array<[number, number]> {
+  const halfLength = length / 2;
+  const halfWidth = CAR_WIDTH_METERS / 2;
+  return [
+    offsetPoint(center, direction, -halfLength, halfWidth),
+    offsetPoint(center, direction, halfLength, halfWidth),
+    offsetPoint(center, direction, halfLength, -halfWidth),
+    offsetPoint(center, direction, -halfLength, -halfWidth),
   ];
-
-  return corners.map(([dLat, dLng]) => {
-    const x = dLng * lngScale;
-    const y = dLat * latScale;
-
-    const rx = x * cosH - y * sinH;
-    const ry = x * sinH + y * cosH;
-
-    return [
-      lat + ry / latScale,
-      lng + rx / lngScale,
-    ];
-  });
 }
 
 function ZoomWatcher({ onZoom }: { onZoom: (z: number) => void }) {
@@ -507,7 +433,7 @@ export default function MapView({
         if (!pos) return null;
         const color = car.color ?? '#3b82f6';
         const fillColor = pos.stopped ? shade(color, -10) : color;
-        const corners = getCarRectangle(pos.lat, pos.lng, pos.heading, car.length ?? DEFAULT_CAR_LENGTH_METERS);
+        const corners = getCarRectangle([pos.lat, pos.lng], pos.direction, car.length ?? DEFAULT_CAR_LENGTH_METERS);
         const isSelected = selectedCarId === car.id;
         return (
           <Polygon
