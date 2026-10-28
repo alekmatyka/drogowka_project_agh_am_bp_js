@@ -38,6 +38,13 @@ const NEXT_ROAD_DIRECTION: Record<RoadDirection, RoadDirection> = {
   backward: 'twoway',
 };
 
+const PLACING_CURSORS: Partial<Record<MapMode, string>> = {
+  nodes: ' placing-node',
+  roads: ' placing-node',
+  placing: ' placing-entry',
+  lights: ' placing-light',
+};
+
 type MapMode = 'idle' | 'nodes' | 'roads' | 'placing' | 'moving' | 'directions' | 'lights' | 'grouping' | 'closures';
 
 interface StoredSetupMap {
@@ -537,12 +544,17 @@ export default function SetupPage() {
     } else if (customIndex >= 0) {
       const node = customNodes[customIndex];
       title = `Własny węzeł ${customIndex + 1}`;
+      const point = node.endPoint ?? node.roadPoint;
       targetId = node.id;
+      items.push({ label: 'Ustaw jako węzeł wjazdu', onSelect: () => setEntryNodes(current => [...current, createEntryNode(point)]) });
+      items.push({ label: 'Dodaj tu światła', onSelect: () => addTrafficLight(point) });
       items.push({ label: node.endPoint ? 'Usuń węzeł z drogą' : 'Usuń węzeł', onSelect: () => removeCustomNodes([node.id]) });
     } else if (entryIndex >= 0) {
       title = `Węzeł wjazdu ${entryIndex + 1}`;
       targetId = entryNodes[entryIndex].id;
       items.push({ label: 'Usuń węzeł wjazdu', onSelect: () => removeEntryNode(entryNodes[entryIndex].id) });
+      const nodeBelow = customNodes.find(node => toPositionKey(node.endPoint ?? node.roadPoint) === toPositionKey(entryNodes[entryIndex].position));
+      if (nodeBelow) items.push({ label: nodeBelow.endPoint ? 'Usuń własny węzeł z drogą' : 'Usuń własny węzeł', onSelect: () => removeCustomNodes([nodeBelow.id]) });
     } else if (road && nearest) {
       title = getRoadName(road.id);
       targetId = road.id;
@@ -996,7 +1008,7 @@ export default function SetupPage() {
         </aside>
 
         <main className="main">
-          <div className="map" ref={mapRef}>
+          <div className={`map${PLACING_CURSORS[mapMode] ?? ''}`} ref={mapRef}>
             {mapPreview ? (
               <MapLayerToggles
                 showRoads={showRoads}
