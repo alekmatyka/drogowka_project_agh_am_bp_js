@@ -42,6 +42,8 @@ const CAR_WIDTH_METERS = 1.8;
 const LIGHT_CONE_LENGTH_METERS = 24;
 const LIGHT_CONE_WIDTH_METERS = 16;
 const LIGHT_CENTER_COLOR = '#3b82f6';
+const LIGHT_HIT_RADIUS_PX = 12;
+const LIGHT_HIT_PATH_OPTIONS = { color: '#111827', weight: 0, opacity: 0, fillOpacity: 0, bubblingMouseEvents: false };
 const LIGHT_CONE_LAYERS = [
   { lengthScale: 1, widthScale: 1, opacity: 0.12 },
   { lengthScale: 0.82, widthScale: 0.78, opacity: 0.18 },
@@ -464,6 +466,14 @@ export default function MapView({
         const state = lightStates?.get(light.id) ?? null;
         const cones = lightCones.get(light.id) ?? [];
         const greenDirectionCount = state ? Math.min(state.greenDirectionX.length, state.greenDirectionY.length) : 0;
+        const tooltip = (
+          <Tooltip direction="top" offset={[0, -6]} permanent={false}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <span>{light.id}</span>
+              {state ? <span>Zielone kierunki: {greenDirectionCount}</span> : null}
+            </div>
+          </Tooltip>
+        );
 
         return (
           <Fragment key={light.id}>
@@ -491,22 +501,26 @@ export default function MapView({
                 weight: 1,
                 fillColor: trafficLightColors?.get(light.id) ?? LIGHT_CENTER_COLOR,
                 fillOpacity: 1,
-                bubblingMouseEvents: !onTrafficLightClick,
               }}
-              eventHandlers={onTrafficLightClick ? {
-                click: event => {
-                  onTrafficLightClick(light.id);
-                  event.originalEvent?.stopPropagation?.();
-                },
-              } : {}}
             >
-              <Tooltip direction="top" offset={[0, -6]} permanent={false}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <span>{light.id}</span>
-                  {state ? <span>Zielone kierunki: {greenDirectionCount}</span> : null}
-                </div>
-              </Tooltip>
+              {onTrafficLightClick ? null : tooltip}
             </CircleMarker>
+            {onTrafficLightClick ? (
+              <CircleMarker
+                center={light.position}
+                radius={LIGHT_HIT_RADIUS_PX}
+                pane={TRAFFIC_LIGHT_PANE}
+                pathOptions={LIGHT_HIT_PATH_OPTIONS}
+                eventHandlers={{
+                  click: event => {
+                    onTrafficLightClick(light.id);
+                    event.originalEvent?.stopPropagation?.();
+                  },
+                }}
+              >
+                {tooltip}
+              </CircleMarker>
+            ) : null}
           </Fragment>
         );
       }) : null}
