@@ -5,7 +5,7 @@ import MapContextMenu, { type MapContextMenuItem } from '../components/MapContex
 import MapLayerToggles from '../components/MapLayerToggles';
 import LightPhasesCard from '../components/LightPhasesCard';
 import PanelHead from '../components/PanelHead';
-import MapView, { type DirectionBadge, type MapContextMenuEvent } from '../components/MapView';
+import MapView, { type DirectionBadge, type MapContextMenuEvent, type PlacementPreview } from '../components/MapView';
 import type { Road, RoadDirection, Simulation, TrafficLight } from '../types/simulation';
 import { applyCustomNodes, createCustomNode, findNearestRoad, getCustomNodePoints, type CustomNode } from '../utils/customNodes';
 import { getDistance } from '../utils/geo';
@@ -36,13 +36,6 @@ const NEXT_ROAD_DIRECTION: Record<RoadDirection, RoadDirection> = {
   twoway: 'forward',
   forward: 'backward',
   backward: 'twoway',
-};
-
-const PLACING_CURSORS: Partial<Record<MapMode, string>> = {
-  nodes: ' placing-node',
-  roads: ' placing-node',
-  placing: ' placing-entry',
-  lights: ' placing-light',
 };
 
 type MapMode = 'idle' | 'nodes' | 'roads' | 'placing' | 'moving' | 'directions' | 'lights' | 'grouping' | 'closures';
@@ -520,7 +513,13 @@ export default function SetupPage() {
     return `${road.name}: otwarta`;
   };
 
+  const isPlacing = mapMode === 'nodes' || mapMode === 'roads' || mapMode === 'placing' || mapMode === 'lights';
+
   const openContextMenu = ({ position, point, metersPerPixel }: MapContextMenuEvent) => {
+    if (isPlacing) {
+      setMapMode('idle');
+      return;
+    }
     const isNear = (target: [number, number], pixels: number) => getDistance(position, target) <= pixels * metersPerPixel;
     const light = trafficLights.find(current => isNear(current.position, 12));
     const entryIndex = entryNodes.findIndex(current => isNear(current.position, 10));
@@ -558,10 +557,10 @@ export default function SetupPage() {
     } else if (road && nearest) {
       title = getRoadName(road.id);
       targetId = road.id;
-      items.push({ label: 'Zmień kierunek', onSelect: () => cycleRoadDirection(road.id) });
       if (roadClosures.has(road.id) || (closableNodes.get(road.id)?.length ?? 0) > 0) {
         items.push({ label: roadClosures.has(road.id) ? 'Otwórz ulicę' : 'Zamknij ulicę', onSelect: () => toggleRoadClosure(road.id) });
       }
+      items.push({ label: 'Zmień kierunek', onSelect: () => cycleRoadDirection(road.id) });
       items.push({ label: 'Dodaj tu światła', onSelect: () => addTrafficLight(position) });
       items.push({ label: 'Dodaj tu węzeł wjazdu', onSelect: () => setEntryNodes(current => [...current, createEntryNode(snapToRoad(position, simulation.roads))]) });
       items.push({ label: 'Dodaj tu własny węzeł', onSelect: () => addCustomNode(nearest.point, false) });
@@ -571,6 +570,16 @@ export default function SetupPage() {
 
     const map = mapRef.current;
     setContextMenu({ point, size: [map?.clientWidth ?? 0, map?.clientHeight ?? 0], title, items, targetId });
+  };
+
+  const getPlacementPreview = (position: [number, number]): PlacementPreview | null => {
+    if (mapMode === 'placing' || mapMode === 'lights') {
+      return { kind: mapMode === 'placing' ? 'entry' : 'light', point: snapToRoad(position, simulation.roads) };
+    }
+    const node = createCustomNode('preview', position, simulation.roads, mapMode === 'roads');
+    if (node) return { kind: 'node', point: node.endPoint ?? node.roadPoint, from: node.endPoint ? node.roadPoint : undefined };
+    const nearest = findNearestRoad(position, simulation.roads);
+    return nearest ? { kind: 'node', point: snapToRoad(nearest.point, simulation.roads), existing: true } : null;
   };
 
   const getSetupError = (): string | null => {
@@ -707,7 +716,7 @@ export default function SetupPage() {
                   <PanelHead
                     title="Własne węzły"
                     meta={customNodes.length > 0 ? customNodes.length : null}
-                    info={'Nowe punkty w siatce dróg, na których można potem postawić światła, węzły wjazdu albo zamknięcie.\nNa drodze: kliknięcie dodaje punkt na najbliższej ulicy.\nZ nową drogą: kliknięcie stawia punkt w tym miejscu i prowadzi do niego nową dwukierunkową drogę od najbliższej ulicy. Jej ślepy koniec silnik traktuje jak węzeł wjazdu.\nWęzły można przeciągać, a prawy przycisk na węźle go usuwa.'}
+                    info={'Nowe punkty w siatce dróg, na których można potem postawić światła, węzły wjazdu albo zamknięcie.\nNa drodze: kliknięcie dodaje punkt na najbliższej ulicy. Pomarańczowa kropka pod kursorem znaczy, że w tym miejscu drogi już jest węzeł i nic nie trzeba dodawać.\nZ nową drogą: kliknięcie stawia punkt w tym miejscu i prowadzi do niego nową dwukierunkową drogę od najbliższej ulicy. Jej ślepy koniec silnik traktuje jak węzeł wjazdu.\nWęzły można przeciągać, a prawy przycisk na węźle go usuwa.'}
                   />
                   <div className="btn-group">
                     <button
@@ -1008,7 +1017,7 @@ export default function SetupPage() {
         </aside>
 
         <main className="main">
-          <div className={`map${PLACING_CURSORS[mapMode] ?? ''}`} ref={mapRef}>
+          <div className="map" ref={mapRef}>
             {mapPreview ? (
               <MapLayerToggles
                 showRoads={showRoads}
@@ -1051,6 +1060,8 @@ export default function SetupPage() {
                 : mapMode === 'grouping' ? toggleGroupLight : mapMode === 'idle' ? selectLight : undefined}
               directionBadges={directionBadges}
               onContextMenu={mapPreview ? openContextMenu : undefined}
+              getPlacementPreview={isPlacing ? getPlacementPreview : undefined}
+              showRoadVertices={isPlacing}
               onCustomNodeMove={moveCustomNode}
               onEntryNodeMove={(id, position) => {
                 setEntryNodes(current => current.map(entryNode => (

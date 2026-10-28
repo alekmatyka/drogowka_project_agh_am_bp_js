@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { CircleMarker, MapContainer, Marker, Polygon, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
-import { divIcon, type DivIcon, type LeafletMouseEvent, type Marker as LeafletMarker } from 'leaflet';
+import { canvas, divIcon, type DivIcon, type LeafletMouseEvent, type Marker as LeafletMarker } from 'leaflet';
 import type { Road, RoadDirection, Simulation, TrafficLightStateSnapshot } from '../types/simulation';
 import type { EntryNodeDraft } from '../utils/mapPreview';
 import { getCarPosition } from '../utils/simulation';
@@ -32,6 +32,15 @@ interface Props {
   directionBadges?: DirectionBadge[];
   lightStates?: Map<string, TrafficLightStateSnapshot>;
   onContextMenu?: (event: MapContextMenuEvent) => void;
+  getPlacementPreview?: (position: [number, number]) => PlacementPreview | null;
+  showRoadVertices?: boolean;
+}
+
+export interface PlacementPreview {
+  kind: 'node' | 'entry' | 'light';
+  point: [number, number];
+  from?: [number, number];
+  existing?: boolean;
 }
 
 export interface MapContextMenuEvent {
@@ -74,6 +83,9 @@ const CUSTOM_NODE_ICON = divIcon({ className: 'custom-node-icon', iconSize: [10,
 const CUSTOM_NODE_HIGHLIGHT_ICON = divIcon({ className: 'custom-node-icon highlighted', iconSize: [12, 12], iconAnchor: [6, 6] });
 const HIGHLIGHT_ROAD_PATH_OPTIONS = { color: HIGHLIGHT_COLOR, weight: 7, opacity: 0.8 };
 const HIGHLIGHT_LIGHT_PATH_OPTIONS = { color: '#111827', weight: 2, fillOpacity: 0 };
+const PREVIEW_FILL_COLORS: Record<PlacementPreview['kind'], string> = { node: '#fff', entry: '#ea580c', light: LIGHT_CENTER_COLOR };
+const ROAD_VERTEX_PATH_OPTIONS = { stroke: false, fillColor: '#1f2328', fillOpacity: 0.45 };
+const PREVIEW_LINE_PATH_OPTIONS = { color: '#111827', weight: 2, opacity: 0.6, dashArray: '6 5' };
 const DIRECTION_OFFSET_PX = 30;
 const DIRECTION_LINE_PATH_OPTIONS = { color: '#6b7280', weight: 3, opacity: 0.6 };
 const ARROW_MIN_ZOOM = 15;
@@ -221,6 +233,32 @@ function ZoomWatcher({ onZoom }: { onZoom: (z: number) => void }) {
   return null;
 }
 
+function PlacementPreviewLayer({ getPreview }: { getPreview: (position: [number, number]) => PlacementPreview | null }) {
+  const [preview, setPreview] = useState<PlacementPreview | null>(null);
+  useMapEvents({
+    mousemove: event => setPreview(getPreview([event.latlng.lat, event.latlng.lng])),
+    mouseout: () => setPreview(null),
+  });
+  if (!preview) return null;
+
+  return (
+    <>
+      {preview.from ? <Polyline positions={[preview.from, preview.point]} interactive={false} pathOptions={PREVIEW_LINE_PATH_OPTIONS} /> : null}
+      <CircleMarker
+        center={preview.point}
+        radius={preview.existing ? 7 : 5}
+        interactive={false}
+        pathOptions={{
+          color: '#111827',
+          weight: 2,
+          fillColor: preview.existing ? HIGHLIGHT_COLOR : PREVIEW_FILL_COLORS[preview.kind],
+          fillOpacity: 0.85,
+        }}
+      />
+    </>
+  );
+}
+
 function MapClickHandler({
   onMapClick,
   onContextMenu,
@@ -336,6 +374,8 @@ export default function MapView({
   directionBadges = [],
   lightStates,
   onContextMenu,
+  getPlacementPreview,
+  showRoadVertices = false,
 }: Props) {
   const { metadata, cars, roads, trafficLights } = simulation;
   const [zoom, setZoom] = useState(metadata.mapZoom);
@@ -370,6 +410,12 @@ export default function MapView({
     });
   };
 
+  const vertexRenderer = useMemo(() => canvas({ pane: ROAD_PANE }), []);
+  const roadVertices = useMemo(
+    () => (showRoadVertices ? [...new Map(roads.flatMap(road => road.path).map(point => [`${point[0]},${point[1]}`, point])).values()] : []),
+    [roads, showRoadVertices],
+  );
+
   const lightCones = useMemo(() => {
     const byId = new Map<string, LightConeLayer[]>();
     trafficLights.forEach(light => {
@@ -394,6 +440,7 @@ export default function MapView({
     >
       <ZoomWatcher onZoom={setZoom} />
       <MapClickHandler onMapClick={onMapClick} onContextMenu={onContextMenu ? event => openContextMenu(event) : undefined} />
+      {getPlacementPreview ? <PlacementPreviewLayer getPreview={getPlacementPreview} /> : null}
       <SelectionFollower position={selectedPosition} minZoom={metadata.mapZoom + 1} />
       <CustomPane name={ROAD_PANE} zIndex={390} />
       <CustomPane name={TRAFFIC_LIGHT_PANE} zIndex={1000} />
@@ -420,6 +467,17 @@ export default function MapView({
           interactive={false}
           pane={ROAD_PANE}
           pathOptions={ROAD_ARROW_PATH_OPTIONS}
+        />
+      )) : null}
+
+      {showRoads ? roadVertices.map(point => (
+        <CircleMarker
+          key={`${point[0]},${point[1]}`}
+          center={point}
+          radius={2}
+          interactive={false}
+          renderer={vertexRenderer}
+          pathOptions={ROAD_VERTEX_PATH_OPTIONS}
         />
       )) : null}
 
