@@ -35,11 +35,11 @@ export default function PlaybackControls({
       </div>
 
       <div className="flex gap-s" style={{ width: 220, flexShrink: 0 }}>
-        <button className="icon" onClick={reset} style={{ flex: 1 }}>Początek</button>
+        <button className="icon" onClick={reset} style={{ flex: 1 }}>POCZĄTEK</button>
         {isPlaying ? (
-          <button className="icon primary" onClick={pause} title="Spacja" style={{ flex: 1 }}>Pauza</button>
+          <button className="icon primary" onClick={pause} title="Spacja" style={{ flex: 1 }}>STOP</button>
         ) : (
-          <button className="icon primary" onClick={play} title="Spacja" style={{ flex: 1 }}>Start</button>
+          <button className="icon primary" onClick={play} title="Spacja" style={{ flex: 1 }}>START</button>
         )}
       </div>
 

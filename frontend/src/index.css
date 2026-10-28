@@ -16,7 +16,7 @@
 
 * { box-sizing: border-box; }
 
-html, body, #root { margin: 0; padding: 0; height: 100%; font-family: system-ui; font-size: 13px; color: var(--text); background: var(--bg); }
+html, body, #root { margin: 0; padding: 0; height: 100%; font-family: system-ui; font-size: 13px; color: var(--text); background: var(--bg); cursor: default; }
 
 h1, h2, h3, h4 { margin: 0; font-size: inherit; font-weight: 600; }
 
@@ -24,17 +24,15 @@ button, input { font: inherit; color: inherit; }
 
 .page { display: flex; flex-direction: column; height: 100vh; width: 100vw; overflow: hidden; }
 
-.header { display: flex; align-items: center; gap: 12px; padding: 0 16px; height: 48px; background: var(--fg); border-bottom: 1px solid var(--border); z-index: 10; flex-shrink: 0; }
+.header { display: flex; align-items: baseline; gap: 12px; padding: 10px 16px 0; height: 48px; background: var(--fg); border-bottom: 1px solid var(--border); z-index: 10; flex-shrink: 0; }
 
-.header h1 { font-size: 16px; }
+.header h1 { font-size: 16px; font-weight: 700; }
 
 .header-meta { font-size: 12px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .header-meta.error { color: var(--red); }
 
-.header-actions { margin-left: auto; display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
-
-.header-label { font-size: 12px; color: var(--muted); margin-right: 6px; }
+.header-actions { margin-left: auto; display: flex; align-items: baseline; gap: 12px; flex-shrink: 0; }
 
 .brand { display: flex; align-items: center; gap: 8px; color: var(--accent); }
 
@@ -58,7 +56,7 @@ button, input { font: inherit; color: inherit; }
 
 .panel-meta { margin-left: auto; font-size: 12px; color: var(--muted); text-align: right; }
 
-.info { position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 15px; height: 15px; border: 1px solid var(--faint); border-radius: 50%; color: var(--muted); font-size: 10px; font-weight: 600; cursor: help; }
+.info { position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 15px; height: 15px; border: 1px solid var(--faint); border-radius: 50%; color: var(--muted); font-size: 10px; font-weight: 600; }
 
 .panel-meta + .info { margin-left: 0; }
 
@@ -96,7 +94,7 @@ button, input { font: inherit; color: inherit; }
 
 input[type="text"],
 input[type="number"],
-input[type="time"] { padding: 4px 7px; border: 1px solid var(--border); border-radius: 3px; font-size: 12px; width: 100%; background: var(--fg); }
+input[type="time"] { cursor: text; padding: 4px 7px; border: 1px solid var(--border); border-radius: 3px; font-size: 12px; width: 100%; background: var(--fg); }
 
 input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 
@@ -243,7 +241,7 @@ button.icon { padding: 6px 10px; display: inline-flex; align-items: center; just
   border-top: 1px solid var(--border-light);
 }
 
-.inline-row.highlighted, .row-label.highlighted { background: var(--highlight); }
+.inline-row.highlighted, .row-label.highlighted, .row.highlighted { background: var(--highlight); }
 
 .inline-row-title {
   flex: 1;
@@ -285,7 +283,7 @@ button.icon { padding: 6px 10px; display: inline-flex; align-items: center; just
 
 .chip-list { display: flex; flex-wrap: wrap; gap: 4px; }
 
-.chip { padding: 1px 6px; border: 1px solid var(--border); border-radius: 3px; font-size: 11px; background: var(--fg); cursor: default; }
+.chip { padding: 1px 6px; border: 1px solid var(--border); border-radius: 3px; font-size: 11px; background: var(--fg); }
 
 .chip.highlighted { background: var(--highlight); border-color: #f59e0b; }
 
@@ -321,3 +319,13 @@ button.icon { padding: 6px 10px; display: inline-flex; align-items: center; just
 }
 
 .leaflet-tooltip { font-size: 11px; padding: 3px 6px; border-radius: 3px; border: 1px solid var(--border); font-family: monospace; }
+
+.map-overlay { position: absolute; top: 10px; right: 10px; z-index: 1000; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); border-radius: 3px; }
+
+.context-menu { position: absolute; z-index: 1100; padding: 4px 0; background: var(--fg); border: 1px solid var(--border); border-radius: 3px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18); }
+
+.context-menu-title { padding: 4px 12px 6px; font-size: 11px; color: var(--muted); border-bottom: 1px solid var(--border-light); margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.context-menu button { display: block; width: 100%; padding: 5px 12px; border: none; border-radius: 0; background: transparent; text-align: left; }
+
+.context-menu button:hover { background: var(--subtle); }

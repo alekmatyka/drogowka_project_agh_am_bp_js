@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import LightGroupCard from '../components/LightGroupCard';
+import MapContextMenu, { type MapContextMenuItem } from '../components/MapContextMenu';
+import MapLayerToggles from '../components/MapLayerToggles';
 import LightPhasesCard from '../components/LightPhasesCard';
 import PanelHead from '../components/PanelHead';
-import MapView, { type DirectionBadge } from '../components/MapView';
+import MapView, { type DirectionBadge, type MapContextMenuEvent } from '../components/MapView';
 import type { Road, RoadDirection, Simulation, TrafficLight } from '../types/simulation';
-import { applyCustomNodes, createCustomNode, getCustomNodePoints, type CustomNode } from '../utils/customNodes';
+import { applyCustomNodes, createCustomNode, findNearestRoad, getCustomNodePoints, type CustomNode } from '../utils/customNodes';
+import { getDistance } from '../utils/geo';
 import { applyRoadDirections, applyRoadPaths, applyTrafficLights, EMPTY_SIMULATION, fromFrameSimulation, isFrameSimulation } from '../utils/frameSimulation';
 import {
   computeLightDirections,
@@ -146,6 +149,7 @@ function isWholeNumberInRange(value: string, min: number, max: number): boolean 
 export default function SetupPage() {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const mapRef = useRef<HTMLDivElement>(null);
 
   const [mapPreview, setMapPreview] = useState<MapPreview | null>(null);
   const [mapFile, setMapFile] = useState<File | null>(null);
@@ -161,6 +165,8 @@ export default function SetupPage() {
   const [roadClosures, setRoadClosures] = useState<Map<string, string>>(new Map());
   const [mapMode, setMapMode] = useState<MapMode>('idle');
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  const [contextMenu, setContextMenu] = useState<{ point: [number, number]; size: [number, number]; title: string; items: MapContextMenuItem[]; targetId: string | null } | null>(null);
+  const closeContextMenu = useCallback(() => setContextMenu(null), []);
   const [initialVehicles, setInitialVehicles] = useState('10');
   const [spawnInterval, setSpawnInterval] = useState('3.0');
   const [showRoads, setShowRoads] = useState(true);
@@ -276,7 +282,7 @@ export default function SetupPage() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || contextMenu) return;
       if (mapMode !== 'idle') {
         setMapMode('idle');
       } else {
@@ -286,7 +292,7 @@ export default function SetupPage() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mapMode]);
+  }, [contextMenu, mapMode]);
 
   const hoverProps = (id: string) => ({
     onMouseEnter: () => setHighlightedId(id),
@@ -476,6 +482,48 @@ export default function SetupPage() {
     return `${road.name}: otwarta`;
   };
 
+  const openContextMenu = ({ position, point, metersPerPixel }: MapContextMenuEvent) => {
+    const isNear = (target: [number, number], pixels: number) => getDistance(position, target) <= pixels * metersPerPixel;
+    const light = trafficLights.find(current => isNear(current.position, 12));
+    const entryIndex = entryNodes.findIndex(current => isNear(current.position, 10));
+    const nearest = findNearestRoad(position, simulation.roads);
+    const road = nearest && nearest.distance <= 10 * metersPerPixel ? roadsById.get(nearest.roadId) : undefined;
+    const items: MapContextMenuItem[] = [];
+    let title = 'Mapa';
+    let targetId: string | null = null;
+
+    if (light) {
+      const group = currentLightGroups.find(current => current.lightIds.includes(light.id));
+      title = `Światła ${getLightLabel(light.id)}`;
+      targetId = light.id;
+      items.push({ label: group ? 'Pokaż grupę' : 'Ustaw fazy', onSelect: () => { setMapMode('idle'); selectLight(light.id); } });
+      if (selectedGroup) {
+        const inGroup = selectedGroup.lightIds.includes(light.id);
+        items.push({ label: `${inGroup ? 'Usuń z grupy' : 'Dodaj do grupy'} ${selectedGroupIndex + 1}`, onSelect: () => toggleGroupLight(light.id) });
+      }
+      items.push({ label: 'Usuń światła', onSelect: () => removeTrafficLight(light.id) });
+    } else if (entryIndex >= 0) {
+      title = `Węzeł wjazdu ${entryIndex + 1}`;
+      targetId = entryNodes[entryIndex].id;
+      items.push({ label: 'Usuń węzeł wjazdu', onSelect: () => removeEntryNode(entryNodes[entryIndex].id) });
+    } else if (road && nearest) {
+      title = getRoadName(road.id);
+      targetId = road.id;
+      items.push({ label: 'Zmień kierunek', onSelect: () => cycleRoadDirection(road.id) });
+      if (roadClosures.has(road.id) || (closableNodes.get(road.id)?.length ?? 0) > 0) {
+        items.push({ label: roadClosures.has(road.id) ? 'Otwórz ulicę' : 'Zamknij ulicę', onSelect: () => toggleRoadClosure(road.id) });
+      }
+      items.push({ label: 'Dodaj tu światła', onSelect: () => addTrafficLight(position) });
+      items.push({ label: 'Dodaj tu węzeł wjazdu', onSelect: () => setEntryNodes(current => [...current, createEntryNode(snapToRoad(position, simulation.roads))]) });
+      items.push({ label: 'Dodaj tu własny węzeł', onSelect: () => addCustomNode(nearest.point) });
+    } else {
+      items.push({ label: 'Dodaj węzeł z nową drogą', onSelect: () => addCustomNode(position) });
+    }
+
+    const map = mapRef.current;
+    setContextMenu({ point, size: [map?.clientWidth ?? 0, map?.clientHeight ?? 0], title, items, targetId });
+  };
+
   const getSetupError = (): string | null => {
     for (const [index, group] of currentLightGroups.entries()) {
       if (group.lightIds.length > 0 && group.phases.length === 0) return `Grupa ${index + 1} nie ma żadnej fazy.`;
@@ -592,19 +640,10 @@ export default function SetupPage() {
         <div className="brand">
           <h1>Drogówka</h1>
         </div>
-        <span className={`header-meta${error ? ' error' : ''}`}>
-          {error || (isMapLoading ? 'Wczytywanie mapy...' : mapFile?.name ?? 'Brak mapy')}
-        </span>
         <div className="header-actions">
-          {mapPreview ? (
-            <div className="flex" style={{ alignItems: 'center' }}>
-              <span className="header-label">Warstwy</span>
-              <div className="btn-group">
-                <button type="button" className={`small${showRoads ? ' active' : ''}`} onClick={() => setShowRoads(value => !value)}>Drogi</button>
-                <button type="button" className={`small${showTrafficLights ? ' active' : ''}`} onClick={() => setShowTrafficLights(value => !value)}>Światła</button>
-              </div>
-            </div>
-          ) : null}
+          <span className={`header-meta${error ? ' error' : ''}`}>
+            {error || `Mapa: ${isMapLoading ? 'wczytywanie...' : mapFile?.name ?? 'brak'}`}
+          </span>
           <button type="button" onClick={() => fileInputRef.current?.click()}>Wczytaj mapę</button>
           <input ref={fileInputRef} type="file" accept=".geojson,application/json" onChange={handleMapFileChange} hidden />
         </div>
@@ -914,7 +953,16 @@ export default function SetupPage() {
         </aside>
 
         <main className="main">
-          <div className="map">
+          <div className="map" ref={mapRef}>
+            {mapPreview ? (
+              <MapLayerToggles
+                showRoads={showRoads}
+                showTrafficLights={showTrafficLights}
+                onToggleRoads={() => setShowRoads(value => !value)}
+                onToggleTrafficLights={() => setShowTrafficLights(value => !value)}
+              />
+            ) : null}
+            {contextMenu ? <MapContextMenu point={contextMenu.point} size={contextMenu.size} title={contextMenu.title} items={contextMenu.items} onClose={closeContextMenu} /> : null}
             <MapView
               key={mapPreview?.simulation.metadata.name ?? 'empty-map'}
               simulation={simulation}
@@ -924,7 +972,7 @@ export default function SetupPage() {
               entryNodes={entryNodes}
               entryNodeDragEnabled={mapMode === 'moving'}
               customNodes={customNodes.map(node => ({ id: node.id, position: node.endPoint ?? node.roadPoint }))}
-              highlightedId={highlightedId}
+              highlightedId={contextMenu?.targetId ?? highlightedId}
               onEntryNodeHover={setHighlightedId}
               onMapClick={position => {
                 if (mapMode === 'nodes') {
@@ -947,6 +995,7 @@ export default function SetupPage() {
                 ? removeTrafficLight
                 : mapMode === 'grouping' ? toggleGroupLight : mapMode === 'idle' ? selectLight : undefined}
               directionBadges={directionBadges}
+              onContextMenu={mapPreview ? openContextMenu : undefined}
               onEntryNodeMove={(id, position) => {
                 setEntryNodes(current => current.map(entryNode => (
                   entryNode.id === id

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { CircleMarker, MapContainer, Marker, Polygon, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
-import { divIcon, type DivIcon, type Marker as LeafletMarker } from 'leaflet';
+import { divIcon, type DivIcon, type LeafletMouseEvent, type Marker as LeafletMarker } from 'leaflet';
 import type { Road, RoadDirection, Simulation, TrafficLightStateSnapshot } from '../types/simulation';
 import type { EntryNodeDraft } from '../utils/mapPreview';
 import { getCarPosition } from '../utils/simulation';
@@ -30,6 +30,13 @@ interface Props {
   onTrafficLightClick?: (id: string) => void;
   directionBadges?: DirectionBadge[];
   lightStates?: Map<string, TrafficLightStateSnapshot>;
+  onContextMenu?: (event: MapContextMenuEvent) => void;
+}
+
+export interface MapContextMenuEvent {
+  position: [number, number];
+  point: [number, number];
+  metersPerPixel: number;
 }
 
 export interface DirectionBadge {
@@ -213,9 +220,16 @@ function ZoomWatcher({ onZoom }: { onZoom: (z: number) => void }) {
   return null;
 }
 
-function MapClickHandler({ onMapClick }: { onMapClick?: (position: [number, number]) => void }) {
+function MapClickHandler({
+  onMapClick,
+  onContextMenu,
+}: {
+  onMapClick?: (position: [number, number]) => void;
+  onContextMenu?: (event: LeafletMouseEvent) => void;
+}) {
   useMapEvents({
     click: event => onMapClick?.([event.latlng.lat, event.latlng.lng]),
+    contextmenu: event => onContextMenu?.(event),
   });
   return null;
 }
@@ -265,10 +279,12 @@ function RoadHitLines({
   roads,
   onRoadClick,
   roadLabel,
+  onContextMenu,
 }: {
   roads: Road[];
   onRoadClick: (id: string) => void;
   roadLabel: (road: Road) => string;
+  onContextMenu: (event: LeafletMouseEvent) => void;
 }) {
   const [hoveredRoadId, setHoveredRoadId] = useState<string | null>(null);
 
@@ -284,6 +300,7 @@ function RoadHitLines({
         },
         mouseover: () => setHoveredRoadId(road.id),
         mouseout: () => setHoveredRoadId(current => (current === road.id ? null : current)),
+        contextmenu: onContextMenu,
       }}
     >
       <Tooltip sticky direction="top" offset={[0, -6]}>
@@ -316,6 +333,7 @@ export default function MapView({
   onTrafficLightClick,
   directionBadges = [],
   lightStates,
+  onContextMenu,
 }: Props) {
   const { metadata, cars, roads, trafficLights } = simulation;
   const [zoom, setZoom] = useState(metadata.mapZoom);
@@ -341,6 +359,15 @@ export default function MapView({
     return [pos.lat, pos.lng] as [number, number];
   }, [cars, currentTick, selectedCarId, tickProgress]);
 
+  const openContextMenu = (event: LeafletMouseEvent, position?: [number, number]) => {
+    const target: [number, number] = position ?? [event.latlng.lat, event.latlng.lng];
+    onContextMenu?.({
+      position: target,
+      point: [event.containerPoint.x, event.containerPoint.y],
+      metersPerPixel: getMetersPerPixel(target[0], zoom),
+    });
+  };
+
   const lightCones = useMemo(() => {
     const byId = new Map<string, LightConeLayer[]>();
     trafficLights.forEach(light => {
@@ -364,7 +391,7 @@ export default function MapView({
       attributionControl
     >
       <ZoomWatcher onZoom={setZoom} />
-      <MapClickHandler onMapClick={onMapClick} />
+      <MapClickHandler onMapClick={onMapClick} onContextMenu={onContextMenu ? event => openContextMenu(event) : undefined} />
       <SelectionFollower position={selectedPosition} minZoom={metadata.mapZoom + 1} />
       <CustomPane name={ROAD_PANE} zIndex={390} />
       <CustomPane name={TRAFFIC_LIGHT_PANE} zIndex={1000} />
@@ -404,7 +431,7 @@ export default function MapView({
         />
       )) : null}
 
-      {showRoads && onRoadClick ? <RoadHitLines roads={roads} onRoadClick={onRoadClick} roadLabel={roadLabel} /> : null}
+      {showRoads && onRoadClick ? <RoadHitLines roads={roads} onRoadClick={onRoadClick} roadLabel={roadLabel} onContextMenu={event => openContextMenu(event)} /> : null}
 
       {highlightedId ? roads.filter(road => road.id === highlightedId).map(road => (
         <Polyline
@@ -453,6 +480,7 @@ export default function MapView({
             },
             mouseover: () => onEntryNodeHover?.(entryNode.id),
             mouseout: () => onEntryNodeHover?.(null),
+            contextmenu: event => openContextMenu(event, entryNode.position),
             dragend: event => {
               if (!onEntryNodeMove) return;
               const marker = event.target as LeafletMarker;
@@ -567,6 +595,7 @@ export default function MapView({
                     onTrafficLightClick(light.id);
                     event.originalEvent?.stopPropagation?.();
                   },
+                  contextmenu: event => openContextMenu(event, light.position),
                 }}
               >
                 {tooltip}

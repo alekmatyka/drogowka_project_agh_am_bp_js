@@ -18,12 +18,17 @@ interface RoadProjection {
 const ROAD_NODE_MAX_DISTANCE_METERS = 12;
 const VERTEX_SNAP_METERS = 2;
 
-export function createCustomNode(id: string, position: [number, number], roads: Road[]): CustomNode | null {
+export function findNearestRoad(position: [number, number], roads: Road[]): RoadProjection | null {
   let nearest: RoadProjection | null = null;
   for (const road of roads) {
     const projection = projectOnPath(position, road.path);
     if (projection && (!nearest || projection.distance < nearest.distance)) nearest = { ...projection, roadId: road.id };
   }
+  return nearest;
+}
+
+export function createCustomNode(id: string, position: [number, number], roads: Road[]): CustomNode | null {
+  const nearest = findNearestRoad(position, roads);
   if (!nearest) return null;
 
   const path = roads.find(road => road.id === nearest.roadId)!.path;

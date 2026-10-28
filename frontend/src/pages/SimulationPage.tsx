@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import MapLayerToggles from '../components/MapLayerToggles';
 import MapView from '../components/MapView';
 import PlaybackControls from '../components/PlaybackControls';
 import { usePlayback } from '../hooks/usePlayback';
@@ -62,6 +63,7 @@ export default function SimulationPage() {
   const [showRoads, setShowRoads] = useState(true);
   const [showTrafficLights, setShowTrafficLights] = useState(true);
   const [selectedCarId, setSelectedCarId] = useState<string | null>(null);
+  const [highlightedLightId, setHighlightedLightId] = useState<string | null>(null);
   const [trafficLightStates, setTrafficLightStates] = useState<TrafficLightStateSnapshot[]>([]);
   const { metadata, cars, roads, trafficLights, roadClosures = [] } = simulation;
 
@@ -225,17 +227,10 @@ export default function SimulationPage() {
         <div className="brand">
           <h1>Drogówka</h1>
         </div>
-        <span className={`header-meta${loadError ? ' error' : ''}`}>
-          {loadError || (fileName ? `Plik: ${fileName}` : metadata.name === 'empty' ? 'Brak symulacji' : 'Wynik z serwera')}
-        </span>
         <div className="header-actions">
-          <div className="flex" style={{ alignItems: 'center' }}>
-            <span className="header-label">Warstwy</span>
-            <div className="btn-group">
-              <button className={`small${showRoads ? ' active' : ''}`} onClick={() => setShowRoads(s => !s)}>Drogi</button>
-              <button className={`small${showTrafficLights ? ' active' : ''}`} onClick={() => setShowTrafficLights(s => !s)}>Światła</button>
-            </div>
-          </div>
+          <span className={`header-meta${loadError ? ' error' : ''}`}>
+            {loadError || `Symulacja: ${fileName || (metadata.name === 'empty' ? 'brak' : 'wynik z serwera')}`}
+          </span>
           <button type="button" title="Zapisany plik simulation-*.json" onClick={() => fileInputRef.current?.click()}>Wczytaj z pliku</button>
           <input ref={fileInputRef} type="file" accept="application/json" onChange={onFileChange} hidden />
         </div>
@@ -265,7 +260,12 @@ export default function SimulationPage() {
                   if (!state) return null;
                   const greenIds = getGreenDirectionIds(state, lightDirections.get(light.id)?.directions ?? []);
                   return (
-                    <div key={light.id} className="row">
+                    <div
+                      key={light.id}
+                      className={`row${highlightedLightId === light.id ? ' highlighted' : ''}`}
+                      onMouseEnter={() => setHighlightedLightId(light.id)}
+                      onMouseLeave={() => setHighlightedLightId(null)}
+                    >
                       <span className="row-label text-mono" title={light.id}>{getLightLabel(light.id)}</span>
                       <span className="text-mono" style={{ flexShrink: 0, color: greenIds.length > 0 ? '#15803d' : 'var(--muted)' }}>
                         {greenIds.length > 0 ? `zielone: ${greenIds.join(', ')}` : 'czerwone'}
@@ -276,9 +276,9 @@ export default function SimulationPage() {
               </div>
             </section>
 
-            <section className="panel">
+            <section className="panel" style={{ flex: '1 0 240px', display: 'flex', flexDirection: 'column' }}>
               <PanelHead title="Pojazdy" meta={inactiveCount > 0 ? `poza mapą: ${inactiveCount}` : null} />
-              <div className="car-list">
+              <div className="car-list" style={{ flex: '1 1 0', height: 'auto' }}>
                 {visibleCars.map(({ car, pos }) => (
                   <button
                     key={car.id}
@@ -312,6 +312,12 @@ export default function SimulationPage() {
 
         <main className="main" style={{ display: 'flex', flexDirection: 'column' }}>
           <div className="map" style={{ flex: 1 }}>
+            <MapLayerToggles
+              showRoads={showRoads}
+              showTrafficLights={showTrafficLights}
+              onToggleRoads={() => setShowRoads(value => !value)}
+              onToggleTrafficLights={() => setShowTrafficLights(value => !value)}
+            />
             <MapView
               simulation={simulation}
               currentTick={playback.currentTick}
@@ -323,6 +329,7 @@ export default function SimulationPage() {
               onMapClick={() => clearSelection()}
               closedRoadIds={closedRoadIds}
               lightStates={currentLightStates}
+              highlightedId={highlightedLightId}
             />
           </div>
           <PlaybackControls
