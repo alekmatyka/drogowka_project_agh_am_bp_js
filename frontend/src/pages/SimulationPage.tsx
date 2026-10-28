@@ -10,6 +10,14 @@ import { computeLightDirections, type LightDirection } from '../utils/trafficLig
 
 type VisibleCar = { car: Car; pos: InterpolatedPosition };
 
+function getAverage(values: number[]): number | null {
+  return values.length > 0 ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+}
+
+function formatSpeed(speed: number | null): string {
+  return speed === null ? '-' : `${Math.round(speed * 3.6)} km/h`;
+}
+
 const INTERACTIVE_ROLES = new Set(['button', 'textbox', 'slider', 'combobox', 'listbox', 'option']);
 
 const isInteractiveElement = (el: HTMLElement | null) => {
@@ -151,6 +159,11 @@ export default function SimulationPage() {
   );
 
   const activeCount = visibleCars.length;
+  const currentAverageSpeed = getAverage(visibleCars.flatMap(({ pos }) => (pos.speed !== undefined ? [pos.speed] : [])));
+  const runAverageSpeed = useMemo(
+    () => getAverage(cars.flatMap(car => car.positions.flatMap(snapshot => (snapshot[3] !== undefined ? [snapshot[3]] : [])))),
+    [cars],
+  );
   const inactiveCount = activeCars.length - activeCount;
   const selectedVisibleCarId = selectedCarId && visibleCars.some(({ car }) => car.id === selectedCarId)
     ? selectedCarId
@@ -222,6 +235,8 @@ export default function SimulationPage() {
             <h2>Ogólne</h2>
             <div className="row"><span>Aktywne pojazdy</span><span className="text-mono">{activeCount}</span></div>
             <div className="row"><span>Pojazdów łącznie</span><span className="text-mono">{cars.length}</span></div>
+            <div className="row"><span>Średnia prędkość teraz</span><span className="text-mono">{formatSpeed(currentAverageSpeed)}</span></div>
+            <div className="row"><span>Średnia prędkość w symulacji</span><span className="text-mono">{formatSpeed(runAverageSpeed)}</span></div>
             <div className="row"><span>Odcinków dróg</span><span className="text-mono">{roads.length}</span></div>
             <div className="row"><span>Świateł</span><span className="text-mono">{trafficLights.length}</span></div>
             {roadClosures.length > 0 ? (
