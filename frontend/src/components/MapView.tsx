@@ -15,6 +15,7 @@ interface Props {
   showRoads?: boolean;
   showTrafficLights?: boolean;
   entryNodes?: EntryNodeDraft[];
+  customNodes?: [number, number][];
   entryNodeDragEnabled?: boolean;
   selectedCarId?: string | null;
   onCarSelect?: (id: string) => void;
@@ -58,6 +59,7 @@ const ROAD_ARROW_PATH_OPTIONS = { color: ROAD_COLOR, weight: 0, opacity: 0, fill
 const ROAD_HIT_PATH_OPTIONS = { color: '#f59e0b', weight: 14, opacity: 0, bubblingMouseEvents: false };
 const ROAD_HIT_HOVER_PATH_OPTIONS = { ...ROAD_HIT_PATH_OPTIONS, opacity: 0.45 };
 const CLOSED_ROAD_PATH_OPTIONS = { color: '#dc2626', weight: 5, opacity: 0.85, dashArray: '8 6' };
+const CUSTOM_NODE_PATH_OPTIONS = { color: '#111827', weight: 1, fillColor: '#fff', fillOpacity: 1 };
 const DIRECTION_OFFSET_PX = 30;
 const DIRECTION_LINE_PATH_OPTIONS = { color: '#6b7280', weight: 3, opacity: 0.6 };
 const ARROW_MIN_ZOOM = 15;
@@ -283,6 +285,7 @@ export default function MapView({
   showRoads = true,
   showTrafficLights = true,
   entryNodes = [],
+  customNodes = [],
   entryNodeDragEnabled = false,
   selectedCarId = null,
   onCarSelect,
@@ -384,6 +387,16 @@ export default function MapView({
       )) : null}
 
       {showRoads && onRoadClick ? <RoadHitLines roads={roads} onRoadClick={onRoadClick} roadLabel={roadLabel} /> : null}
+
+      {customNodes.map(position => (
+        <CircleMarker
+          key={`${position[0]},${position[1]}`}
+          center={position}
+          radius={4}
+          interactive={false}
+          pathOptions={CUSTOM_NODE_PATH_OPTIONS}
+        />
+      ))}
 
       {directionBadgePositions.map(({ badge, position }) => (
         <Fragment key={badge.id}>

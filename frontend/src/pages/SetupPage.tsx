@@ -4,7 +4,8 @@ import LightGroupCard from '../components/LightGroupCard';
 import LightPhasesCard from '../components/LightPhasesCard';
 import MapView, { type DirectionBadge } from '../components/MapView';
 import type { Road, RoadDirection, Simulation, TrafficLight } from '../types/simulation';
-import { applyRoadDirections, applyTrafficLights, EMPTY_SIMULATION, fromFrameSimulation, isFrameSimulation } from '../utils/frameSimulation';
+import { applyCustomNodes, createCustomNode, getCustomNodePoints, type CustomNode } from '../utils/customNodes';
+import { applyRoadDirections, applyRoadPaths, applyTrafficLights, EMPTY_SIMULATION, fromFrameSimulation, isFrameSimulation } from '../utils/frameSimulation';
 import {
   computeLightDirections,
   getGroupLightPhases,
@@ -32,7 +33,7 @@ const NEXT_ROAD_DIRECTION: Record<RoadDirection, RoadDirection> = {
   backward: 'twoway',
 };
 
-type MapMode = 'idle' | 'placing' | 'moving' | 'directions' | 'lights' | 'grouping' | 'closures';
+type MapMode = 'idle' | 'nodes' | 'placing' | 'moving' | 'directions' | 'lights' | 'grouping' | 'closures';
 
 interface StoredSetupMap {
   fileName: string;
@@ -83,6 +84,10 @@ function createGroupPhase(): LightGroupPhaseDraft {
     duration: String(DEFAULT_PHASE_DURATION),
     lights: {},
   };
+}
+
+function withoutKeys<T>(map: Map<string, T>, keys: Set<string>): Map<string, T> {
+  return new Map([...map].filter(([key]) => !keys.has(key)));
 }
 
 function toggleId(ids: number[], id: number): number[] {
@@ -147,6 +152,7 @@ export default function SetupPage() {
   const [mapFile, setMapFile] = useState<File | null>(null);
   const [mapSource, setMapSource] = useState<Record<string, unknown> | null>(null);
   const [entryNodes, setEntryNodes] = useState<EntryNodeDraft[]>([]);
+  const [customNodes, setCustomNodes] = useState<CustomNode[]>([]);
   const [roadDirections, setRoadDirections] = useState<Map<string, RoadDirection>>(new Map());
   const [trafficLights, setTrafficLights] = useState<TrafficLight[]>([]);
   const [lightPhases, setLightPhases] = useState<Map<string, LightPhaseDraft[]>>(new Map());
@@ -164,17 +170,19 @@ export default function SetupPage() {
   const [error, setError] = useState('');
   const [runError, setRunError] = useState('');
 
-  const simulation = useMemo<Simulation>(() => {
-    const preview = mapPreview?.simulation ?? EMPTY_SIMULATION;
-    return {
-      ...preview,
-      roads: roadDirections.size === 0 ? preview.roads : preview.roads.map(road => {
-        const direction = roadDirections.get(road.id);
-        return direction ? { ...road, direction } : road;
-      }),
-      trafficLights,
-    };
-  }, [mapPreview, roadDirections, trafficLights]);
+  const baseRoads = useMemo(
+    () => applyCustomNodes(mapPreview?.simulation.roads ?? [], customNodes),
+    [customNodes, mapPreview],
+  );
+
+  const simulation = useMemo<Simulation>(() => ({
+    ...(mapPreview?.simulation ?? EMPTY_SIMULATION),
+    roads: roadDirections.size === 0 ? baseRoads : baseRoads.map(road => {
+      const direction = roadDirections.get(road.id);
+      return direction ? { ...road, direction } : road;
+    }),
+    trafficLights,
+  }), [baseRoads, mapPreview, roadDirections, trafficLights]);
 
   const lightDirections = useMemo(
     () => computeLightDirections(simulation.roads, simulation.trafficLights),
@@ -213,7 +221,7 @@ export default function SetupPage() {
 
   const roadsById = useMemo(() => new Map(simulation.roads.map(road => [road.id, road])), [simulation.roads]);
   const closedRoadIds = useMemo(() => new Set(roadClosures.keys()), [roadClosures]);
-  const closableNodes = useMemo(() => getClosableNodes(mapPreview?.simulation.roads ?? []), [mapPreview]);
+  const closableNodes = useMemo(() => getClosableNodes(baseRoads), [baseRoads]);
   const otherEventCount = useMemo(() => countOtherEvents(mapSource?.events, closableNodes), [closableNodes, mapSource]);
 
   const lightChanges = useMemo(() => {
@@ -277,6 +285,7 @@ export default function SetupPage() {
     setMapPreview(null);
     setMapSource(null);
     setEntryNodes([]);
+    setCustomNodes([]);
     setRoadDirections(new Map());
     setTrafficLights([]);
     setLightPhases(new Map());
@@ -314,7 +323,7 @@ export default function SetupPage() {
   };
 
   const cycleRoadDirection = (roadId: string) => {
-    const originalRoad = mapPreview?.simulation.roads.find(road => road.id === roadId);
+    const originalRoad = baseRoads.find(road => road.id === roadId);
     if (!originalRoad) return;
 
     setRoadDirections(current => {
@@ -327,6 +336,32 @@ export default function SetupPage() {
       }
       return next;
     });
+  };
+
+  const addCustomNode = (position: [number, number]) => {
+    const node = createCustomNode(createId('custom-node'), position, simulation.roads);
+    if (node) setCustomNodes(current => [...current, node]);
+  };
+
+  const removeCustomNodes = (nodeIds: string[]) => {
+    const removedIds = new Set(nodeIds);
+    for (const node of customNodes) {
+      if (removedIds.has(node.roadId)) removedIds.add(node.id);
+    }
+    const remaining = customNodes.filter(node => !removedIds.has(node.id));
+    const vertexKeys = new Set(applyCustomNodes(mapPreview?.simulation.roads ?? [], remaining).flatMap(road => road.path.map(toPositionKey)));
+    const removedKeys = new Set(customNodes
+      .filter(node => removedIds.has(node.id))
+      .flatMap(getCustomNodePoints)
+      .map(toPositionKey)
+      .filter(key => !vertexKeys.has(key)));
+    const isKept = (position: [number, number]) => !removedKeys.has(toPositionKey(position));
+
+    setCustomNodes(remaining);
+    setEntryNodes(current => current.filter(entryNode => isKept(entryNode.position)));
+    setTrafficLights(current => current.filter(light => isKept(light.position)));
+    setRoadDirections(current => withoutKeys(current, removedIds));
+    setRoadClosures(current => withoutKeys(current, removedIds));
   };
 
   const addTrafficLight = (position: [number, number]) => {
@@ -415,7 +450,7 @@ export default function SetupPage() {
     });
   };
 
-  const getRoadClosureName = (roadId: string) => {
+  const getRoadName = (roadId: string) => {
     const name = roadsById.get(roadId)?.name;
     return name && name !== roadId ? name : 'Ulica bez nazwy';
   };
@@ -478,8 +513,10 @@ export default function SetupPage() {
 
     try {
       const formData = new FormData();
+      const originalRoads = new Set(mapPreview.simulation.roads);
+      const editedRoads = baseRoads.filter(road => !originalRoads.has(road));
       const editedMap: Record<string, unknown> = {
-        ...applyTrafficLights(applyRoadDirections(mapSource, roadDirections), trafficLights),
+        ...applyTrafficLights(applyRoadDirections(applyRoadPaths(mapSource, editedRoads), roadDirections), trafficLights),
         entry_nodes: serializeEntryNodes(entryNodes),
         traffic_lights: serializeTrafficLightOptions(trafficLights, lightDirections, lightPhases, currentLightGroups),
       };
@@ -581,6 +618,40 @@ export default function SetupPage() {
                     Światła
                   </button>
                 </div>
+              </section>
+
+              <section className="panel">
+                <h2>Własne węzły</h2>
+                <div className="text-sm gray-light" style={{ marginBottom: 10 }}>
+                  {customNodes.length > 0 ? formatCount(customNodes.length, 'własny węzeł', 'własne węzły', 'własnych węzłów') : 'Brak własnych węzłów'}
+                </div>
+                <div className="btn-group" style={{ marginBottom: 10 }}>
+                  <button
+                    type="button"
+                    className={mapMode === 'nodes' ? 'active' : ''}
+                    onClick={() => setMapMode(current => current === 'nodes' ? 'idle' : 'nodes')}
+                    disabled={simulation.roads.length === 0}
+                  >
+                    Dodaj na mapie
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeCustomNodes(customNodes.map(node => node.id))}
+                    disabled={customNodes.length === 0}
+                  >
+                    Wyczyść
+                  </button>
+                </div>
+                {mapMode === 'nodes' ? <div className="text-sm gray-light" style={{ marginBottom: 10 }}>Kliknij ulicę, aby dodać na niej węzeł, albo miejsce obok ulic, aby dodać węzeł z nową drogą do najbliższej ulicy.</div> : null}
+                {customNodes.map((node, index) => (
+                  <div key={node.id} className="inline-row">
+                    <div className="inline-row-title">
+                      <div className="entry-node-title">Węzeł {index + 1}</div>
+                      <div className="entry-node-meta">{node.endPoint ? 'nowa droga od' : 'na'}: {getRoadName(node.roadId)}</div>
+                    </div>
+                    <button type="button" className="small" onClick={() => removeCustomNodes([node.id])}>Usuń</button>
+                  </div>
+                ))}
               </section>
 
               <section className="panel">
@@ -816,7 +887,7 @@ export default function SetupPage() {
                 {[...roadClosures].map(([roadId, time]) => (
                   <div key={roadId} className="inline-row">
                     <div className="inline-row-title">
-                      <div className="entry-node-title">{getRoadClosureName(roadId)}</div>
+                      <div className="entry-node-title">{getRoadName(roadId)}</div>
                       <div className="entry-node-meta text-mono">{roadId}</div>
                     </div>
                     <span className="text-sm gray">od</span>
@@ -871,7 +942,12 @@ export default function SetupPage() {
               showTrafficLights={showTrafficLights}
               entryNodes={entryNodes}
               entryNodeDragEnabled={mapMode === 'moving'}
+              customNodes={customNodes.map(node => node.endPoint ?? node.roadPoint)}
               onMapClick={position => {
+                if (mapMode === 'nodes') {
+                  addCustomNode(position);
+                  return;
+                }
                 if (mapMode === 'lights') {
                   addTrafficLight(position);
                   return;

@@ -222,6 +222,30 @@ export function applyRoadDirections(
   return { ...model, features };
 }
 
+export function applyRoadPaths(model: Record<string, unknown>, roads: Road[]): Record<string, unknown> {
+  if (roads.length === 0 || !Array.isArray(model.features)) return model;
+
+  const pending = new Map(roads.map(road => [road.id, road]));
+  const features = model.features.map((feature, index) => {
+    if (!feature || typeof feature !== 'object') return feature;
+    const f = feature as Record<string, unknown>;
+    const road = pending.get(getRoadId(asRecord(f.properties), index));
+    if (!road || asRecord(f.geometry)?.type !== 'LineString') return feature;
+    pending.delete(road.id);
+    return { ...f, geometry: { type: 'LineString', coordinates: road.path.map(point => [point[1], point[0]]) } };
+  });
+
+  for (const road of pending.values()) {
+    features.push({
+      type: 'Feature',
+      properties: { '@id': road.id, highway: 'residential' },
+      geometry: { type: 'LineString', coordinates: road.path.map(point => [point[1], point[0]]) },
+    });
+  }
+
+  return { ...model, features };
+}
+
 export function applyTrafficLights(model: Record<string, unknown>, lights: TrafficLight[]): Record<string, unknown> {
   if (!Array.isArray(model.features)) return model;
 
