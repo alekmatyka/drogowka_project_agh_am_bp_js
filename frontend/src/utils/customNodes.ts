@@ -15,7 +15,6 @@ interface RoadProjection {
   distance: number;
 }
 
-const ROAD_NODE_MAX_DISTANCE_METERS = 12;
 const VERTEX_SNAP_METERS = 2;
 
 export function findNearestRoad(position: [number, number], roads: Road[]): RoadProjection | null {
@@ -27,7 +26,7 @@ export function findNearestRoad(position: [number, number], roads: Road[]): Road
   return nearest;
 }
 
-export function createCustomNode(id: string, position: [number, number], roads: Road[]): CustomNode | null {
+export function createCustomNode(id: string, position: [number, number], roads: Road[], withRoad: boolean): CustomNode | null {
   const nearest = findNearestRoad(position, roads);
   if (!nearest) return null;
 
@@ -35,9 +34,8 @@ export function createCustomNode(id: string, position: [number, number], roads: 
   const vertex = [path[nearest.segmentIndex], path[nearest.segmentIndex + 1]]
     .find(point => getDistance(point, nearest.point) < VERTEX_SNAP_METERS);
 
-  if (nearest.distance <= ROAD_NODE_MAX_DISTANCE_METERS) {
-    return vertex ? null : { id, roadId: nearest.roadId, roadPoint: nearest.point };
-  }
+  if (!withRoad) return vertex ? null : { id, roadId: nearest.roadId, roadPoint: nearest.point };
+  if (nearest.distance < VERTEX_SNAP_METERS) return null;
   return { id, roadId: nearest.roadId, roadPoint: vertex ?? nearest.point, endPoint: position };
 }
 

@@ -38,7 +38,7 @@ const NEXT_ROAD_DIRECTION: Record<RoadDirection, RoadDirection> = {
   backward: 'twoway',
 };
 
-type MapMode = 'idle' | 'nodes' | 'placing' | 'moving' | 'directions' | 'lights' | 'grouping' | 'closures';
+type MapMode = 'idle' | 'nodes' | 'roads' | 'placing' | 'moving' | 'directions' | 'lights' | 'grouping' | 'closures';
 
 interface StoredSetupMap {
   fileName: string;
@@ -358,9 +358,40 @@ export default function SetupPage() {
     });
   };
 
-  const addCustomNode = (position: [number, number]) => {
-    const node = createCustomNode(createId('custom-node'), position, simulation.roads);
+  const addCustomNode = (position: [number, number], withRoad: boolean) => {
+    const node = createCustomNode(createId('custom-node'), position, simulation.roads, withRoad);
     if (node) setCustomNodes(current => [...current, node]);
+  };
+
+  const moveCustomNode = (nodeId: string, position: [number, number]) => {
+    const node = customNodes.find(current => current.id === nodeId);
+    if (!node) return;
+    const others = customNodes.filter(current => current.id !== nodeId);
+    const moved = node.endPoint
+      ? { ...node, endPoint: position }
+      : createCustomNode(node.id, position, applyCustomNodes(mapPreview?.simulation.roads ?? [], others), false);
+    if (!moved) return;
+
+    const movedPoints = new Map([[toPositionKey(node.endPoint ?? node.roadPoint), moved.endPoint ?? moved.roadPoint]]);
+    let nextNodes = node.endPoint ? customNodes.map(current => (current.id === nodeId ? moved : current)) : [...others, moved];
+    if (node.endPoint) {
+      const start = node.roadPoint;
+      const length = getDistance(start, node.endPoint);
+      nextNodes = nextNodes.map(current => {
+        if (current.roadId !== nodeId) return current;
+        const t = getDistance(start, current.roadPoint) / length;
+        const roadPoint: [number, number] = [start[0] + (position[0] - start[0]) * t, start[1] + (position[1] - start[1]) * t];
+        movedPoints.set(toPositionKey(current.roadPoint), roadPoint);
+        return { ...current, roadPoint };
+      });
+    }
+    const follow = <T extends { position: [number, number] }>(item: T): T => {
+      const next = movedPoints.get(toPositionKey(item.position));
+      return next ? { ...item, position: next } : item;
+    };
+    setCustomNodes(nextNodes);
+    setEntryNodes(current => current.map(follow));
+    setTrafficLights(current => current.map(follow));
   };
 
   const removeCustomNodes = (nodeIds: string[]) => {
@@ -486,6 +517,7 @@ export default function SetupPage() {
     const isNear = (target: [number, number], pixels: number) => getDistance(position, target) <= pixels * metersPerPixel;
     const light = trafficLights.find(current => isNear(current.position, 12));
     const entryIndex = entryNodes.findIndex(current => isNear(current.position, 10));
+    const customIndex = entryIndex >= 0 ? -1 : customNodes.findIndex(node => isNear(node.endPoint ?? node.roadPoint, 10));
     const nearest = findNearestRoad(position, simulation.roads);
     const road = nearest && nearest.distance <= 10 * metersPerPixel ? roadsById.get(nearest.roadId) : undefined;
     const items: MapContextMenuItem[] = [];
@@ -502,6 +534,11 @@ export default function SetupPage() {
         items.push({ label: `${inGroup ? 'Usuń z grupy' : 'Dodaj do grupy'} ${selectedGroupIndex + 1}`, onSelect: () => toggleGroupLight(light.id) });
       }
       items.push({ label: 'Usuń światła', onSelect: () => removeTrafficLight(light.id) });
+    } else if (customIndex >= 0) {
+      const node = customNodes[customIndex];
+      title = `Własny węzeł ${customIndex + 1}`;
+      targetId = node.id;
+      items.push({ label: node.endPoint ? 'Usuń węzeł z drogą' : 'Usuń węzeł', onSelect: () => removeCustomNodes([node.id]) });
     } else if (entryIndex >= 0) {
       title = `Węzeł wjazdu ${entryIndex + 1}`;
       targetId = entryNodes[entryIndex].id;
@@ -515,9 +552,9 @@ export default function SetupPage() {
       }
       items.push({ label: 'Dodaj tu światła', onSelect: () => addTrafficLight(position) });
       items.push({ label: 'Dodaj tu węzeł wjazdu', onSelect: () => setEntryNodes(current => [...current, createEntryNode(snapToRoad(position, simulation.roads))]) });
-      items.push({ label: 'Dodaj tu własny węzeł', onSelect: () => addCustomNode(nearest.point) });
+      items.push({ label: 'Dodaj tu własny węzeł', onSelect: () => addCustomNode(nearest.point, false) });
     } else {
-      items.push({ label: 'Dodaj węzeł z nową drogą', onSelect: () => addCustomNode(position) });
+      items.push({ label: 'Dodaj węzeł z nową drogą', onSelect: () => addCustomNode(position, true) });
     }
 
     const map = mapRef.current;
@@ -658,16 +695,22 @@ export default function SetupPage() {
                   <PanelHead
                     title="Własne węzły"
                     meta={customNodes.length > 0 ? customNodes.length : null}
-                    info="Kliknij ulicę, aby dodać na niej węzeł, albo miejsce obok ulic, aby dodać węzeł z nową drogą do najbliższej ulicy. Ślepy koniec nowej drogi silnik traktuje jak węzeł wjazdu."
+                    info={'Nowe punkty w siatce dróg, na których można potem postawić światła, węzły wjazdu albo zamknięcie.\nNa drodze: kliknięcie dodaje punkt na najbliższej ulicy.\nZ nową drogą: kliknięcie stawia punkt w tym miejscu i prowadzi do niego nową dwukierunkową drogę od najbliższej ulicy. Jej ślepy koniec silnik traktuje jak węzeł wjazdu.\nWęzły można przeciągać, a prawy przycisk na węźle go usuwa.'}
                   />
                   <div className="btn-group">
                     <button
                       type="button"
                       className={mapMode === 'nodes' ? 'active' : ''}
                       onClick={() => setMapMode(current => current === 'nodes' ? 'idle' : 'nodes')}
-                      disabled={simulation.roads.length === 0}
                     >
-                      Dodaj na mapie
+                      Na drodze
+                    </button>
+                    <button
+                      type="button"
+                      className={mapMode === 'roads' ? 'active' : ''}
+                      onClick={() => setMapMode(current => current === 'roads' ? 'idle' : 'roads')}
+                    >
+                      Z nową drogą
                     </button>
                     <button
                       type="button"
@@ -975,8 +1018,8 @@ export default function SetupPage() {
               highlightedId={contextMenu?.targetId ?? highlightedId}
               onEntryNodeHover={setHighlightedId}
               onMapClick={position => {
-                if (mapMode === 'nodes') {
-                  addCustomNode(position);
+                if (mapMode === 'nodes' || mapMode === 'roads') {
+                  addCustomNode(position, mapMode === 'roads');
                   return;
                 }
                 if (mapMode === 'lights') {
@@ -996,6 +1039,7 @@ export default function SetupPage() {
                 : mapMode === 'grouping' ? toggleGroupLight : mapMode === 'idle' ? selectLight : undefined}
               directionBadges={directionBadges}
               onContextMenu={mapPreview ? openContextMenu : undefined}
+              onCustomNodeMove={moveCustomNode}
               onEntryNodeMove={(id, position) => {
                 setEntryNodes(current => current.map(entryNode => (
                   entryNode.id === id

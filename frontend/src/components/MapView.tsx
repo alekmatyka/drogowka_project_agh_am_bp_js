@@ -23,6 +23,7 @@ interface Props {
   onCarSelect?: (id: string) => void;
   onMapClick?: (position: [number, number]) => void;
   onEntryNodeMove?: (id: string, position: [number, number]) => void;
+  onCustomNodeMove?: (id: string, position: [number, number]) => void;
   onRoadClick?: (id: string) => void;
   roadLabel?: (road: Road) => string;
   closedRoadIds?: Set<string>;
@@ -69,8 +70,8 @@ const ROAD_HIT_PATH_OPTIONS = { color: '#f59e0b', weight: 14, opacity: 0, bubbli
 const ROAD_HIT_HOVER_PATH_OPTIONS = { ...ROAD_HIT_PATH_OPTIONS, opacity: 0.45 };
 const CLOSED_ROAD_PATH_OPTIONS = { color: '#dc2626', weight: 5, opacity: 0.85, dashArray: '8 6' };
 const HIGHLIGHT_COLOR = '#f59e0b';
-const CUSTOM_NODE_PATH_OPTIONS = { color: '#111827', weight: 1, fillColor: '#fff', fillOpacity: 1 };
-const CUSTOM_NODE_HIGHLIGHT_PATH_OPTIONS = { ...CUSTOM_NODE_PATH_OPTIONS, fillColor: HIGHLIGHT_COLOR };
+const CUSTOM_NODE_ICON = divIcon({ className: 'custom-node-icon', iconSize: [10, 10], iconAnchor: [5, 5] });
+const CUSTOM_NODE_HIGHLIGHT_ICON = divIcon({ className: 'custom-node-icon highlighted', iconSize: [12, 12], iconAnchor: [6, 6] });
 const HIGHLIGHT_ROAD_PATH_OPTIONS = { color: HIGHLIGHT_COLOR, weight: 7, opacity: 0.8 };
 const HIGHLIGHT_LIGHT_PATH_OPTIONS = { color: '#111827', weight: 2, fillOpacity: 0 };
 const DIRECTION_OFFSET_PX = 30;
@@ -326,6 +327,7 @@ export default function MapView({
   onCarSelect,
   onMapClick,
   onEntryNodeMove,
+  onCustomNodeMove,
   onRoadClick,
   roadLabel = getDefaultRoadLabel,
   closedRoadIds,
@@ -443,12 +445,25 @@ export default function MapView({
       )) : null}
 
       {customNodes.map(node => (
-        <CircleMarker
+        <Marker
           key={node.id}
-          center={node.position}
-          radius={node.id === highlightedId ? 6 : 4}
-          interactive={false}
-          pathOptions={node.id === highlightedId ? CUSTOM_NODE_HIGHLIGHT_PATH_OPTIONS : CUSTOM_NODE_PATH_OPTIONS}
+          position={node.position}
+          icon={node.id === highlightedId ? CUSTOM_NODE_HIGHLIGHT_ICON : CUSTOM_NODE_ICON}
+          draggable={!!onCustomNodeMove}
+          keyboard={false}
+          eventHandlers={{
+            click: event => {
+              onMapClick?.(node.position);
+              event.originalEvent?.stopPropagation?.();
+            },
+            contextmenu: event => openContextMenu(event, node.position),
+            dragend: event => {
+              const marker = event.target as LeafletMarker;
+              const latLng = marker.getLatLng();
+              marker.setLatLng(node.position);
+              onCustomNodeMove?.(node.id, [latLng.lat, latLng.lng]);
+            },
+          }}
         />
       ))}
 
