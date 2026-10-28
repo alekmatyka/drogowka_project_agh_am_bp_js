@@ -1,3 +1,4 @@
+import PhaseDirections from './PhaseDirections';
 import { MAX_LIGHT_CYCLE, type LightDirections, type LightPhaseDraft } from '../utils/trafficLights';
 
 interface Props {
@@ -22,8 +23,6 @@ export default function LightPhasesCard({
   onClose,
 }: Props) {
   const cycle = phases.reduce((sum, phase) => sum + (Number(phase.duration) || 0), 0);
-  const incoming = light.directions.filter(direction => direction.incoming);
-  const outgoing = light.directions.filter(direction => direction.outgoing);
 
   return (
     <div className="entry-node-card">
@@ -56,24 +55,12 @@ export default function LightPhasesCard({
             <span className="text-sm gray">s</span>
             <button type="button" className="small" onClick={() => onRemovePhase(phase.id)}>Usuń</button>
           </div>
-          {([['pass', 'wjazd', incoming], ['to', 'wyjazd', outgoing]] as const).map(([field, label, directions]) => (
-            <div key={field} className="flex gap-s" style={{ alignItems: 'center', marginTop: 6 }}>
-              <span className="text-sm gray" style={{ width: 50 }}>{label}</span>
-              {directions.map(direction => (
-                <button
-                  key={direction.id}
-                  type="button"
-                  className={`small${phase[field].includes(direction.id) ? ' active' : ''}`}
-                  onClick={() => onToggleDirection(phase.id, field, direction.id)}
-                >
-                  {direction.id}
-                </button>
-              ))}
-              {field === 'to' && !phase.to.some(id => outgoing.some(direction => direction.id === id)) ? (
-                <span className="text-sm gray-light">wszystkie</span>
-              ) : null}
-            </div>
-          ))}
+          <PhaseDirections
+            light={light}
+            pass={phase.pass}
+            to={phase.to}
+            onToggle={(field, directionId) => onToggleDirection(phase.id, field, directionId)}
+          />
         </div>
       ))}
 

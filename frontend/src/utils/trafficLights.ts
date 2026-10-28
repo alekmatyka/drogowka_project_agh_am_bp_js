@@ -22,6 +22,18 @@ export interface LightPhaseDraft {
   to: number[];
 }
 
+export interface LightGroupPhaseDraft {
+  id: string;
+  duration: string;
+  lights: Record<string, { pass: number[]; to: number[] }>;
+}
+
+export interface LightGroupDraft {
+  id: string;
+  lightIds: string[];
+  phases: LightGroupPhaseDraft[];
+}
+
 export const MAX_LIGHT_CYCLE = 120;
 const DEFAULT_PHASE_DURATION = 30;
 
@@ -60,22 +72,36 @@ export function computeLightDirections(roads: Road[], lights: TrafficLight[]): M
   return result;
 }
 
-export function getPhaseDirections(phase: LightPhaseDraft, directions: LightDirection[]): { pass: number[]; to: number[] } {
+export function getPhaseDirections(phase: { pass: number[]; to: number[] }, directions: LightDirection[]): { pass: number[]; to: number[] } {
   return {
     pass: phase.pass.filter(id => directions.some(direction => direction.id === id && direction.incoming)),
     to: phase.to.filter(id => directions.some(direction => direction.id === id && direction.outgoing)),
   };
 }
 
-export function parseLightPhases(raw: unknown, directionsByLight: Map<string, LightDirections>): Map<string, LightPhaseDraft[]> {
-  const result = new Map<string, LightPhaseDraft[]>();
-  if (!Array.isArray(raw)) return result;
+export function getGroupLightPhases(group: LightGroupDraft, lightId: string): LightPhaseDraft[] {
+  return group.phases.map(phase => ({
+    id: phase.id,
+    duration: phase.duration,
+    pass: phase.lights[lightId]?.pass ?? [],
+    to: phase.lights[lightId]?.to ?? [],
+  }));
+}
 
+export function parseLightOptions(
+  raw: unknown,
+  directionsByLight: Map<string, LightDirections>,
+): { phases: Map<string, LightPhaseDraft[]>; groups: LightGroupDraft[] } {
+  const phases = new Map<string, LightPhaseDraft[]>();
+  const groups: LightGroupDraft[] = [];
+  if (!Array.isArray(raw)) return { phases, groups };
+
+  const ownIdsByLight = new Map<string, Map<number, number>>();
   for (const rawOption of raw) {
     const option = asRecord(rawOption);
     const lightId = asString(option?.['@id']);
     const light = lightId ? directionsByLight.get(lightId) : undefined;
-    if (!option || !lightId || !light || !Array.isArray(option.directions) || !Array.isArray(option.phases)) continue;
+    if (!option || !lightId || !light || !Array.isArray(option.directions)) continue;
 
     const idsByKey = new Map(light.directions.map(direction => [toPositionKey(direction.position), direction.id]));
     const ownIds = new Map<number, number>();
@@ -85,28 +111,61 @@ export function parseLightPhases(raw: unknown, directionsByLight: Map<string, Li
       const id = position ? idsByKey.get(toPositionKey(position)) : undefined;
       if (id !== undefined) ownIds.set(Number(direction?.dirId), id);
     }
+    ownIdsByLight.set(lightId, ownIds);
+    if (!Array.isArray(option.phases)) continue;
 
-    const incomingIds = light.directions.filter(direction => direction.incoming).map(direction => direction.id);
-    result.set(lightId, option.phases.map((rawPhase, index) => {
+    phases.set(lightId, option.phases.map((rawPhase, index) => {
       const phase = asRecord(rawPhase);
       return {
         id: `phase-${lightId}-${index}`,
-        duration: String(Number(phase?.duration) || DEFAULT_PHASE_DURATION),
-        pass: readDirectionIds(phase?.pass, ownIds, incomingIds),
-        to: readDirectionIds(phase?.to, ownIds, []),
+        duration: readDuration(phase?.duration),
+        ...readMove(phase, ownIds, light),
       };
     }));
   }
 
-  return result;
+  for (const rawOption of raw) {
+    const option = asRecord(rawOption);
+    if (option?.type !== 'group' || !Array.isArray(option.nodes) || !Array.isArray(option.phases)) continue;
+
+    const lightIds = option.nodes
+      .map(node => asString(asRecord(node)?.id))
+      .filter((id): id is string => id !== undefined && directionsByLight.has(id) && !phases.has(id));
+    if (lightIds.length === 0) continue;
+
+    const groupId = `group-${groups.length}`;
+    groups.push({
+      id: groupId,
+      lightIds,
+      phases: option.phases.map((rawPhase, index) => {
+        const phase = asRecord(rawPhase);
+        const nodes = Array.isArray(phase?.nodes) ? phase.nodes.map(asRecord) : [];
+        return {
+          id: `${groupId}-phase-${index}`,
+          duration: readDuration(phase?.duration),
+          lights: Object.fromEntries(lightIds.map(lightId => {
+            const light = directionsByLight.get(lightId)!;
+            const node = nodes.find(node => (node?.['@id'] ?? node?.id) === lightId);
+            if (!node) return [lightId, { pass: [], to: [] }];
+            // stary format grup: wymienione światło ma zielone
+            if (!Array.isArray(node.phases)) return [lightId, { pass: getIncomingIds(light), to: [] }];
+            return [lightId, readMove(asRecord(node.phases[0]), ownIdsByLight.get(lightId) ?? new Map(), light)];
+          })),
+        };
+      }),
+    });
+  }
+
+  return { phases, groups };
 }
 
 export function serializeTrafficLightOptions(
   lights: TrafficLight[],
   directionsByLight: Map<string, LightDirections>,
   phasesByLight: Map<string, LightPhaseDraft[]>,
+  groups: LightGroupDraft[],
 ): unknown[] {
-  return lights.map(light => {
+  const lightOptions = lights.map(light => {
     const { kind, directions } = directionsByLight.get(light.id)!;
     const phases = phasesByLight.get(light.id) ?? [];
     return {
@@ -117,13 +176,47 @@ export function serializeTrafficLightOptions(
         geometry: { type: 'Point', coordinates: [direction.position[1], direction.position[0]] },
       })),
       ...(phases.length > 0 ? {
-        phases: phases.map(phase => {
-          const { pass, to } = getPhaseDirections(phase, directions);
-          return { duration: Number(phase.duration), pass, to: to.length > 0 ? to : [0] };
-        }),
+        phases: phases.map(phase => ({ duration: Number(phase.duration), ...serializeMove(phase, directions) })),
       } : {}),
     };
   });
+
+  const groupOptions = groups
+    .filter(group => group.lightIds.length > 0 && group.phases.length > 0)
+    .map(group => ({
+      type: 'group',
+      directions: [],
+      nodes: group.lightIds.map(id => ({ id, type: directionsByLight.get(id)!.kind })),
+      phases: group.phases.map(phase => ({
+        duration: Number(phase.duration),
+        nodes: group.lightIds.map(id => ({
+          '@id': id,
+          phases: [serializeMove(phase.lights[id] ?? { pass: [], to: [] }, directionsByLight.get(id)!.directions)],
+        })),
+      })),
+    }));
+
+  return [...lightOptions, ...groupOptions];
+}
+
+function serializeMove(move: { pass: number[]; to: number[] }, directions: LightDirection[]) {
+  const { pass, to } = getPhaseDirections(move, directions);
+  return { pass, to: to.length > 0 ? to : [0] };
+}
+
+function readMove(phase: Record<string, unknown> | null, ownIds: Map<number, number>, light: LightDirections) {
+  return {
+    pass: readDirectionIds(phase?.pass, ownIds, getIncomingIds(light)),
+    to: readDirectionIds(phase?.to, ownIds, []),
+  };
+}
+
+function readDuration(raw: unknown): string {
+  return String(Number(raw) || DEFAULT_PHASE_DURATION);
+}
+
+function getIncomingIds(light: LightDirections): number[] {
+  return light.directions.filter(direction => direction.incoming).map(direction => direction.id);
 }
 
 function addNeighbor(

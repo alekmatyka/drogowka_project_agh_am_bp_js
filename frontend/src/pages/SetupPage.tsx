@@ -1,15 +1,19 @@
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import LightGroupCard from '../components/LightGroupCard';
 import LightPhasesCard from '../components/LightPhasesCard';
 import MapView, { type DirectionBadge } from '../components/MapView';
 import type { Road, RoadDirection, Simulation, TrafficLight } from '../types/simulation';
 import { applyRoadDirections, applyTrafficLights, EMPTY_SIMULATION, fromFrameSimulation, isFrameSimulation } from '../utils/frameSimulation';
 import {
   computeLightDirections,
+  getGroupLightPhases,
   getPhaseDirections,
   MAX_LIGHT_CYCLE,
   serializeTrafficLightOptions,
   toPositionKey,
+  type LightGroupDraft,
+  type LightGroupPhaseDraft,
   type LightPhaseDraft,
 } from '../utils/trafficLights';
 import { buildMapPreview, type EntryNodeDraft, type MapPreview } from '../utils/mapPreview';
@@ -28,7 +32,7 @@ const NEXT_ROAD_DIRECTION: Record<RoadDirection, RoadDirection> = {
   backward: 'twoway',
 };
 
-type MapMode = 'idle' | 'placing' | 'moving' | 'directions' | 'lights' | 'closures';
+type MapMode = 'idle' | 'placing' | 'moving' | 'directions' | 'lights' | 'grouping' | 'closures';
 
 interface StoredSetupMap {
   fileName: string;
@@ -63,6 +67,26 @@ function createPhase(): LightPhaseDraft {
     pass: [],
     to: [],
   };
+}
+
+function createGroup(): LightGroupDraft {
+  return {
+    id: createId('group'),
+    lightIds: [],
+    phases: [],
+  };
+}
+
+function createGroupPhase(): LightGroupPhaseDraft {
+  return {
+    id: createId('group-phase'),
+    duration: String(DEFAULT_PHASE_DURATION),
+    lights: {},
+  };
+}
+
+function toggleId(ids: number[], id: number): number[] {
+  return ids.includes(id) ? ids.filter(current => current !== id) : [...ids, id];
 }
 
 function formatCoordinate(value: number): string {
@@ -127,6 +151,8 @@ export default function SetupPage() {
   const [trafficLights, setTrafficLights] = useState<TrafficLight[]>([]);
   const [lightPhases, setLightPhases] = useState<Map<string, LightPhaseDraft[]>>(new Map());
   const [selectedLightId, setSelectedLightId] = useState<string | null>(null);
+  const [lightGroups, setLightGroups] = useState<LightGroupDraft[]>([]);
+  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [roadClosures, setRoadClosures] = useState<Map<string, string>>(new Map());
   const [mapMode, setMapMode] = useState<MapMode>('idle');
   const [initialVehicles, setInitialVehicles] = useState('10');
@@ -157,21 +183,33 @@ export default function SetupPage() {
 
   const selectedLight = selectedLightId ? lightDirections.get(selectedLightId) : undefined;
 
+  const currentLightGroups = useMemo(
+    () => lightGroups.map(group => ({ ...group, lightIds: group.lightIds.filter(id => lightDirections.has(id)) })),
+    [lightDirections, lightGroups],
+  );
+  const selectedGroupIndex = currentLightGroups.findIndex(group => group.id === selectedGroupId);
+  const selectedGroup = selectedGroupIndex >= 0 ? currentLightGroups[selectedGroupIndex] : undefined;
+
+  const highlightedLightIds = useMemo(
+    () => new Set(selectedGroup ? selectedGroup.lightIds : selectedLightId ? [selectedLightId] : []),
+    [selectedGroup, selectedLightId],
+  );
+
   const trafficLightColors = useMemo(
-    () => new Map(selectedLightId ? [[selectedLightId, SELECTED_LIGHT_COLOR]] : []),
-    [selectedLightId],
+    () => new Map([...highlightedLightIds].map(id => [id, SELECTED_LIGHT_COLOR])),
+    [highlightedLightIds],
   );
 
   const directionBadges = useMemo<DirectionBadge[]>(() => (
     simulation.trafficLights
-      .filter(light => mapMode === 'lights' || light.id === selectedLightId)
+      .filter(light => mapMode === 'lights' || highlightedLightIds.has(light.id))
       .flatMap(light => (lightDirections.get(light.id)?.directions ?? []).map(direction => ({
         id: `${light.id}|${direction.id}`,
         lightPosition: light.position,
         position: direction.position,
         label: String(direction.id),
       })))
-  ), [lightDirections, mapMode, selectedLightId, simulation.trafficLights]);
+  ), [highlightedLightIds, lightDirections, mapMode, simulation.trafficLights]);
 
   const roadsById = useMemo(() => new Map(simulation.roads.map(road => [road.id, road])), [simulation.roads]);
   const closedRoadIds = useMemo(() => new Set(roadClosures.keys()), [roadClosures]);
@@ -205,6 +243,7 @@ export default function SetupPage() {
     })));
     setTrafficLights(preview.simulation.trafficLights);
     setLightPhases(preview.lightPhases);
+    setLightGroups(preview.lightGroups);
     setRoadClosures(preview.roadClosures);
     sessionStorage.setItem(LAST_SETUP_MAP_STORAGE_KEY, JSON.stringify({
       fileName,
@@ -242,6 +281,8 @@ export default function SetupPage() {
     setTrafficLights([]);
     setLightPhases(new Map());
     setSelectedLightId(null);
+    setLightGroups([]);
+    setSelectedGroupId(null);
     setRoadClosures(new Map());
     setMapMode('idle');
     setError('');
@@ -308,6 +349,59 @@ export default function SetupPage() {
     updateLightPhases(lightId, current => current.map(phase => (phase.id === phaseId ? updater(phase) : phase)));
   };
 
+  const selectLight = (lightId: string) => {
+    const group = currentLightGroups.find(current => current.lightIds.includes(lightId));
+    setSelectedLightId(group ? null : lightId);
+    setSelectedGroupId(group ? group.id : null);
+  };
+
+  const selectGroup = (groupId: string | null) => {
+    setSelectedGroupId(groupId);
+    setSelectedLightId(null);
+    if (!groupId) setMapMode(current => (current === 'grouping' ? 'idle' : current));
+  };
+
+  const addGroup = () => {
+    const group = createGroup();
+    setLightGroups(current => [...current, group]);
+    selectGroup(group.id);
+    setMapMode('grouping');
+  };
+
+  const removeGroup = (groupId: string) => {
+    setLightGroups(current => current.filter(group => group.id !== groupId));
+    if (groupId === selectedGroupId) selectGroup(null);
+  };
+
+  const updateGroup = (groupId: string, updater: (current: LightGroupDraft) => LightGroupDraft) => {
+    setLightGroups(current => current.map(group => (group.id === groupId ? updater(group) : group)));
+  };
+
+  const updateGroupPhase = (groupId: string, phaseId: string, updater: (current: LightGroupPhaseDraft) => LightGroupPhaseDraft) => {
+    updateGroup(groupId, group => ({ ...group, phases: group.phases.map(phase => (phase.id === phaseId ? updater(phase) : phase)) }));
+  };
+
+  const removeGroupLight = (groupId: string, lightId: string) => {
+    updateGroup(groupId, group => ({ ...group, lightIds: group.lightIds.filter(id => id !== lightId) }));
+  };
+
+  const toggleGroupLight = (lightId: string) => {
+    if (!selectedGroup) return;
+    if (selectedGroup.lightIds.includes(lightId)) {
+      removeGroupLight(selectedGroup.id, lightId);
+      return;
+    }
+    setLightGroups(current => current.map(group => ({
+      ...group,
+      lightIds: group.id === selectedGroup.id ? [...group.lightIds, lightId] : group.lightIds.filter(id => id !== lightId),
+    })));
+    setLightPhases(current => {
+      const next = new Map(current);
+      next.delete(lightId);
+      return next;
+    });
+  };
+
   const toggleRoadClosure = (roadId: string) => {
     if (!roadClosures.has(roadId) && (closableNodes.get(roadId)?.length ?? 0) === 0) return;
     setRoadClosures(current => {
@@ -334,8 +428,13 @@ export default function SetupPage() {
   };
 
   const getSetupError = (): string | null => {
+    for (const [index, group] of currentLightGroups.entries()) {
+      if (group.lightIds.length > 0 && group.phases.length === 0) return `Grupa ${index + 1} nie ma żadnej fazy.`;
+    }
+
     for (const light of trafficLights) {
-      const phases = lightPhases.get(light.id) ?? [];
+      const group = currentLightGroups.find(current => current.lightIds.includes(light.id));
+      const phases = group ? getGroupLightPhases(group, light.id) : lightPhases.get(light.id) ?? [];
       if (phases.length === 0) continue;
 
       if (phases.some(phase => !isWholeNumberInRange(phase.duration, 1, MAX_LIGHT_CYCLE))) {
@@ -382,7 +481,7 @@ export default function SetupPage() {
       const editedMap: Record<string, unknown> = {
         ...applyTrafficLights(applyRoadDirections(mapSource, roadDirections), trafficLights),
         entry_nodes: serializeEntryNodes(entryNodes),
-        traffic_lights: serializeTrafficLightOptions(trafficLights, lightDirections, lightPhases),
+        traffic_lights: serializeTrafficLightOptions(trafficLights, lightDirections, lightPhases, currentLightGroups),
       };
       const events = serializeRoadClosures(mapSource.events, roadClosures, simulation.roads);
       if (events.length > 0 || 'events' in mapSource) editedMap.events = events;
@@ -613,7 +712,7 @@ export default function SetupPage() {
                   </button>
                 </div>
                 {mapMode === 'lights' ? <div className="text-sm gray-light" style={{ marginTop: 10 }}>Kliknij na mapę, aby dodać światła na najbliższej drodze, albo kliknij światła, aby je usunąć. Numery to kierunki świateł.</div> : null}
-                {mapMode === 'idle' && !selectedLight && trafficLights.length > 0 ? <div className="text-sm gray-light" style={{ marginTop: 10 }}>Kliknij światła na mapie, aby ustawić ich fazy.</div> : null}
+                {mapMode === 'idle' && !selectedLight && !selectedGroup && trafficLights.length > 0 ? <div className="text-sm gray-light" style={{ marginTop: 10 }}>Kliknij światła na mapie, aby ustawić ich fazy.</div> : null}
                 {selectedLight && selectedLightId ? (
                   <div style={{ marginTop: 10 }}>
                     <div className="text-sm gray-light" style={{ marginBottom: 10 }}>Wjazd to kierunki z zielonym w fazie, wyjazd to kierunki, w które mogą jechać (bez zaznaczenia wszystkie).</div>
@@ -629,11 +728,62 @@ export default function SetupPage() {
                       }))}
                       onToggleDirection={(phaseId, field, directionId) => updateLightPhase(selectedLightId, phaseId, current => ({
                         ...current,
-                        [field]: current[field].includes(directionId)
-                          ? current[field].filter(id => id !== directionId)
-                          : [...current[field], directionId],
+                        [field]: toggleId(current[field], directionId),
                       }))}
                       onClose={() => setSelectedLightId(null)}
+                    />
+                  </div>
+                ) : null}
+              </section>
+
+              <section className="panel">
+                <h2>Grupy świateł</h2>
+                <div className="text-sm gray-light" style={{ marginBottom: 10 }}>
+                  {lightGroups.length > 0 ? formatCount(lightGroups.length, 'grupa', 'grupy', 'grup') : 'Brak grup'}
+                </div>
+                <div className="btn-group" style={{ marginBottom: 10 }}>
+                  <button type="button" onClick={addGroup} disabled={trafficLights.length === 0}>Dodaj grupę</button>
+                </div>
+                {currentLightGroups.map((group, index) => (
+                  <div key={group.id} className="inline-row">
+                    <div className="inline-row-title">
+                      <div className="entry-node-title">Grupa {index + 1}</div>
+                      <div className="entry-node-meta">
+                        {formatCount(group.lightIds.length, 'światło', 'światła', 'świateł')}, {formatCount(group.phases.length, 'faza', 'fazy', 'faz')}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className={`small${group.id === selectedGroupId ? ' active' : ''}`}
+                      onClick={() => selectGroup(group.id)}
+                    >
+                      Edytuj
+                    </button>
+                    <button type="button" className="small" onClick={() => removeGroup(group.id)}>Usuń</button>
+                  </div>
+                ))}
+                {mapMode === 'grouping' ? <div className="text-sm gray-light" style={{ marginTop: 10 }}>Kliknij światła na mapie, aby dodać je do grupy albo z niej usunąć. Dodane światła tracą własne fazy.</div> : null}
+                {selectedGroup ? (
+                  <div style={{ marginTop: 10 }}>
+                    <div className="text-sm gray-light" style={{ marginBottom: 10 }}>Każda faza grupy trwa tyle samo na wszystkich jej światłach.</div>
+                    <LightGroupCard
+                      title={`Grupa ${selectedGroupIndex + 1}`}
+                      group={selectedGroup}
+                      lightDirections={lightDirections}
+                      isPicking={mapMode === 'grouping'}
+                      onTogglePicking={() => setMapMode(current => (current === 'grouping' ? 'idle' : 'grouping'))}
+                      onRemoveLight={lightId => removeGroupLight(selectedGroup.id, lightId)}
+                      onAddPhase={() => updateGroup(selectedGroup.id, group => ({ ...group, phases: [...group.phases, createGroupPhase()] }))}
+                      onRemovePhase={phaseId => updateGroup(selectedGroup.id, group => ({ ...group, phases: group.phases.filter(phase => phase.id !== phaseId) }))}
+                      onDurationChange={(phaseId, input) => updateGroupPhase(selectedGroup.id, phaseId, current => ({
+                        ...current,
+                        duration: resolveNumericString(input, current.duration),
+                      }))}
+                      onToggleDirection={(phaseId, lightId, field, directionId) => updateGroupPhase(selectedGroup.id, phaseId, current => {
+                        const move = current.lights[lightId] ?? { pass: [], to: [] };
+                        return { ...current, lights: { ...current.lights, [lightId]: { ...move, [field]: toggleId(move[field], directionId) } } };
+                      })}
+                      onClose={() => selectGroup(null)}
                     />
                   </div>
                 ) : null}
@@ -736,7 +886,7 @@ export default function SetupPage() {
               trafficLightColors={trafficLightColors}
               onTrafficLightClick={mapMode === 'lights'
                 ? removeTrafficLight
-                : mapMode === 'idle' ? id => setSelectedLightId(current => (current === id ? null : id)) : undefined}
+                : mapMode === 'grouping' ? toggleGroupLight : mapMode === 'idle' ? selectLight : undefined}
               directionBadges={directionBadges}
               onEntryNodeMove={(id, position) => {
                 setEntryNodes(current => current.map(entryNode => (
