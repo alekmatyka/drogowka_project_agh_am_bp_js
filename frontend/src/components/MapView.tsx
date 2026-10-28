@@ -15,7 +15,9 @@ interface Props {
   showRoads?: boolean;
   showTrafficLights?: boolean;
   entryNodes?: EntryNodeDraft[];
-  customNodes?: [number, number][];
+  customNodes?: { id: string; position: [number, number] }[];
+  highlightedId?: string | null;
+  onEntryNodeHover?: (id: string | null) => void;
   entryNodeDragEnabled?: boolean;
   selectedCarId?: string | null;
   onCarSelect?: (id: string) => void;
@@ -59,7 +61,11 @@ const ROAD_ARROW_PATH_OPTIONS = { color: ROAD_COLOR, weight: 0, opacity: 0, fill
 const ROAD_HIT_PATH_OPTIONS = { color: '#f59e0b', weight: 14, opacity: 0, bubblingMouseEvents: false };
 const ROAD_HIT_HOVER_PATH_OPTIONS = { ...ROAD_HIT_PATH_OPTIONS, opacity: 0.45 };
 const CLOSED_ROAD_PATH_OPTIONS = { color: '#dc2626', weight: 5, opacity: 0.85, dashArray: '8 6' };
+const HIGHLIGHT_COLOR = '#f59e0b';
 const CUSTOM_NODE_PATH_OPTIONS = { color: '#111827', weight: 1, fillColor: '#fff', fillOpacity: 1 };
+const CUSTOM_NODE_HIGHLIGHT_PATH_OPTIONS = { ...CUSTOM_NODE_PATH_OPTIONS, fillColor: HIGHLIGHT_COLOR };
+const HIGHLIGHT_ROAD_PATH_OPTIONS = { color: HIGHLIGHT_COLOR, weight: 7, opacity: 0.8 };
+const HIGHLIGHT_LIGHT_PATH_OPTIONS = { color: '#111827', weight: 2, fillOpacity: 0 };
 const DIRECTION_OFFSET_PX = 30;
 const DIRECTION_LINE_PATH_OPTIONS = { color: '#6b7280', weight: 3, opacity: 0.6 };
 const ARROW_MIN_ZOOM = 15;
@@ -72,14 +78,24 @@ const ROAD_DIRECTION_LABELS: Record<RoadDirection, string> = {
   forward: 'jednokierunkowa',
   backward: 'jednokierunkowa (odwrócona)',
 };
-const ENTRY_NODE_ICON = divIcon({
-  className: 'entry-node-icon',
-  html: '<span class="entry-node-icon__dot"></span>',
-  iconSize: [16, 16],
-  iconAnchor: [8, 8],
-});
+const entryNodeIcons = new Map<string, DivIcon>();
 
 const directionIcons = new Map<string, DivIcon>();
+
+function getEntryNodeIcon(label: string, highlighted: boolean): DivIcon {
+  const key = `${label}|${highlighted}`;
+  let icon = entryNodeIcons.get(key);
+  if (!icon) {
+    icon = divIcon({
+      className: `entry-node-icon${highlighted ? ' highlighted' : ''}`,
+      html: `<span>${label}</span>`,
+      iconSize: [18, 18],
+      iconAnchor: [9, 9],
+    });
+    entryNodeIcons.set(key, icon);
+  }
+  return icon;
+}
 
 function getDirectionIcon(label: string): DivIcon {
   let icon = directionIcons.get(label);
@@ -286,6 +302,8 @@ export default function MapView({
   showTrafficLights = true,
   entryNodes = [],
   customNodes = [],
+  highlightedId = null,
+  onEntryNodeHover,
   entryNodeDragEnabled = false,
   selectedCarId = null,
   onCarSelect,
@@ -388,13 +406,22 @@ export default function MapView({
 
       {showRoads && onRoadClick ? <RoadHitLines roads={roads} onRoadClick={onRoadClick} roadLabel={roadLabel} /> : null}
 
-      {customNodes.map(position => (
-        <CircleMarker
-          key={`${position[0]},${position[1]}`}
-          center={position}
-          radius={4}
+      {highlightedId ? roads.filter(road => road.id === highlightedId).map(road => (
+        <Polyline
+          key={`${road.id}-highlight`}
+          positions={road.path}
           interactive={false}
-          pathOptions={CUSTOM_NODE_PATH_OPTIONS}
+          pathOptions={HIGHLIGHT_ROAD_PATH_OPTIONS}
+        />
+      )) : null}
+
+      {customNodes.map(node => (
+        <CircleMarker
+          key={node.id}
+          center={node.position}
+          radius={node.id === highlightedId ? 6 : 4}
+          interactive={false}
+          pathOptions={node.id === highlightedId ? CUSTOM_NODE_HIGHLIGHT_PATH_OPTIONS : CUSTOM_NODE_PATH_OPTIONS}
         />
       ))}
 
@@ -414,16 +441,18 @@ export default function MapView({
         </Fragment>
       ))}
 
-      {entryNodes.map(entryNode => (
+      {entryNodes.map((entryNode, index) => (
         <Marker
           key={entryNode.id}
           position={entryNode.position}
-          icon={ENTRY_NODE_ICON}
+          icon={getEntryNodeIcon(String(index + 1), entryNode.id === highlightedId)}
           draggable={entryNodeDragEnabled}
           eventHandlers={{
             click: event => {
               event.originalEvent?.stopPropagation?.();
             },
+            mouseover: () => onEntryNodeHover?.(entryNode.id),
+            mouseout: () => onEntryNodeHover?.(null),
             dragend: event => {
               if (!onEntryNodeMove) return;
               const marker = event.target as LeafletMarker;
@@ -436,7 +465,7 @@ export default function MapView({
         >
           <Tooltip direction="top" offset={[0, -6]} permanent={false}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <span>Węzeł wjazdu</span>
+              <span>Węzeł wjazdu {index + 1}</span>
               <span>Źródło: {entryNode.sourcePriority}, cel: {entryNode.destinationPriority}</span>
             </div>
           </Tooltip>
@@ -518,6 +547,15 @@ export default function MapView({
             >
               {onTrafficLightClick ? null : tooltip}
             </CircleMarker>
+            {light.id === highlightedId ? (
+              <CircleMarker
+                center={light.position}
+                radius={10}
+                interactive={false}
+                pane={TRAFFIC_LIGHT_PANE}
+                pathOptions={HIGHLIGHT_LIGHT_PATH_OPTIONS}
+              />
+            ) : null}
             {onTrafficLightClick ? (
               <CircleMarker
                 center={light.position}

@@ -10,25 +10,30 @@ interface Props {
 export default function PhaseDirections({ light, pass, to, onToggle }: Props) {
   const incoming = light.directions.filter(direction => direction.incoming);
   const outgoing = light.directions.filter(direction => direction.outgoing);
+  const allExits = !to.some(id => outgoing.some(direction => direction.id === id));
 
   return (
     <>
       {([['pass', 'wjazd', incoming, pass], ['to', 'wyjazd', outgoing, to]] as const).map(([field, label, directions, selected]) => (
-        <div key={field} className="flex gap-s" style={{ alignItems: 'center', marginTop: 6 }}>
+        <div
+          key={field}
+          className="flex gap-s"
+          style={{ alignItems: 'center', marginTop: 6 }}
+          title={field === 'to' && allExits ? 'Bez zaznaczenia wszystkie wyjazdy' : undefined}
+        >
           <span className="text-sm gray" style={{ width: 50 }}>{label}</span>
-          {directions.map(direction => (
-            <button
-              key={direction.id}
-              type="button"
-              className={`small${selected.includes(direction.id) ? ' active' : ''}`}
-              onClick={() => onToggle(field, direction.id)}
-            >
-              {direction.id}
-            </button>
-          ))}
-          {field === 'to' && !to.some(id => outgoing.some(direction => direction.id === id)) ? (
-            <span className="text-sm gray-light">wszystkie</span>
-          ) : null}
+          <div className="dir-set">
+            {directions.map(direction => (
+              <button
+                key={direction.id}
+                type="button"
+                className={`small${selected.includes(direction.id) ? ' active' : field === 'to' && allExits ? ' implied' : ''}`}
+                onClick={() => onToggle(field, direction.id)}
+              >
+                {direction.id}
+              </button>
+            ))}
+          </div>
         </div>
       ))}
     </>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import MapView from '../components/MapView';
 import PlaybackControls from '../components/PlaybackControls';
@@ -6,7 +6,8 @@ import { usePlayback } from '../hooks/usePlayback';
 import type { Car, Simulation, TrafficLightStateSnapshot } from '../types/simulation';
 import { EMPTY_SIMULATION, fromFrameSimulation, isFrameSimulation } from '../utils/frameSimulation';
 import { getCarPosition, type InterpolatedPosition } from '../utils/simulation';
-import { computeLightDirections, type LightDirection } from '../utils/trafficLights';
+import PanelHead from '../components/PanelHead';
+import { computeLightDirections, getLightLabel, type LightDirection } from '../utils/trafficLights';
 
 type VisibleCar = { car: Car; pos: InterpolatedPosition };
 
@@ -51,6 +52,7 @@ function getGreenDirectionIds(state: TrafficLightStateSnapshot, directions: Ligh
 
 export default function SimulationPage() {
   const navigate = useNavigate();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const location = useLocation();
   const initialSimulation = (location.state as { simulation?: Simulation })?.simulation ?? EMPTY_SIMULATION;
 
@@ -68,7 +70,7 @@ export default function SimulationPage() {
     tickDurationMs: metadata.tickDurationMs,
   });
 
-  const { isPlaying, play, pause } = playback;
+  const { isPlaying, play, pause, seek, currentTick } = playback;
 
   useEffect(() => {
     playback.reset();
@@ -77,9 +79,15 @@ export default function SimulationPage() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
-      if (event.key !== ' ' && event.key !== 'Spacebar') return;
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
       if (isInteractiveElement(event.target as HTMLElement | null)) return;
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        const step = (event.shiftKey ? 10 : 1) * (event.key === 'ArrowLeft' ? -1 : 1);
+        seek(Math.max(0, Math.min(metadata.totalTicks, currentTick + step)));
+        return;
+      }
+      if (event.repeat || (event.key !== ' ' && event.key !== 'Spacebar')) return;
       event.preventDefault();
       if (isPlaying) {
         pause();
@@ -90,7 +98,7 @@ export default function SimulationPage() {
 
     window.addEventListener('keydown', onKeyDown, { capture: true });
     return () => window.removeEventListener('keydown', onKeyDown, { capture: true });
-  }, [isPlaying, pause, play]);
+  }, [currentTick, isPlaying, metadata.totalTicks, pause, play, seek]);
 
   useEffect(() => {
     let cancelled = false;
@@ -217,103 +225,89 @@ export default function SimulationPage() {
         <div className="brand">
           <h1>Drogówka</h1>
         </div>
+        <span className={`header-meta${loadError ? ' error' : ''}`}>
+          {loadError || (fileName ? `Plik: ${fileName}` : metadata.name === 'empty' ? 'Brak symulacji' : 'Wynik z serwera')}
+        </span>
+        <div className="header-actions">
+          <div className="flex" style={{ alignItems: 'center' }}>
+            <span className="header-label">Warstwy</span>
+            <div className="btn-group">
+              <button className={`small${showRoads ? ' active' : ''}`} onClick={() => setShowRoads(s => !s)}>Drogi</button>
+              <button className={`small${showTrafficLights ? ' active' : ''}`} onClick={() => setShowTrafficLights(s => !s)}>Światła</button>
+            </div>
+          </div>
+          <button type="button" title="Zapisany plik simulation-*.json" onClick={() => fileInputRef.current?.click()}>Wczytaj z pliku</button>
+          <input ref={fileInputRef} type="file" accept="application/json" onChange={onFileChange} hidden />
+        </div>
       </header>
 
       <div className="layout">
         <aside className="sidebar">
-          <section className="panel">
-            <h2>Plik symulacji</h2>
-            <div className="field">
-              <label>Wybierz simulation-*.json</label>
-              <input type="file" accept="application/json" onChange={onFileChange} />
-            </div>
-            <div className="text-sm gray-light">{fileName || 'Brak wczytanego pliku'}</div>
-            {loadError ? <div className="text-sm" style={{ color: '#b91c1c' }}>{loadError}</div> : null}
-          </section>
+          <div className="sidebar-body">
+            <section className="panel">
+              <PanelHead title="Ogólne" info="Średnia prędkość teraz liczy pojazdy widoczne na mapie, a w symulacji wszystkie pojazdy we wszystkich klatkach. Spacja uruchamia i zatrzymuje odtwarzanie, strzałki przesuwają o sekundę, a z Shift o 10 s." />
+              <div className="row"><span>Aktywne pojazdy</span><span className="text-mono">{activeCount}</span></div>
+              <div className="row"><span>Pojazdów łącznie</span><span className="text-mono">{cars.length}</span></div>
+              <div className="row"><span>Średnia prędkość teraz</span><span className="text-mono">{formatSpeed(currentAverageSpeed)}</span></div>
+              <div className="row"><span>Średnia prędkość w symulacji</span><span className="text-mono">{formatSpeed(runAverageSpeed)}</span></div>
+              <div className="row"><span>Odcinków dróg</span><span className="text-mono">{roads.length}</span></div>
+              <div className="row"><span>Świateł</span><span className="text-mono">{trafficLights.length}</span></div>
+              {roadClosures.length > 0 ? (
+                <div className="row"><span>Zamknięte ulice</span><span className="text-mono">{closedRoadIds.size} / {roadClosures.length}</span></div>
+              ) : null}
+            </section>
 
-          <section className="panel">
-            <h2>Ogólne</h2>
-            <div className="row"><span>Aktywne pojazdy</span><span className="text-mono">{activeCount}</span></div>
-            <div className="row"><span>Pojazdów łącznie</span><span className="text-mono">{cars.length}</span></div>
-            <div className="row"><span>Średnia prędkość teraz</span><span className="text-mono">{formatSpeed(currentAverageSpeed)}</span></div>
-            <div className="row"><span>Średnia prędkość w symulacji</span><span className="text-mono">{formatSpeed(runAverageSpeed)}</span></div>
-            <div className="row"><span>Odcinków dróg</span><span className="text-mono">{roads.length}</span></div>
-            <div className="row"><span>Świateł</span><span className="text-mono">{trafficLights.length}</span></div>
-            {roadClosures.length > 0 ? (
-              <div className="row"><span>Zamknięte ulice</span><span className="text-mono">{closedRoadIds.size} / {roadClosures.length}</span></div>
-            ) : null}
-          </section>
-
-          <section className="panel">
-            <h2>Mapa</h2>
-            <div className="btn-group">
-              <button className={showRoads ? 'active' : ''} onClick={() => setShowRoads(s => !s)}>Drogi</button>
-              <button className={showTrafficLights ? 'active' : ''} onClick={() => setShowTrafficLights(s => !s)}>Światła</button>
-            </div>
-          </section>
-
-          <section className="panel">
-            <h2>Światła teraz</h2>
-            <div className="car-list" style={{ height: 190 }}>
-              {currentLightStates.size > 0 ? trafficLights.map(light => {
-                const state = currentLightStates.get(light.id);
-                if (!state) return null;
-                const greenIds = getGreenDirectionIds(state, lightDirections.get(light.id)?.directions ?? []);
-                const stateLabel = greenIds.length > 0 ? `zielone kierunki: ${greenIds.join(', ')}` : 'brak zielonych kierunków';
-                return (
-                  <div key={light.id} className="row" style={{ borderBottom: '1px dashed var(--border)' }}>
-                    <span>{light.id}</span>
-                    <span className="text-mono">{stateLabel}</span>
-                  </div>
-                );
-              }) : <div className="text-sm gray-light">Brak danych o aktualnych stanach świateł.</div>}
-            </div>
-          </section>
-
-          <section className="panel">
-            <h2>Pojazdy</h2>
-            <div className="car-list">
-              {visibleCars.map(({ car, pos }) => (
-                <button
-                  key={car.id}
-                  id={`car-row-${car.id}`}
-                  type="button"
-                  className={`car-row ${selectedVisibleCarId === car.id ? 'selected' : ''}`}
-                  onClick={() => selectCar(car.id, false)}
-                >
-                  <span className="dot" style={{ background: car.color }} />
-                  <div className="flex flex-col gap-s">
-                    <span style={{ fontSize: 12, fontWeight: 'bold' }}>{car.label ?? car.id}</span>
-                    <span className="text-sm gray-light">
-                      {pos.speed !== undefined ? `${Math.round(pos.speed * 3.6)} km/h` : 'brak danych prędkości'}
-                    </span>
-                  </div>
-                </button>
-              ))}
-            </div>
-            {inactiveCount > 0 ? (
-              <div className="row" style={{ borderBottom: 'none', paddingBottom: 0 }}>
-                <span>Poza mapą</span>
-                <span className="text-mono">{inactiveCount}</span>
+            <section className="panel">
+              <PanelHead title="Światła teraz" info="Numery to kierunki świateł z zielonym, tak jak w ustawieniach faz." />
+              <div className="car-list" style={{ height: 'auto', maxHeight: 190 }}>
+                {currentLightStates.size > 0 ? trafficLights.map(light => {
+                  const state = currentLightStates.get(light.id);
+                  if (!state) return null;
+                  const greenIds = getGreenDirectionIds(state, lightDirections.get(light.id)?.directions ?? []);
+                  return (
+                    <div key={light.id} className="row">
+                      <span className="row-label text-mono" title={light.id}>{getLightLabel(light.id)}</span>
+                      <span className="text-mono" style={{ flexShrink: 0, color: greenIds.length > 0 ? '#15803d' : 'var(--muted)' }}>
+                        {greenIds.length > 0 ? `zielone: ${greenIds.join(', ')}` : 'czerwone'}
+                      </span>
+                    </div>
+                  );
+                }) : <div className="text-sm gray">Brak danych o stanach świateł.</div>}
               </div>
-            ) : null}
-          </section>
+            </section>
 
-          <section className="panel border-dashed">
-            <h2>Legenda</h2>
-            <div className="row" style={{ borderBottom: 'none', paddingBottom: 0 }}>
-              <span className="legend-car" style={{ background: '#2563eb' }}></span>
-              <span>Pojazd</span>
-            </div>
-            <div className="row" style={{ borderBottom: 'none', paddingBottom: 0 }}>
-              <span className="dot" style={{ background: '#111827' }}></span>
-              <span>Droga</span>
-            </div>
-            <div className="row" style={{ borderBottom: 'none', paddingBottom: 0 }}>
-              <span className="dot" style={{ background: '#22c55e' }}></span>
-              <span>Zielone światło</span>
-            </div>
-          </section>
+            <section className="panel">
+              <PanelHead title="Pojazdy" meta={inactiveCount > 0 ? `poza mapą: ${inactiveCount}` : null} />
+              <div className="car-list">
+                {visibleCars.map(({ car, pos }) => (
+                  <button
+                    key={car.id}
+                    id={`car-row-${car.id}`}
+                    type="button"
+                    className={`car-row ${selectedVisibleCarId === car.id ? 'selected' : ''}`}
+                    onClick={() => selectCar(car.id, false)}
+                  >
+                    <span className="dot" style={{ background: car.color }} />
+                    <div className="flex flex-col">
+                      <span>{car.label ?? car.id}</span>
+                      <span className="text-sm gray">
+                        {pos.speed !== undefined ? `${Math.round(pos.speed * 3.6)} km/h` : 'brak danych prędkości'}
+                      </span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <section className="panel">
+              <PanelHead title="Legenda" />
+              <div className="flex gap-s" style={{ alignItems: 'center', gap: 16 }}>
+                <span className="flex gap-s" style={{ alignItems: 'center' }}><span className="legend-car" style={{ background: '#2563eb' }}></span>Pojazd</span>
+                <span className="flex gap-s" style={{ alignItems: 'center' }}><span className="dot" style={{ background: '#3711d1', opacity: 0.5 }}></span>Droga</span>
+                <span className="flex gap-s" style={{ alignItems: 'center' }}><span className="dot" style={{ background: '#22c55e' }}></span>Zielone światło</span>
+              </div>
+            </section>
+          </div>
         </aside>
 
         <main className="main" style={{ display: 'flex', flexDirection: 'column' }}>

@@ -37,6 +37,12 @@ export interface LightGroupDraft {
 export const MAX_LIGHT_CYCLE = 120;
 const DEFAULT_PHASE_DURATION = 30;
 
+export function getLightLabel(id: string): string {
+  if (id.startsWith('node/')) return id.slice('node/'.length);
+  if (id.startsWith('custom-light-')) return `nowe ${id.slice(-6)}`;
+  return id;
+}
+
 export function toPositionKey(position: [number, number]): string {
   return `${position[0]},${position[1]}`;
 }

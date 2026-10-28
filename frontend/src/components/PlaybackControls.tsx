@@ -28,18 +28,18 @@ export default function PlaybackControls({
   const progressPct = (currentTick / totalTicks) * 100;
 
   return (
-    <div className="panel flex gap-l p-m" style={{ gap: 12, padding: 10, borderRadius: '3px', borderTop: '1px solid #ddd', alignItems: 'center' }}>
+    <div className="panel flex" style={{ gap: 12, padding: 10, borderRadius: 0, border: 'none', borderTop: '1px solid var(--border)', alignItems: 'center' }}>
       <div className="flex flex-col gap-s" style={{ minWidth: 120, flexShrink: 0 }}>
         <span className="text-sm gray-light">Zegar</span>
         <span style={{ fontSize: 20, fontWeight: 'bold' }}>{clock}</span>
       </div>
 
       <div className="flex gap-s" style={{ width: 220, flexShrink: 0 }}>
-        <button className="icon" onClick={reset} style={{ whiteSpace: 'nowrap', flex: 1, textAlign: 'center' }}>POCZĄTEK</button>
+        <button className="icon" onClick={reset} style={{ flex: 1 }}>Początek</button>
         {isPlaying ? (
-          <button className="icon primary" onClick={pause} style={{ whiteSpace: 'nowrap', flex: 1, textAlign: 'center' }}>STOP</button>
+          <button className="icon primary" onClick={pause} title="Spacja" style={{ flex: 1 }}>Pauza</button>
         ) : (
-          <button className="icon primary" onClick={play} style={{ whiteSpace: 'nowrap', flex: 1, textAlign: 'center' }}>START</button>
+          <button className="icon primary" onClick={play} title="Spacja" style={{ flex: 1 }}>Start</button>
         )}
       </div>
 
@@ -52,6 +52,7 @@ export default function PlaybackControls({
           value={currentTick}
           onChange={e => seek(Number(e.target.value))}
           className="slider"
+          title="Strzałki: 1 s, z Shift: 10 s"
           style={{ '--progress': `${progressPct}%` } as CSSProperties}
         />
         <div className="flex" style={{ justifyContent: 'space-between', fontSize: 10, color: '#999' }}>
