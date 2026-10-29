@@ -50,6 +50,19 @@ const NEXT_ROAD_DIRECTION: Record<RoadDirection, RoadDirection> = {
 
 type MapMode = 'idle' | 'nodes' | 'roads' | 'joining' | 'placing' | 'moving' | 'directions' | 'lights' | 'grouping' | 'closures';
 
+interface SetupDraft {
+  entryNodes: EntryNodeDraft[];
+  customNodes: CustomNode[];
+  customRoads: CustomRoad[];
+  roadDirections: [string, RoadDirection][];
+  trafficLights: TrafficLight[];
+  lightPhases: [string, LightPhaseDraft[]][];
+  lightGroups: LightGroupDraft[];
+  roadClosures: [string, string][];
+  initialVehicles: string;
+  spawnInterval: string;
+}
+
 interface PointMove {
   from: [number, number];
   to: [number, number];
@@ -59,6 +72,7 @@ interface PointMove {
 interface StoredSetupMap {
   fileName: string;
   raw: string;
+  draft?: SetupDraft;
 }
 
 function createId(prefix: string): string {
@@ -151,6 +165,7 @@ function readStoredSetupMap(): StoredSetupMap | null {
     return {
       fileName: parsed.fileName,
       raw: parsed.raw,
+      draft: parsed.draft,
     };
   } catch {
     return null;
@@ -315,10 +330,6 @@ export default function SetupPage() {
     setLightPhases(preview.lightPhases);
     setLightGroups(preview.lightGroups);
     setRoadClosures(preview.roadClosures);
-    sessionStorage.setItem(LAST_SETUP_MAP_STORAGE_KEY, JSON.stringify({
-      fileName,
-      raw: rawText,
-    }));
   }, []);
 
   useEffect(() => {
@@ -328,6 +339,18 @@ export default function SetupPage() {
     const restoreHandle = window.setTimeout(() => {
       try {
         loadMapFromText(storedMap.raw, storedMap.fileName);
+        const { draft } = storedMap;
+        if (!draft) return;
+        setEntryNodes(draft.entryNodes);
+        setCustomNodes(draft.customNodes);
+        setCustomRoads(draft.customRoads);
+        setRoadDirections(new Map(draft.roadDirections));
+        setTrafficLights(draft.trafficLights);
+        setLightPhases(new Map(draft.lightPhases));
+        setLightGroups(draft.lightGroups);
+        setRoadClosures(new Map(draft.roadClosures));
+        setInitialVehicles(draft.initialVehicles);
+        setSpawnInterval(draft.spawnInterval);
       } catch {
         sessionStorage.removeItem(LAST_SETUP_MAP_STORAGE_KEY);
       }
@@ -379,7 +402,9 @@ export default function SetupPage() {
     setIsMapLoading(true);
 
     try {
-      loadMapFromText(await file.text(), file.name);
+      const rawText = await file.text();
+      loadMapFromText(rawText, file.name);
+      sessionStorage.setItem(LAST_SETUP_MAP_STORAGE_KEY, JSON.stringify({ fileName: file.name, raw: rawText }));
     } catch (err) {
       if (err instanceof SyntaxError) {
         setError('Nie udało się odczytać pliku JSON.');
@@ -792,10 +817,19 @@ export default function SetupPage() {
         throw new Error('Serwer zwrócił niepoprawny format symulacji.');
       }
 
-      sessionStorage.setItem(LAST_SETUP_MAP_STORAGE_KEY, JSON.stringify({
-        fileName: mapFile.name,
-        raw: editedJson,
-      }));
+      const draft: SetupDraft = {
+        entryNodes,
+        customNodes,
+        customRoads,
+        roadDirections: [...roadDirections],
+        trafficLights,
+        lightPhases: [...lightPhases],
+        lightGroups,
+        roadClosures: [...roadClosures],
+        initialVehicles,
+        spawnInterval,
+      };
+      sessionStorage.setItem(LAST_SETUP_MAP_STORAGE_KEY, JSON.stringify({ fileName: mapFile.name, raw: JSON.stringify(mapSource), draft }));
 
       const generatedSimulation = fromFrameSimulation(simulationJson);
       navigate('/simulation', { state: { simulation: generatedSimulation } });
