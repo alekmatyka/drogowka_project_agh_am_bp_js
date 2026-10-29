@@ -223,7 +223,7 @@ export default function SimulationPage() {
   return (
     <div className="page">
       <header className="header">
-        <button className="ghost" onClick={() => navigate('/setup')}>← Setup</button>
+        <button className="ghost" onClick={() => { pause(); navigate('/setup'); }}>← Setup</button>
         <div className="brand">
           <h1>Drogówka</h1>
         </div>
@@ -240,11 +240,11 @@ export default function SimulationPage() {
         <aside className="sidebar">
           <div className="sidebar-body">
             <section className="panel">
-              <PanelHead title="Ogólne" info="Średnia prędkość teraz liczy pojazdy widoczne na mapie, a w symulacji wszystkie pojazdy we wszystkich klatkach. Spacja uruchamia i zatrzymuje odtwarzanie, strzałki przesuwają o sekundę, a z Shift o 10 s." />
+              <PanelHead title="Ogólne" info="Średnia prędkość teraz liczy pojazdy widoczne na mapie, a ogólnie wszystkie pojazdy we wszystkich klatkach. Spacja uruchamia i zatrzymuje odtwarzanie, strzałki przesuwają o sekundę, a z Shift o 10 s." />
               <div className="row"><span>Aktywne pojazdy</span><span className="text-mono">{activeCount}</span></div>
               <div className="row"><span>Pojazdów łącznie</span><span className="text-mono">{cars.length}</span></div>
               <div className="row"><span>Średnia prędkość teraz</span><span className="text-mono">{formatSpeed(currentAverageSpeed)}</span></div>
-              <div className="row"><span>Średnia prędkość w symulacji</span><span className="text-mono">{formatSpeed(runAverageSpeed)}</span></div>
+              <div className="row"><span>Średnia prędkość ogólnie</span><span className="text-mono">{formatSpeed(runAverageSpeed)}</span></div>
               <div className="row"><span>Odcinków dróg</span><span className="text-mono">{roads.length}</span></div>
               <div className="row"><span>Świateł</span><span className="text-mono">{trafficLights.length}</span></div>
               {roadClosures.length > 0 ? (

@@ -984,10 +984,7 @@ export default function SetupPage() {
                 </section>
               </>
             ) : (
-              <section className="panel">
-                <PanelHead title="Mapa" />
-                <div className="text-sm gray">Wczytaj plik GeoJSON z mapą przyciskiem na górze, aby ustawić symulację.</div>
-              </section>
+              <div className="gray" style={{ margin: 'auto' }}>Wczytaj mapę, aby rozpocząć</div>
             )}
           </div>
 
