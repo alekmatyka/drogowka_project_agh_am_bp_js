@@ -1,5 +1,7 @@
 import type { Car, CarSnapshot, LightState, TrafficLight } from '../types/simulation';
-import { getDirection, type Vector } from './geo';
+import { getDirection, getDistance, type Vector } from './geo';
+
+const MIN_DIRECTION_METERS = 1;
 
 export interface InterpolatedPosition {
   lat: number;
@@ -83,12 +85,17 @@ export function getLightState(light: TrafficLight, tick: number): LightState {
   return current;
 }
 
+// Eksport zaokrągla pozycje do ok. 1 cm, więc kierunek bierzemy z co najmniej 1 m ruchu.
 function resolveDirection(positions: CarSnapshot[], index: number): Vector {
+  const target: [number, number] = [positions[index + 1][1], positions[index + 1][2]];
+  let fallback: Vector | null = null;
   for (let i = index; i >= 0; i--) {
-    const direction = getDirection([positions[i][1], positions[i][2]], [positions[i + 1][1], positions[i + 1][2]]);
-    if (direction) return direction;
+    const origin: [number, number] = [positions[i][1], positions[i][2]];
+    const direction = getDirection(origin, target);
+    if (direction && getDistance(origin, target) >= MIN_DIRECTION_METERS) return direction;
+    fallback ??= direction;
   }
-  return { x: 0, y: 1 };
+  return fallback ?? { x: 0, y: 1 };
 }
 
 export function formatSimClock(
