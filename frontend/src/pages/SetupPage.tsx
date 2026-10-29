@@ -7,7 +7,17 @@ import LightPhasesCard from '../components/LightPhasesCard';
 import PanelHead from '../components/PanelHead';
 import MapView, { type DirectionBadge, type MapContextMenuEvent, type PlacementPreview } from '../components/MapView';
 import type { Road, RoadDirection, Simulation, TrafficLight } from '../types/simulation';
-import { applyCustomNodes, createCustomNode, findNearestRoad, getCustomNodePoints, type CustomNode } from '../utils/customNodes';
+import {
+  applyCustomNodes,
+  createCustomNode,
+  findNearestRoad,
+  getRoadPoint,
+  insertNodes,
+  VERTEX_SNAP_METERS,
+  type CustomNode,
+  type CustomRoad,
+  type RoadPoint,
+} from '../utils/customNodes';
 import { getDistance } from '../utils/geo';
 import { applyRoadDirections, applyRoadPaths, applyTrafficLights, EMPTY_SIMULATION, fromFrameSimulation, isFrameSimulation } from '../utils/frameSimulation';
 import {
@@ -38,7 +48,13 @@ const NEXT_ROAD_DIRECTION: Record<RoadDirection, RoadDirection> = {
   backward: 'twoway',
 };
 
-type MapMode = 'idle' | 'nodes' | 'roads' | 'placing' | 'moving' | 'directions' | 'lights' | 'grouping' | 'closures';
+type MapMode = 'idle' | 'nodes' | 'roads' | 'joining' | 'placing' | 'moving' | 'directions' | 'lights' | 'grouping' | 'closures';
+
+interface PointMove {
+  from: [number, number];
+  to: [number, number];
+  roadId?: string;
+}
 
 interface StoredSetupMap {
   fileName: string;
@@ -93,6 +109,17 @@ function createGroupPhase(): LightGroupPhaseDraft {
 
 function withoutKeys<T>(map: Map<string, T>, keys: Set<string>): Map<string, T> {
   return new Map([...map].filter(([key]) => !keys.has(key)));
+}
+
+function movePoints(points: [number, number][], move: PointMove): [number, number][] {
+  const key = toPositionKey(move.from);
+  return points.map(point => (toPositionKey(point) === key ? move.to : point));
+}
+
+function moveItems<T extends { position: [number, number] }>(items: T[], move: PointMove | null): T[] {
+  if (!move) return items;
+  const key = toPositionKey(move.from);
+  return items.map(item => (toPositionKey(item.position) === key ? { ...item, position: move.to } : item));
 }
 
 function toggleId(ids: number[], id: number): number[] {
@@ -156,6 +183,7 @@ export default function SetupPage() {
   const [mapSource, setMapSource] = useState<Record<string, unknown> | null>(null);
   const [entryNodes, setEntryNodes] = useState<EntryNodeDraft[]>([]);
   const [customNodes, setCustomNodes] = useState<CustomNode[]>([]);
+  const [customRoads, setCustomRoads] = useState<CustomRoad[]>([]);
   const [roadDirections, setRoadDirections] = useState<Map<string, RoadDirection>>(new Map());
   const [trafficLights, setTrafficLights] = useState<TrafficLight[]>([]);
   const [lightPhases, setLightPhases] = useState<Map<string, LightPhaseDraft[]>>(new Map());
@@ -164,7 +192,9 @@ export default function SetupPage() {
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [roadClosures, setRoadClosures] = useState<Map<string, string>>(new Map());
   const [mapMode, setMapMode] = useState<MapMode>('idle');
+  const [joinStart, setJoinStart] = useState<RoadPoint | null>(null);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  const [draggedPoint, setDraggedPoint] = useState<PointMove | null>(null);
   const [contextMenu, setContextMenu] = useState<{ point: [number, number]; size: [number, number]; title: string; items: MapContextMenuItem[]; targetId: string | null } | null>(null);
   const closeContextMenu = useCallback(() => setContextMenu(null), []);
   const [initialVehicles, setInitialVehicles] = useState('10');
@@ -177,9 +207,21 @@ export default function SetupPage() {
   const [runError, setRunError] = useState('');
 
   const baseRoads = useMemo(
-    () => applyCustomNodes(mapPreview?.simulation.roads ?? [], customNodes),
-    [customNodes, mapPreview],
+    () => applyCustomNodes(mapPreview?.simulation.roads ?? [], customRoads, customNodes),
+    [customNodes, customRoads, mapPreview],
   );
+
+  const freeRoadEnds = useMemo(() => {
+    const roadCounts = new Map<string, number>();
+    for (const road of baseRoads) {
+      for (const key of new Set(road.path.map(toPositionKey))) roadCounts.set(key, (roadCounts.get(key) ?? 0) + 1);
+    }
+    const nodeKeys = new Set(customNodes.map(node => toPositionKey(node.point)));
+    return customRoads.flatMap(road => [road.path[0], road.path[road.path.length - 1]]
+      .filter(point => roadCounts.get(toPositionKey(point)) === 1 && !nodeKeys.has(toPositionKey(point)))
+      .slice(-1)
+      .map(position => ({ id: road.id, position })));
+  }, [baseRoads, customNodes, customRoads]);
 
   const simulation = useMemo<Simulation>(() => ({
     ...(mapPreview?.simulation ?? EMPTY_SIMULATION),
@@ -189,6 +231,20 @@ export default function SetupPage() {
     }),
     trafficLights,
   }), [baseRoads, mapPreview, roadDirections, trafficLights]);
+
+  const mapSimulation = useMemo<Simulation>(() => {
+    if (!draggedPoint) return simulation;
+    return {
+      ...simulation,
+      roads: simulation.roads.map(road => (road.custom ? { ...road, path: movePoints(road.path, draggedPoint) } : road)),
+      trafficLights: moveItems(simulation.trafficLights, draggedPoint),
+    };
+  }, [draggedPoint, simulation]);
+  const mapEntryNodes = useMemo(() => moveItems(entryNodes, draggedPoint), [draggedPoint, entryNodes]);
+  const mapCustomNodes = useMemo(
+    () => moveItems([...customNodes.map(node => ({ id: node.id, position: node.point })), ...freeRoadEnds], draggedPoint),
+    [customNodes, draggedPoint, freeRoadEnds],
+  );
 
   const lightDirections = useMemo(
     () => computeLightDirections(simulation.roads, simulation.trafficLights),
@@ -306,6 +362,7 @@ export default function SetupPage() {
     setMapSource(null);
     setEntryNodes([]);
     setCustomNodes([]);
+    setCustomRoads([]);
     setRoadDirections(new Map());
     setTrafficLights([]);
     setLightPhases(new Map());
@@ -358,57 +415,98 @@ export default function SetupPage() {
     });
   };
 
-  const addCustomNode = (position: [number, number], withRoad: boolean) => {
-    const node = createCustomNode(createId('custom-node'), position, simulation.roads, withRoad);
-    if (node) setCustomNodes(current => [...current, node]);
+  const addCustomItems = (nodes: CustomNode[], roads: CustomRoad[]) => {
+    setCustomNodes(current => [...current, ...nodes]);
+    setCustomRoads(current => [...insertNodes(current, nodes), ...roads]);
   };
 
-  const moveCustomNode = (nodeId: string, position: [number, number]) => {
-    const node = customNodes.find(current => current.id === nodeId);
-    if (!node) return;
-    const others = customNodes.filter(current => current.id !== nodeId);
-    const moved = node.endPoint
-      ? { ...node, endPoint: position }
-      : createCustomNode(node.id, position, applyCustomNodes(mapPreview?.simulation.roads ?? [], others), false);
-    if (!moved) return;
-
-    const movedPoints = new Map([[toPositionKey(node.endPoint ?? node.roadPoint), moved.endPoint ?? moved.roadPoint]]);
-    let nextNodes = node.endPoint ? customNodes.map(current => (current.id === nodeId ? moved : current)) : [...others, moved];
-    if (node.endPoint) {
-      const start = node.roadPoint;
-      const length = getDistance(start, node.endPoint);
-      nextNodes = nextNodes.map(current => {
-        if (current.roadId !== nodeId) return current;
-        const t = getDistance(start, current.roadPoint) / length;
-        const roadPoint: [number, number] = [start[0] + (position[0] - start[0]) * t, start[1] + (position[1] - start[1]) * t];
-        movedPoints.set(toPositionKey(current.roadPoint), roadPoint);
-        return { ...current, roadPoint };
-      });
-    }
-    const follow = <T extends { position: [number, number] }>(item: T): T => {
-      const next = movedPoints.get(toPositionKey(item.position));
-      return next ? { ...item, position: next } : item;
-    };
-    setCustomNodes(nextNodes);
-    setEntryNodes(current => current.map(follow));
-    setTrafficLights(current => current.map(follow));
+  const addCustomNode = (position: [number, number]) => {
+    const node = createCustomNode(createId('custom-node'), position, simulation.roads);
+    if (node) addCustomItems([node], []);
   };
 
-  const removeCustomNodes = (nodeIds: string[]) => {
-    const removedIds = new Set(nodeIds);
-    for (const node of customNodes) {
-      if (removedIds.has(node.roadId)) removedIds.add(node.id);
+  const addCustomRoad = (start: RoadPoint, end: [number, number], endRoadPoint: RoadPoint | null) => {
+    if (getDistance(start.point, end) < VERTEX_SNAP_METERS) return false;
+    const freeEndKeys = new Set(freeRoadEnds.map(roadEnd => toPositionKey(roadEnd.position)));
+    const newNodes = [start, endRoadPoint]
+      .filter((roadPoint): roadPoint is RoadPoint => !!roadPoint && (!roadPoint.isVertex || freeEndKeys.has(toPositionKey(roadPoint.point))))
+      .map(roadPoint => ({ id: createId('custom-node'), roadId: roadPoint.roadId, point: roadPoint.point }));
+    addCustomItems(newNodes, [{ id: createId('custom-road'), path: [start.point, end] }]);
+    return true;
+  };
+
+  const addDeadEndRoad = (position: [number, number]) => {
+    const start = getRoadPoint(position, simulation.roads);
+    if (start && start.distance >= VERTEX_SNAP_METERS) addCustomRoad(start, position, null);
+  };
+
+  const joinRoads = (position: [number, number]) => {
+    const roadPoint = getRoadPoint(position, simulation.roads);
+    if (!roadPoint) return;
+    if (!joinStart) {
+      setJoinStart(roadPoint);
+    } else if (addCustomRoad(joinStart, roadPoint.point, roadPoint)) {
+      setJoinStart(null);
     }
-    const remaining = customNodes.filter(node => !removedIds.has(node.id));
-    const vertexKeys = new Set(applyCustomNodes(mapPreview?.simulation.roads ?? [], remaining).flatMap(road => road.path.map(toPositionKey)));
-    const removedKeys = new Set(customNodes
-      .filter(node => removedIds.has(node.id))
-      .flatMap(getCustomNodePoints)
-      .map(toPositionKey)
-      .filter(key => !vertexKeys.has(key)));
+  };
+
+  const startJoining = (start: RoadPoint | null) => {
+    setJoinStart(start);
+    setMapMode('joining');
+  };
+
+  const getPointMove = (id: string, position: [number, number]): PointMove | null => {
+    const node = customNodes.find(current => current.id === id);
+    const from = node?.point ?? freeRoadEnds.find(roadEnd => roadEnd.id === id)?.position;
+    if (!from) return null;
+    if (!node || customRoads.some(road => road.id === node.roadId)) return { from, to: position };
+    const others = customNodes.filter(current => current.id !== id);
+    const moved = createCustomNode(id, position, applyCustomNodes(mapPreview?.simulation.roads ?? [], [], others));
+    return moved ? { from, to: moved.point, roadId: moved.roadId } : null;
+  };
+
+  const dragCustomPoint = (id: string, position: [number, number]) => {
+    const move = getPointMove(id, position);
+    if (move) setDraggedPoint(move);
+    return (move ?? draggedPoint)?.to;
+  };
+
+  const moveCustomPoint = (id: string, position: [number, number]) => {
+    setDraggedPoint(null);
+    const move = getPointMove(id, position);
+    if (!move) return;
+    setCustomNodes(current => current.map(node => (node.id === id ? { ...node, roadId: move.roadId ?? node.roadId, point: move.to } : node)));
+    setCustomRoads(current => current.map(road => ({ ...road, path: movePoints(road.path, move) })));
+    setEntryNodes(current => moveItems(current, move));
+    setTrafficLights(current => moveItems(current, move));
+  };
+
+  const removeCustomItems = (ids: string[]) => {
+    const removedIds = new Set(ids);
+    for (let size = -1; size !== removedIds.size;) {
+      size = removedIds.size;
+      const removedPoints = new Set(customNodes.filter(node => removedIds.has(node.id)).map(node => toPositionKey(node.point)));
+      for (const node of customNodes) {
+        if (removedIds.has(node.roadId)) removedIds.add(node.id);
+      }
+      for (const road of customRoads) {
+        if ([road.path[0], road.path[road.path.length - 1]].some(point => removedPoints.has(toPositionKey(point)))) removedIds.add(road.id);
+      }
+    }
+    const remainingNodes = customNodes.filter(node => !removedIds.has(node.id));
+    const removedNodeKeys = new Set(customNodes.filter(node => removedIds.has(node.id)).map(node => toPositionKey(node.point)));
+    const remainingRoads = customRoads
+      .filter(road => !removedIds.has(road.id))
+      .map(road => ({ ...road, path: road.path.filter(point => !removedNodeKeys.has(toPositionKey(point))) }));
+    const vertexKeys = new Set(applyCustomNodes(mapPreview?.simulation.roads ?? [], remainingRoads, remainingNodes).flatMap(road => road.path.map(toPositionKey)));
+    const removedKeys = new Set([
+      ...customNodes.filter(node => removedIds.has(node.id)).map(node => node.point),
+      ...customRoads.filter(road => removedIds.has(road.id)).flatMap(road => road.path),
+    ].map(toPositionKey).filter(key => !vertexKeys.has(key)));
     const isKept = (position: [number, number]) => !removedKeys.has(toPositionKey(position));
 
-    setCustomNodes(remaining);
+    setCustomNodes(remainingNodes);
+    setCustomRoads(remainingRoads);
     setEntryNodes(current => current.filter(entryNode => isKept(entryNode.position)));
     setTrafficLights(current => current.filter(light => isKept(light.position)));
     setRoadDirections(current => withoutKeys(current, removedIds));
@@ -513,7 +611,7 @@ export default function SetupPage() {
     return `${road.name}: otwarta`;
   };
 
-  const isPlacing = mapMode === 'nodes' || mapMode === 'roads' || mapMode === 'placing' || mapMode === 'lights';
+  const isPlacing = mapMode === 'nodes' || mapMode === 'roads' || mapMode === 'joining' || mapMode === 'placing' || mapMode === 'lights';
 
   const openContextMenu = ({ position, point, metersPerPixel }: MapContextMenuEvent) => {
     if (isPlacing) {
@@ -523,7 +621,8 @@ export default function SetupPage() {
     const isNear = (target: [number, number], pixels: number) => getDistance(position, target) <= pixels * metersPerPixel;
     const light = trafficLights.find(current => isNear(current.position, 12));
     const entryIndex = entryNodes.findIndex(current => isNear(current.position, 10));
-    const customIndex = entryIndex >= 0 ? -1 : customNodes.findIndex(node => isNear(node.endPoint ?? node.roadPoint, 10));
+    const customIndex = entryIndex >= 0 ? -1 : customNodes.findIndex(node => isNear(node.point, 10));
+    const roadEnd = entryIndex >= 0 ? undefined : freeRoadEnds.find(end => isNear(end.position, 10));
     const nearest = findNearestRoad(position, simulation.roads);
     const road = nearest && nearest.distance <= 10 * metersPerPixel ? roadsById.get(nearest.roadId) : undefined;
     const items: MapContextMenuItem[] = [];
@@ -543,17 +642,24 @@ export default function SetupPage() {
     } else if (customIndex >= 0) {
       const node = customNodes[customIndex];
       title = `Własny węzeł ${customIndex + 1}`;
-      const point = node.endPoint ?? node.roadPoint;
       targetId = node.id;
-      items.push({ label: 'Ustaw jako węzeł wjazdu', onSelect: () => setEntryNodes(current => [...current, createEntryNode(point)]) });
-      items.push({ label: 'Dodaj tu światła', onSelect: () => addTrafficLight(point) });
-      items.push({ label: node.endPoint ? 'Usuń węzeł z drogą' : 'Usuń węzeł', onSelect: () => removeCustomNodes([node.id]) });
+      items.push({ label: 'Ustaw jako węzeł wjazdu', onSelect: () => setEntryNodes(current => [...current, createEntryNode(node.point)]) });
+      items.push({ label: 'Dodaj tu światła', onSelect: () => addTrafficLight(node.point) });
+      items.push({ label: 'Połącz stąd z inną ulicą', onSelect: () => startJoining({ roadId: node.roadId, point: node.point, distance: 0, isVertex: true }) });
+      items.push({ label: 'Usuń węzeł', onSelect: () => removeCustomItems([node.id]) });
+    } else if (roadEnd) {
+      title = `${getRoadName(roadEnd.id)}, koniec`;
+      targetId = roadEnd.id;
+      items.push({ label: 'Ustaw jako węzeł wjazdu', onSelect: () => setEntryNodes(current => [...current, createEntryNode(roadEnd.position)]) });
+      items.push({ label: 'Dodaj tu światła', onSelect: () => addTrafficLight(roadEnd.position) });
+      items.push({ label: 'Połącz stąd z inną ulicą', onSelect: () => startJoining({ roadId: roadEnd.id, point: roadEnd.position, distance: 0, isVertex: true }) });
+      items.push({ label: 'Usuń ulicę', onSelect: () => removeCustomItems([roadEnd.id]) });
     } else if (entryIndex >= 0) {
       title = `Węzeł wjazdu ${entryIndex + 1}`;
       targetId = entryNodes[entryIndex].id;
       items.push({ label: 'Usuń węzeł wjazdu', onSelect: () => removeEntryNode(entryNodes[entryIndex].id) });
-      const nodeBelow = customNodes.find(node => toPositionKey(node.endPoint ?? node.roadPoint) === toPositionKey(entryNodes[entryIndex].position));
-      if (nodeBelow) items.push({ label: nodeBelow.endPoint ? 'Usuń własny węzeł z drogą' : 'Usuń własny węzeł', onSelect: () => removeCustomNodes([nodeBelow.id]) });
+      const nodeBelow = customNodes.find(node => toPositionKey(node.point) === toPositionKey(entryNodes[entryIndex].position));
+      if (nodeBelow) items.push({ label: 'Usuń własny węzeł', onSelect: () => removeCustomItems([nodeBelow.id]) });
     } else if (road && nearest) {
       title = getRoadName(road.id);
       targetId = road.id;
@@ -563,9 +669,11 @@ export default function SetupPage() {
       items.push({ label: 'Zmień kierunek', onSelect: () => cycleRoadDirection(road.id) });
       items.push({ label: 'Dodaj tu światła', onSelect: () => addTrafficLight(position) });
       items.push({ label: 'Dodaj tu węzeł wjazdu', onSelect: () => setEntryNodes(current => [...current, createEntryNode(snapToRoad(position, simulation.roads))]) });
-      items.push({ label: 'Dodaj tu własny węzeł', onSelect: () => addCustomNode(nearest.point, false) });
+      items.push({ label: 'Dodaj tu własny węzeł', onSelect: () => addCustomNode(nearest.point) });
+      items.push({ label: 'Połącz stąd z inną ulicą', onSelect: () => startJoining(getRoadPoint(position, simulation.roads)) });
+      if (road.custom) items.push({ label: 'Usuń ulicę', onSelect: () => removeCustomItems([road.id]) });
     } else {
-      items.push({ label: 'Dodaj węzeł z nową drogą', onSelect: () => addCustomNode(position, true) });
+      items.push({ label: 'Dodaj tu fragment ulicy', onSelect: () => addDeadEndRoad(position) });
     }
 
     const map = mapRef.current;
@@ -576,10 +684,16 @@ export default function SetupPage() {
     if (mapMode === 'placing' || mapMode === 'lights') {
       return { kind: mapMode === 'placing' ? 'entry' : 'light', point: snapToRoad(position, simulation.roads) };
     }
-    const node = createCustomNode('preview', position, simulation.roads, mapMode === 'roads');
-    if (node) return { kind: 'node', point: node.endPoint ?? node.roadPoint, from: node.endPoint ? node.roadPoint : undefined };
-    const nearest = findNearestRoad(position, simulation.roads);
-    return nearest ? { kind: 'node', point: snapToRoad(nearest.point, simulation.roads), existing: true } : null;
+    if (mapMode === 'joining') {
+      const end = getRoadPoint(position, simulation.roads);
+      return end ? { kind: 'node', point: end.point, from: joinStart?.point } : null;
+    }
+    const roadPoint = getRoadPoint(position, simulation.roads);
+    if (!roadPoint) return null;
+    if (mapMode === 'roads') {
+      return roadPoint.distance >= VERTEX_SNAP_METERS ? { kind: 'node', point: position, from: roadPoint.point } : { kind: 'node', point: roadPoint.point, existing: true };
+    }
+    return { kind: 'node', point: roadPoint.point, existing: roadPoint.isVertex };
   };
 
   const getSetupError = (): string | null => {
@@ -716,7 +830,7 @@ export default function SetupPage() {
                   <PanelHead
                     title="Własne węzły"
                     meta={customNodes.length > 0 ? customNodes.length : null}
-                    info={'Nowe punkty w siatce dróg, na których można potem postawić światła, węzły wjazdu albo zamknięcie.\nNa drodze: kliknięcie dodaje punkt na najbliższej ulicy. Pomarańczowa kropka pod kursorem znaczy, że w tym miejscu drogi już jest węzeł i nic nie trzeba dodawać.\nZ nową drogą: kliknięcie stawia punkt w tym miejscu i prowadzi do niego nową dwukierunkową drogę od najbliższej ulicy. Jej ślepy koniec silnik traktuje jak węzeł wjazdu.\nWęzły można przeciągać, a prawy przycisk na węźle go usuwa.'}
+                    info={'Nowe punkty na drogach, na których można potem postawić światła, węzły wjazdu albo zamknięcie. W trybie dodawania kliknięcie dodaje punkt na najbliższej drodze. Pomarańczowa kropka pod kursorem znaczy, że w tym miejscu drogi już jest węzeł i nic nie trzeba dodawać.\nWęzeł na ulicy z pliku przesuwa się wzdłuż ulic z pliku, a węzeł na nowej ulicy dowolnie, razem z ulicami, które w nim się kończą. Prawy przycisk na węźle go usuwa. Usunięcie węzła usuwa też nowe ulice, które w nim się kończą.'}
                   />
                   <div className="btn-group">
                     <button
@@ -724,18 +838,11 @@ export default function SetupPage() {
                       className={mapMode === 'nodes' ? 'active' : ''}
                       onClick={() => setMapMode(current => current === 'nodes' ? 'idle' : 'nodes')}
                     >
-                      Na drodze
+                      Dodaj na mapie
                     </button>
                     <button
                       type="button"
-                      className={mapMode === 'roads' ? 'active' : ''}
-                      onClick={() => setMapMode(current => current === 'roads' ? 'idle' : 'roads')}
-                    >
-                      Z nową drogą
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => removeCustomNodes(customNodes.map(node => node.id))}
+                      onClick={() => removeCustomItems(customNodes.map(node => node.id))}
                       disabled={customNodes.length === 0}
                     >
                       Wyczyść
@@ -745,36 +852,11 @@ export default function SetupPage() {
                     <div key={node.id} className={`inline-row${highlightedId === node.id ? ' highlighted' : ''}`} {...hoverProps(node.id)}>
                       <div className="inline-row-title">
                         <div className="entry-node-title">Węzeł {index + 1}</div>
-                        <div className="entry-node-meta">{node.endPoint ? 'nowa droga od' : 'na'}: {getRoadName(node.roadId)}</div>
+                        <div className="entry-node-meta">na: {getRoadName(node.roadId)}</div>
                       </div>
-                      <button type="button" className="small" onClick={() => removeCustomNodes([node.id])}>Usuń</button>
+                      <button type="button" className="small" onClick={() => removeCustomItems([node.id])}>Usuń</button>
                     </div>
                   ))}
-                </section>
-
-                <section className="panel">
-                  <PanelHead
-                    title="Kierunki ulic"
-                    meta={roadDirections.size > 0 ? `zmienione: ${roadDirections.size}` : null}
-                    info="Kliknij ulicę, aby zmienić jej kierunek: dwukierunkowa, jednokierunkowa, jednokierunkowa w drugą stronę. Strzałki na mapie pokazują kierunek jazdy."
-                  />
-                  <div className="btn-group">
-                    <button
-                      type="button"
-                      className={mapMode === 'directions' ? 'active' : ''}
-                      onClick={() => setMapMode(current => current === 'directions' ? 'idle' : 'directions')}
-                      disabled={simulation.roads.length === 0}
-                    >
-                      Edytuj na mapie
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setRoadDirections(new Map())}
-                      disabled={roadDirections.size === 0}
-                    >
-                      Cofnij zmiany
-                    </button>
-                  </div>
                 </section>
 
                 <section className="panel">
@@ -835,6 +917,121 @@ export default function SetupPage() {
                         }))}
                       />
                       <button type="button" className="small" onClick={() => removeEntryNode(entryNode.id)}>Usuń</button>
+                    </div>
+                  ))}
+                </section>
+
+                <section className="panel">
+                  <PanelHead
+                    title="Nowe ulice"
+                    meta={customRoads.length > 0 ? customRoads.length : null}
+                    info={'Nowe dwukierunkowe ulice, na mapie w innym kolorze niż ulice z pliku. Tam, gdzie nowa ulica dochodzi do innej bez węzła, powstaje własny węzeł.\nFragment: kliknięcie stawia koniec ulicy w tym miejscu i prowadzi do niego ulicę od najbliższej istniejącej. Ślepy koniec silnik traktuje jak węzeł wjazdu i można go przeciągać.\nŁącząca: pierwsze kliknięcie wybiera punkt na jednej ulicy, drugie na innej.'}
+                  />
+                  <div className="btn-group">
+                    <button
+                      type="button"
+                      className={mapMode === 'roads' ? 'active' : ''}
+                      onClick={() => setMapMode(current => current === 'roads' ? 'idle' : 'roads')}
+                    >
+                      Fragment
+                    </button>
+                    <button
+                      type="button"
+                      className={mapMode === 'joining' ? 'active' : ''}
+                      onClick={() => (mapMode === 'joining' ? setMapMode('idle') : startJoining(null))}
+                    >
+                      Łącząca
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeCustomItems(customRoads.map(road => road.id))}
+                      disabled={customRoads.length === 0}
+                    >
+                      Wyczyść
+                    </button>
+                  </div>
+                  {customRoads.map((road, index) => {
+                    const ends = [road.path[0], road.path[road.path.length - 1]].map(point => baseRoads.find(other => other.id !== road.id && other.path.some(current => toPositionKey(current) === toPositionKey(point))));
+                    return (
+                      <div key={road.id} className={`inline-row${highlightedId === road.id ? ' highlighted' : ''}`} {...hoverProps(road.id)}>
+                        <div className="inline-row-title">
+                          <div className="entry-node-title">Nowa ulica {index + 1}</div>
+                          <div className="entry-node-meta">{ends.map(end => (end ? getRoadName(end.id) : 'ślepy koniec')).join(' - ')}</div>
+                        </div>
+                        <button type="button" className="small" onClick={() => removeCustomItems([road.id])}>Usuń</button>
+                      </div>
+                    );
+                  })}
+                </section>
+
+                <section className="panel">
+                  <PanelHead
+                    title="Kierunki ulic"
+                    meta={roadDirections.size > 0 ? `zmienione: ${roadDirections.size}` : null}
+                    info="Kliknij ulicę, aby zmienić jej kierunek: dwukierunkowa, jednokierunkowa, jednokierunkowa w drugą stronę. Strzałki na mapie pokazują kierunek jazdy."
+                  />
+                  <div className="btn-group">
+                    <button
+                      type="button"
+                      className={mapMode === 'directions' ? 'active' : ''}
+                      onClick={() => setMapMode(current => current === 'directions' ? 'idle' : 'directions')}
+                      disabled={simulation.roads.length === 0}
+                    >
+                      Edytuj na mapie
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRoadDirections(new Map())}
+                      disabled={roadDirections.size === 0}
+                    >
+                      Cofnij zmiany
+                    </button>
+                  </div>
+                </section>
+
+                <section className="panel">
+                  <PanelHead
+                    title="Zamknięcia ulic"
+                    meta={[roadClosures.size > 0 ? roadClosures.size : '', otherEventCount > 0 ? `inne zdarzenia: ${otherEventCount}` : ''].filter(Boolean).join(', ')}
+                    info="W trybie edycji kliknij ulicę, aby ją zamknąć albo otworzyć. Czas to sekunda zamknięcia, 0 to od początku symulacji."
+                  />
+                  <div className="btn-group">
+                    <button
+                      type="button"
+                      className={mapMode === 'closures' ? 'active' : ''}
+                      onClick={() => setMapMode(current => current === 'closures' ? 'idle' : 'closures')}
+                      disabled={simulation.roads.length === 0}
+                    >
+                      Edytuj na mapie
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRoadClosures(new Map())}
+                      disabled={roadClosures.size === 0}
+                    >
+                      Wyczyść
+                    </button>
+                  </div>
+                  {[...roadClosures].map(([roadId, time]) => (
+                    <div key={roadId} className={`inline-row${highlightedId === roadId ? ' highlighted' : ''}`} {...hoverProps(roadId)}>
+                      <div className="inline-row-title">
+                        <div className="entry-node-title">{getRoadName(roadId)}</div>
+                        <div className="entry-node-meta text-mono">{roadId}</div>
+                      </div>
+                      <span className="text-sm gray">od</span>
+                      <input
+                        type="number"
+                        min="0"
+                        max={SIMULATION_TICKS - 1}
+                        step="1"
+                        value={time}
+                        onChange={e => {
+                          const input = e.target;
+                          setRoadClosures(current => new Map(current).set(roadId, resolveNumericString(input, current.get(roadId) ?? '0')));
+                        }}
+                      />
+                      <span className="text-sm gray">s</span>
+                      <button type="button" className="small" onClick={() => toggleRoadClosure(roadId)}>Usuń</button>
                     </div>
                   ))}
                 </section>
@@ -935,53 +1132,6 @@ export default function SetupPage() {
                     </div>
                   )))}
                 </section>
-
-                <section className="panel">
-                  <PanelHead
-                    title="Zamknięcia ulic"
-                    meta={[roadClosures.size > 0 ? roadClosures.size : '', otherEventCount > 0 ? `inne zdarzenia: ${otherEventCount}` : ''].filter(Boolean).join(', ')}
-                    info="W trybie edycji kliknij ulicę, aby ją zamknąć albo otworzyć. Czas to sekunda zamknięcia, 0 to od początku symulacji."
-                  />
-                  <div className="btn-group">
-                    <button
-                      type="button"
-                      className={mapMode === 'closures' ? 'active' : ''}
-                      onClick={() => setMapMode(current => current === 'closures' ? 'idle' : 'closures')}
-                      disabled={simulation.roads.length === 0}
-                    >
-                      Edytuj na mapie
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setRoadClosures(new Map())}
-                      disabled={roadClosures.size === 0}
-                    >
-                      Wyczyść
-                    </button>
-                  </div>
-                  {[...roadClosures].map(([roadId, time]) => (
-                    <div key={roadId} className={`inline-row${highlightedId === roadId ? ' highlighted' : ''}`} {...hoverProps(roadId)}>
-                      <div className="inline-row-title">
-                        <div className="entry-node-title">{getRoadName(roadId)}</div>
-                        <div className="entry-node-meta text-mono">{roadId}</div>
-                      </div>
-                      <span className="text-sm gray">od</span>
-                      <input
-                        type="number"
-                        min="0"
-                        max={SIMULATION_TICKS - 1}
-                        step="1"
-                        value={time}
-                        onChange={e => {
-                          const input = e.target;
-                          setRoadClosures(current => new Map(current).set(roadId, resolveNumericString(input, current.get(roadId) ?? '0')));
-                        }}
-                      />
-                      <span className="text-sm gray">s</span>
-                      <button type="button" className="small" onClick={() => toggleRoadClosure(roadId)}>Usuń</button>
-                    </div>
-                  ))}
-                </section>
               </>
             ) : (
               <div className="gray" style={{ margin: 'auto' }}>Wczytaj mapę, aby rozpocząć</div>
@@ -1026,18 +1176,26 @@ export default function SetupPage() {
             {contextMenu ? <MapContextMenu point={contextMenu.point} size={contextMenu.size} title={contextMenu.title} items={contextMenu.items} onClose={closeContextMenu} /> : null}
             <MapView
               key={mapPreview?.simulation.metadata.name ?? 'empty-map'}
-              simulation={simulation}
+              simulation={mapSimulation}
               currentTick={0}
               showRoads={showRoads}
               showTrafficLights={showTrafficLights}
-              entryNodes={entryNodes}
+              entryNodes={mapEntryNodes}
               entryNodeDragEnabled={mapMode === 'moving'}
-              customNodes={customNodes.map(node => ({ id: node.id, position: node.endPoint ?? node.roadPoint }))}
+              customNodes={mapCustomNodes}
               highlightedId={contextMenu?.targetId ?? highlightedId}
               onEntryNodeHover={setHighlightedId}
               onMapClick={position => {
-                if (mapMode === 'nodes' || mapMode === 'roads') {
-                  addCustomNode(position, mapMode === 'roads');
+                if (mapMode === 'nodes') {
+                  addCustomNode(position);
+                  return;
+                }
+                if (mapMode === 'roads') {
+                  addDeadEndRoad(position);
+                  return;
+                }
+                if (mapMode === 'joining') {
+                  joinRoads(position);
                   return;
                 }
                 if (mapMode === 'lights') {
@@ -1059,7 +1217,8 @@ export default function SetupPage() {
               onContextMenu={mapPreview ? openContextMenu : undefined}
               getPlacementPreview={isPlacing ? getPlacementPreview : undefined}
               showRoadVertices={isPlacing}
-              onCustomNodeMove={moveCustomNode}
+              onCustomNodeMove={moveCustomPoint}
+              onCustomNodeDrag={dragCustomPoint}
               onEntryNodeMove={(id, position) => {
                 setEntryNodes(current => current.map(entryNode => (
                   entryNode.id === id

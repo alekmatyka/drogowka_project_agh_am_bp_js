@@ -11,6 +11,7 @@ export interface Road {
   maxSpeed?: number;
   direction: RoadDirection;
   osmId?: number;
+  custom?: boolean;
 }
 
 export interface Intersection {

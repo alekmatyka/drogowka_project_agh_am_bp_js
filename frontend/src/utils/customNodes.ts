@@ -4,8 +4,19 @@ import { getDistance, toMetricVector } from './geo';
 export interface CustomNode {
   id: string;
   roadId: string;
-  roadPoint: [number, number];
-  endPoint?: [number, number];
+  point: [number, number];
+}
+
+export interface CustomRoad {
+  id: string;
+  path: [number, number][];
+}
+
+export interface RoadPoint {
+  roadId: string;
+  point: [number, number];
+  distance: number;
+  isVertex: boolean;
 }
 
 interface RoadProjection {
@@ -15,7 +26,7 @@ interface RoadProjection {
   distance: number;
 }
 
-const VERTEX_SNAP_METERS = 2;
+export const VERTEX_SNAP_METERS = 2;
 
 export function findNearestRoad(position: [number, number], roads: Road[]): RoadProjection | null {
   let nearest: RoadProjection | null = null;
@@ -26,32 +37,34 @@ export function findNearestRoad(position: [number, number], roads: Road[]): Road
   return nearest;
 }
 
-export function createCustomNode(id: string, position: [number, number], roads: Road[], withRoad: boolean): CustomNode | null {
+export function getRoadPoint(position: [number, number], roads: Road[]): RoadPoint | null {
   const nearest = findNearestRoad(position, roads);
   if (!nearest) return null;
 
   const path = roads.find(road => road.id === nearest.roadId)!.path;
   const vertex = [path[nearest.segmentIndex], path[nearest.segmentIndex + 1]]
     .find(point => getDistance(point, nearest.point) < VERTEX_SNAP_METERS);
-
-  if (!withRoad) return vertex ? null : { id, roadId: nearest.roadId, roadPoint: nearest.point };
-  if (nearest.distance < VERTEX_SNAP_METERS) return null;
-  return { id, roadId: nearest.roadId, roadPoint: vertex ?? nearest.point, endPoint: position };
+  return { roadId: nearest.roadId, point: vertex ?? nearest.point, distance: nearest.distance, isVertex: !!vertex };
 }
 
-export function applyCustomNodes(roads: Road[], nodes: CustomNode[]): Road[] {
-  let result = roads;
+export function createCustomNode(id: string, position: [number, number], roads: Road[]): CustomNode | null {
+  const roadPoint = getRoadPoint(position, roads);
+  return roadPoint && !roadPoint.isVertex ? { id, roadId: roadPoint.roadId, point: roadPoint.point } : null;
+}
+
+export function applyCustomNodes(roads: Road[], customRoads: CustomRoad[], nodes: CustomNode[]): Road[] {
+  let result: Road[] = [
+    ...roads,
+    ...customRoads.map((road, index) => ({ id: road.id, name: `Nowa ulica ${index + 1}`, path: road.path, direction: 'twoway' as const, custom: true })),
+  ];
   for (const node of nodes) {
-    result = result.map(road => (road.id === node.roadId ? { ...road, path: insertPoint(road.path, node.roadPoint) } : road));
-    if (node.endPoint) {
-      result = [...result, { id: node.id, name: node.id, path: [node.roadPoint, node.endPoint], direction: 'twoway' }];
-    }
+    result = result.map(road => (road.id === node.roadId ? { ...road, path: insertPoint(road.path, node.point) } : road));
   }
   return result;
 }
 
-export function getCustomNodePoints(node: CustomNode): [number, number][] {
-  return node.endPoint ? [node.roadPoint, node.endPoint] : [node.roadPoint];
+export function insertNodes(roads: CustomRoad[], nodes: CustomNode[]): CustomRoad[] {
+  return roads.map(road => ({ ...road, path: nodes.reduce((path, node) => (node.roadId === road.id ? insertPoint(path, node.point) : path), road.path) }));
 }
 
 function insertPoint(path: [number, number][], point: [number, number]): [number, number][] {

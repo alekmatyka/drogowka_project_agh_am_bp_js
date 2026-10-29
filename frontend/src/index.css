@@ -222,6 +222,8 @@ button.icon { padding: 6px 10px; display: inline-flex; align-items: center; just
 
 .custom-node-icon.highlighted { background: #f59e0b; }
 
+.custom-node-icon.covered { opacity: 0; }
+
 .direction-icon {
   display: flex;
   align-items: center;

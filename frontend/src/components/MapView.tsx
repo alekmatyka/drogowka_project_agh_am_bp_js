@@ -5,6 +5,7 @@ import type { Road, RoadDirection, Simulation, TrafficLightStateSnapshot } from 
 import type { EntryNodeDraft } from '../utils/mapPreview';
 import { getCarPosition } from '../utils/simulation';
 import { snapToRoad } from '../utils/roadSnap';
+import { toPositionKey } from '../utils/trafficLights';
 import { getDirection, getDistance, getMetersPerPixel, offsetPoint, type Vector } from '../utils/geo';
 
 interface Props {
@@ -24,6 +25,7 @@ interface Props {
   onMapClick?: (position: [number, number]) => void;
   onEntryNodeMove?: (id: string, position: [number, number]) => void;
   onCustomNodeMove?: (id: string, position: [number, number]) => void;
+  onCustomNodeDrag?: (id: string, position: [number, number]) => [number, number] | undefined;
   onRoadClick?: (id: string) => void;
   roadLabel?: (road: Road) => string;
   closedRoadIds?: Set<string>;
@@ -72,15 +74,20 @@ const LIGHT_CONE_LAYERS = [
 ] as const;
 const TRAFFIC_LIGHT_PANE = 'traffic-light-pane';
 const ROAD_PANE = 'road-pane';
+const CUSTOM_NODE_PANE = 'custom-node-pane';
 const ROAD_COLOR = '#3711d1';
 const ROAD_PATH_OPTIONS = { color: ROAD_COLOR, weight: 3, opacity: 0.35 };
 const ROAD_ARROW_PATH_OPTIONS = { color: ROAD_COLOR, weight: 0, opacity: 0, fillColor: ROAD_COLOR, fillOpacity: 0.75 };
+const CUSTOM_ROAD_COLOR = '#0f8f8a';
+const CUSTOM_ROAD_PATH_OPTIONS = { ...ROAD_PATH_OPTIONS, color: CUSTOM_ROAD_COLOR, opacity: 0.5 };
+const CUSTOM_ROAD_ARROW_PATH_OPTIONS = { ...ROAD_ARROW_PATH_OPTIONS, fillColor: CUSTOM_ROAD_COLOR };
 const ROAD_HIT_PATH_OPTIONS = { color: '#f59e0b', weight: 14, opacity: 0, bubblingMouseEvents: false };
 const ROAD_HIT_HOVER_PATH_OPTIONS = { ...ROAD_HIT_PATH_OPTIONS, opacity: 0.45 };
 const CLOSED_ROAD_PATH_OPTIONS = { color: '#dc2626', weight: 5, opacity: 0.85, dashArray: '8 6' };
 const HIGHLIGHT_COLOR = '#f59e0b';
 const CUSTOM_NODE_ICON = divIcon({ className: 'custom-node-icon', iconSize: [10, 10], iconAnchor: [5, 5] });
 const CUSTOM_NODE_HIGHLIGHT_ICON = divIcon({ className: 'custom-node-icon highlighted', iconSize: [12, 12], iconAnchor: [6, 6] });
+const CUSTOM_NODE_COVERED_ICON = divIcon({ className: 'custom-node-icon covered', iconSize: [10, 10], iconAnchor: [5, 5] });
 const HIGHLIGHT_ROAD_PATH_OPTIONS = { color: HIGHLIGHT_COLOR, weight: 7, opacity: 0.8 };
 const HIGHLIGHT_LIGHT_PATH_OPTIONS = { color: '#111827', weight: 2, fillOpacity: 0 };
 const PREVIEW_FILL_COLORS: Record<PlacementPreview['kind'], string> = { node: '#fff', entry: '#ea580c', light: LIGHT_CENTER_COLOR };
@@ -366,6 +373,7 @@ export default function MapView({
   onMapClick,
   onEntryNodeMove,
   onCustomNodeMove,
+  onCustomNodeDrag,
   onRoadClick,
   roadLabel = getDefaultRoadLabel,
   closedRoadIds,
@@ -383,7 +391,7 @@ export default function MapView({
   const roadArrows = useMemo(() => {
     if (zoom < ARROW_MIN_ZOOM) return [];
     return roads
-      .map(road => ({ id: road.id, arrows: getRoadArrows(road, zoom) }))
+      .map(road => ({ id: road.id, custom: road.custom, arrows: getRoadArrows(road, zoom) }))
       .filter(item => item.arrows.length > 0);
   }, [roads, zoom]);
 
@@ -444,6 +452,7 @@ export default function MapView({
       <SelectionFollower position={selectedPosition} minZoom={metadata.mapZoom + 1} />
       <CustomPane name={ROAD_PANE} zIndex={390} />
       <CustomPane name={TRAFFIC_LIGHT_PANE} zIndex={1000} />
+      <CustomPane name={CUSTOM_NODE_PANE} zIndex={1010} />
 
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -456,17 +465,17 @@ export default function MapView({
           key={road.id}
           positions={road.path}
           pane={ROAD_PANE}
-          pathOptions={ROAD_PATH_OPTIONS}
+          pathOptions={road.custom ? CUSTOM_ROAD_PATH_OPTIONS : ROAD_PATH_OPTIONS}
         />
       )) : null}
 
-      {showRoads ? roadArrows.map(({ id, arrows }) => (
+      {showRoads ? roadArrows.map(({ id, custom, arrows }) => (
         <Polygon
           key={`${id}-arrows`}
           positions={arrows.map(arrow => [arrow])}
           interactive={false}
           pane={ROAD_PANE}
-          pathOptions={ROAD_ARROW_PATH_OPTIONS}
+          pathOptions={custom ? CUSTOM_ROAD_ARROW_PATH_OPTIONS : ROAD_ARROW_PATH_OPTIONS}
         />
       )) : null}
 
@@ -502,28 +511,44 @@ export default function MapView({
         />
       )) : null}
 
-      {customNodes.map(node => (
-        <Marker
-          key={node.id}
-          position={node.position}
-          icon={node.id === highlightedId ? CUSTOM_NODE_HIGHLIGHT_ICON : CUSTOM_NODE_ICON}
-          draggable={!!onCustomNodeMove}
-          keyboard={false}
-          eventHandlers={{
-            click: event => {
-              onMapClick?.(node.position);
-              event.originalEvent?.stopPropagation?.();
-            },
-            contextmenu: event => openContextMenu(event, node.position),
-            dragend: event => {
-              const marker = event.target as LeafletMarker;
-              const latLng = marker.getLatLng();
-              marker.setLatLng(node.position);
-              onCustomNodeMove?.(node.id, [latLng.lat, latLng.lng]);
-            },
-          }}
-        />
-      ))}
+      {customNodes.map(node => {
+        const key = toPositionKey(node.position);
+        const light = trafficLights.find(current => toPositionKey(current.position) === key);
+        const isCovered = !!light || entryNodes.some(entryNode => toPositionKey(entryNode.position) === key);
+        return (
+          <Marker
+            key={node.id}
+            position={node.position}
+            pane={CUSTOM_NODE_PANE}
+            icon={node.id === highlightedId ? CUSTOM_NODE_HIGHLIGHT_ICON : isCovered ? CUSTOM_NODE_COVERED_ICON : CUSTOM_NODE_ICON}
+            draggable={!!onCustomNodeMove}
+            keyboard={false}
+            eventHandlers={{
+              click: event => {
+                if (light && onTrafficLightClick) {
+                  onTrafficLightClick(light.id);
+                } else {
+                  onMapClick?.(node.position);
+                }
+                event.originalEvent?.stopPropagation?.();
+              },
+              contextmenu: event => openContextMenu(event, node.position),
+              drag: event => {
+                const marker = event.target as LeafletMarker;
+                const latLng = marker.getLatLng();
+                const snapped = onCustomNodeDrag?.(node.id, [latLng.lat, latLng.lng]);
+                if (snapped) marker.setLatLng(snapped);
+              },
+              dragend: event => {
+                const marker = event.target as LeafletMarker;
+                const latLng = marker.getLatLng();
+                marker.setLatLng(node.position);
+                onCustomNodeMove?.(node.id, [latLng.lat, latLng.lng]);
+              },
+            }}
+          />
+        );
+      })}
 
       {directionBadgePositions.map(({ badge, position }) => (
         <Fragment key={badge.id}>
@@ -554,6 +579,11 @@ export default function MapView({
             mouseover: () => onEntryNodeHover?.(entryNode.id),
             mouseout: () => onEntryNodeHover?.(null),
             contextmenu: event => openContextMenu(event, entryNode.position),
+            drag: event => {
+              const marker = event.target as LeafletMarker;
+              const latLng = marker.getLatLng();
+              marker.setLatLng(snapToRoad([latLng.lat, latLng.lng], roads));
+            },
             dragend: event => {
               if (!onEntryNodeMove) return;
               const marker = event.target as LeafletMarker;
