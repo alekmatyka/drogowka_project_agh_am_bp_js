@@ -10,16 +10,13 @@ import SimulationBackend.cars.SmallTruck;
 import SimulationBackend.cars.Tank;
 import SimulationBackend.cars.Taxi;
 import SimulationBackend.cars.Truck;
-import org.apache.commons.lang3.ObjectUtils;
 import org.geotools.api.referencing.FactoryException;
 import org.geotools.api.referencing.crs.CoordinateReferenceSystem;
 import org.geotools.api.referencing.operation.MathTransform;
 import org.geotools.api.referencing.operation.TransformException;
 import org.geotools.geometry.jts.JTS;
 import org.geotools.referencing.CRS;
-import org.hibernate.sql.ast.tree.expression.JsonObjectAggUniqueKeysBehavior;
 import org.locationtech.jts.geom.Coordinate;
-import tools.jackson.databind.util.Converter;
 
 import java.time.Instant;
 import java.util.*;
@@ -49,8 +46,8 @@ public class SimulationEngine {
         this.nodes = model.getNodes();
         this.spawnRate = rate;
         this.deltaTime = simulationTick;
-        List<JunctionNode> defEntryNodes = TemporaryEntryNodeCalculation.CalculateEntryNodes(nodes);
-        List<JunctionNode> customEntryNodes = TemporaryEntryNodeCalculation.CalculateCustom(model.getCustomEntryNodes());
+        List<JunctionNode> defEntryNodes = EntryNodeCalculator.CalculateEntryNodes(nodes);
+        List<JunctionNode> customEntryNodes = EntryNodeCalculator.CalculateCustom(model.getCustomEntryNodes());
         Set<org.locationtech.jts.geom.Coordinate> customCoordinates = customEntryNodes.stream()
                 .map(JunctionNode::getCoordinate)
                 .collect(Collectors.toSet());
@@ -83,6 +80,18 @@ public class SimulationEngine {
         else if (multi <= 10) return 0.9;
         else if (multi >= 98) return 1.5;
         else return 1.0;
+    }
+
+    private boolean checkSpaceForSpawn(Car car){
+        double carRadius = car.length + 1.0;
+        JunctionNode node = car.getPath().getFirst();
+        JunctionNode nextNode = car.getPath().get(1);
+        for(Car carPrim: cars){
+            if (car.getPosition().distance(carPrim.getPosition()) < carRadius + carPrim.length){
+                    return false;
+            }
+        }
+        return true;
     }
 
     private void spawnInitials(int number, List<JunctionNode> nodes, PathCalculation pathCalculator) {
@@ -291,13 +300,17 @@ public class SimulationEngine {
     }
 
     private void addCar(ArrayList<JunctionNode> route, int acceleration){
+        Car car;
         int multi = this.random.nextInt(1000);
-        if (multi <= 1) cars.add(new Tank(30, route, acceleration, carTotalIndex, setSpeedMultiplier()));
-        else if (multi <= 10) cars.add(new Truck(30, route, acceleration, carTotalIndex));
-        else if (multi <= 20) cars.add(new SmallTruck(30, route, acceleration, carTotalIndex));
-        else if (multi >= 950) cars.add(new Taxi(50, route, acceleration, carTotalIndex, setSpeedMultiplier()));
-        else cars.add(new Car(50, route, acceleration,carTotalIndex, setSpeedMultiplier()));
-        carTotalIndex++;
+        if (multi <= 1) car = new Tank(30, route, acceleration, carTotalIndex, setSpeedMultiplier());
+        else if (multi <= 10) car = new Truck(30, route, acceleration, carTotalIndex);
+        else if (multi <= 20) car = new SmallTruck(30, route, acceleration, carTotalIndex);
+        else if (multi >= 950) car = new Taxi(50, route, acceleration, carTotalIndex, setSpeedMultiplier());
+        else car = new Car(50, route, acceleration,carTotalIndex, setSpeedMultiplier());
+        if (checkSpaceForSpawn(car)){
+            cars.add(car);
+            carTotalIndex++;
+        }
     }
 
     private JunctionNode findLast(List<JunctionNode> closed, List<JunctionNode> next){
@@ -332,7 +345,7 @@ public class SimulationEngine {
             ArrayList<JunctionNode> passed = car.getPreviousPath();
             ArrayList<JunctionNode> next = car.getFurtherPath();
             if (car.getFurtherPath().stream().anyMatch(allClosed::contains)){
-                if (allClosed.contains(next.getFirst()) || allClosed.contains(passed.getLast())){
+                if (allClosed.contains(next.getFirst()) && allClosed.contains(passed.getLast())){
                     toRemove.add(car);
                 } else {
                     ArrayList<JunctionNode> route = new ArrayList<>(passed);
