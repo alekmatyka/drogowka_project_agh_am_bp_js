@@ -104,4 +104,8 @@ public class DefinedSingleDirectionTrafficResolver implements LightsTrafficResol
     public List<DefinedDirectionPhaseData> getPhases() {
         return phases;
     }
+
+    public Map<Integer, JunctionNode> getDirections(){
+        return directions;
+    }
 }

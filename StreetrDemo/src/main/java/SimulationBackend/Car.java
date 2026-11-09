@@ -5,7 +5,9 @@ import DataModel.StreetFragment;
 import DataModel.StreetProperties;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class Car {
     private double speed;
@@ -54,7 +56,6 @@ public class Car {
 
     private int id;
 
-    //TODO  1. logika pierwszeństwa prawej ręki i świateł
     //TODO  2. logika zmian pasów
 
     public Car(double speedKmH, ArrayList<JunctionNode> path, int accelerationRate, int id, double multi) {
@@ -302,7 +303,7 @@ public class Car {
             JunctionNode segmentStart = path.get(i);
             JunctionNode segmentEnd = path.get(i + 1);
 
-            // Czy to jest segment, na którym aktualnie znajduje się drugie auto?
+            // Czy to jest segment, na którym aktualnie znajduje się drugie auto
             if (segmentStart.equals(otherPrev) && segmentEnd.equals(otherNext)) {
                 // Dystans od początku tego segmentu do drugiego samochodu
                 double distFromSegmentStartToOther = other.position.distance(new Vector2d(segmentStart.getCoordinate()));
@@ -368,7 +369,58 @@ public class Car {
     public double getLength() {
         return length;
     }
+
+    public JunctionNode isWaitingFor(JunctionNode node, List<Car> allCars){
+        if(speed > 10.0) return null; // na nic nie czeka bo jedzie
+        List<JunctionNode> next = this.getFurtherPath();
+        JunctionNode previous = this.previousNode();
+
+        if(next.getFirst().equals(node)){ //pierwszy node na trasie to odpowiednie światła
+            return previous;
+        }
+
+        int nodeIdx;
+        if(!next.contains(node)){ //nie ma tych świateł na drodze (mogą wciąż one blokować, ale nie mamy chyba
+            //jak tego sprawdzić
+            return null;
+        } else {
+            nodeIdx = next.indexOf(node);
+        }
+
+        List<JunctionNode> toNext = next.subList(0, nodeIdx + 1);
+
+        JunctionNode node1 = previous;
+        if (next.size() < 2) return null;
+        for(int i = 0; i < next.size(); i++){
+            node1 = next.get(i);
+            if(node1.equals(node)){
+                break;
+            } else if(node1.hasLights()) { // są światła przed sprawdzanymi światłami
+                return null;
+            }
+        }
+        List<Car> carsToCheck = new ArrayList<>(allCars);
+        for(int i = 0; i < toNext.size(); i++){
+            List<JunctionNode> toCheck =  toNext.subList(toNext.size() - i, toNext.size());
+            Set<Car> toRemove = new HashSet<>();
+            for(Car car: carsToCheck) {
+                if (car.equals(this)) continue;
+                List<JunctionNode> otherPath = car.getFurtherPath();
+                if (otherPath.contains(previous) || !new HashSet<>(otherPath).containsAll(toCheck)) {
+                    toRemove.add(car);
+                    continue;
+                }
+                if(car.speed > 10) return null;
+            }
+            carsToCheck.removeAll(toRemove);
+        }
+
+        return node1;
+    }
+
 }
+
+
 
 
 

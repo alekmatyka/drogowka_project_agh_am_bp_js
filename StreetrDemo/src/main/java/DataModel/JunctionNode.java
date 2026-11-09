@@ -1,8 +1,11 @@
 package DataModel;
 
 
+import DataModel.trafficResolvers.DefinedDirectionsTrafficResolver;
+import DataModel.trafficResolvers.DefinedSingleDirectionTrafficResolver;
 import DataModel.trafficResolvers.TrafficResolver;
 import SimulationBackend.Car;
+import jakarta.persistence.Tuple;
 import org.locationtech.jts.geom.Coordinate;
 
 import java.util.*;
@@ -137,4 +140,24 @@ public class JunctionNode {
     public void removeOutgoingNode(JunctionNode node){
         outgoingNodes.remove(node);
     }
+
+    public Map<Integer, Integer> getThroughput(List<Car> cars){
+        if(!hasLights || (!(trafficResolver instanceof DefinedDirectionsTrafficResolver)
+                && !(trafficResolver instanceof DefinedSingleDirectionTrafficResolver))) return null;
+
+        Map<Integer, JunctionNode> directions = trafficResolver.getDirections();
+        Map<Integer, Integer> throughput = new HashMap<>();
+        for(Car car: cars){
+            JunctionNode node = car.isWaitingFor(this, cars);
+            if(node == null) continue;
+            for (Map.Entry<Integer, JunctionNode> entry : directions.entrySet()) {
+                if (entry.getValue().equals(node)) {
+                    throughput.merge(entry.getKey(), 1, Integer::sum);
+                    break;
+                }
+            }
+        }
+        return throughput;
+    }
+
 }

@@ -38,6 +38,7 @@ public class SimulationEngine {
     private int inPrioritySum = 0;
     private double averageVelocity = 0;
     private List<Event> eventList;
+    private int throughputTime = 60;
     private int time = 0;
 
     private final static int maxCars = 800;
@@ -140,9 +141,19 @@ public class SimulationEngine {
     }
 
     public void updateSimulation() {
-        //TODO Aktualizacja stanu świateł
         spawnAccumulator += this.deltaTime;
         time += 1;
+        if(time != 0 && time%throughputTime == 0){
+            Map<JunctionNode, Map<Integer, Integer>> throughput = new HashMap<>();
+            for(JunctionNode node: nodes){
+                Map<Integer, Integer> nodeThroughput = node.getThroughput(cars);
+                if(nodeThroughput == null){
+                    continue;
+                }
+                throughput.put(node, nodeThroughput);
+            }
+            //TODO tutaj Olek dopisz ten eksport !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+        }
         if (spawnAccumulator >= spawnRate) {
             for(int i = 0; i <= (int)(spawnAccumulator/spawnRate) && cars.size()<=maxCars; i++) {
                 spawnNewVehicle();
@@ -374,6 +385,7 @@ public class SimulationEngine {
             }
         }
         cars.removeAll(toRemove);
+        nodes.removeAll(closed);
     }
 
 

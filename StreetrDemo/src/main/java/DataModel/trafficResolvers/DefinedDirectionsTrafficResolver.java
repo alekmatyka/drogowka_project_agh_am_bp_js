@@ -173,4 +173,8 @@ public class DefinedDirectionsTrafficResolver implements LightsTrafficResolver{
             ));
         }
     }
+
+    public Map<Integer, JunctionNode> getDirections(){
+        return directions;
+    }
 }
