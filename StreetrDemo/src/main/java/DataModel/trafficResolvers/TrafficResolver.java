@@ -20,5 +20,8 @@ public interface TrafficResolver {
     public default Map<Integer, JunctionNode> getDirections(){
         return Map.of();
     }
+    public default int getPassGrantedAndZeroThem() {
+        return 0;
+    }
 
 }

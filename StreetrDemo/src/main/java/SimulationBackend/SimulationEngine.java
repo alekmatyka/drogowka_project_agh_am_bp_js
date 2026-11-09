@@ -145,14 +145,19 @@ public class SimulationEngine {
         time += 1;
         if(time != 0 && time%throughputTime == 0){
             Map<JunctionNode, Map<Integer, Integer>> throughput = new HashMap<>();
+            Map<JunctionNode,Integer> passes = new HashMap<>();
             for(JunctionNode node: nodes){
                 Map<Integer, Integer> nodeThroughput = node.getThroughput(cars);
+                int pass = node.getPasses();
+                if (pass != -1){
+                    passes.put(node, pass);
+                }
                 if(nodeThroughput == null){
                     continue;
                 }
                 throughput.put(node, nodeThroughput);
             }
-            //TODO tutaj Olek dopisz ten eksport !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+            //TODO tutaj @Klemensthe13 dopisz ten eksport
         }
         if (spawnAccumulator >= spawnRate) {
             for(int i = 0; i <= (int)(spawnAccumulator/spawnRate) && cars.size()<=maxCars; i++) {

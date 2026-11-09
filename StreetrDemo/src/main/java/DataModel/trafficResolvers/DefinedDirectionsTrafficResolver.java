@@ -22,6 +22,8 @@ public class DefinedDirectionsTrafficResolver implements LightsTrafficResolver{
 
     private int phaseTime = 0;
 
+    private int passGranted = 0;
+
     public DefinedDirectionsTrafficResolver(JunctionNode node) {
         this.node = node;
     }
@@ -45,7 +47,10 @@ public class DefinedDirectionsTrafficResolver implements LightsTrafficResolver{
             // Sytuacja ekstremalna: puszczamy po prostu najniższe ID na skrzyżowaniu
             Car minIdCar = node.getApproachingCarsFrom(passNodes).stream()
                     .min(Comparator.comparingInt(Car::getId)).orElse(car);
-            if (car == minIdCar) return true;
+            if (car == minIdCar){
+                passGranted++;
+                return true;
+            }
         }
 
         for (Car other : node.getApproachingCarsFrom(passNodes)) {
@@ -73,6 +78,7 @@ public class DefinedDirectionsTrafficResolver implements LightsTrafficResolver{
                 }
             }
         }
+        passGranted++;
         return true;
     }
 
@@ -174,7 +180,15 @@ public class DefinedDirectionsTrafficResolver implements LightsTrafficResolver{
         }
     }
 
+    @Override
     public Map<Integer, JunctionNode> getDirections(){
         return directions;
+    }
+
+    @Override
+    public int getPassGrantedAndZeroThem() {
+        int passes = passGranted;
+        passGranted = 0;
+        return passes;
     }
 }

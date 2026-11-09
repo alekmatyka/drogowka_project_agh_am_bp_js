@@ -160,4 +160,10 @@ public class JunctionNode {
         return throughput;
     }
 
+    public int getPasses(){
+        if(!hasLights || (!(trafficResolver instanceof DefinedDirectionsTrafficResolver)
+                && !(trafficResolver instanceof DefinedSingleDirectionTrafficResolver))) return -1;
+        return trafficResolver.getPassGrantedAndZeroThem();
+    }
+
 }

@@ -24,13 +24,19 @@ public class DefinedSingleDirectionTrafficResolver implements LightsTrafficResol
 
     private int phaseTime = 0;
 
+    private int passGranted = 0;
+
     public DefinedSingleDirectionTrafficResolver(JunctionNode node) {
         this.node = node;
     }
 
     @Override
     public boolean canCarPass(Car car) {
-        return !phases.get(phase).pass().isEmpty();
+        boolean pass = !phases.get(phase).pass().isEmpty();
+        if (pass) {
+            passGranted++;
+        }
+        return pass;
     }
 
     @Override
@@ -105,7 +111,15 @@ public class DefinedSingleDirectionTrafficResolver implements LightsTrafficResol
         return phases;
     }
 
+    @Override
     public Map<Integer, JunctionNode> getDirections(){
         return directions;
+    }
+
+    @Override
+    public int getPassGrantedAndZeroThem() {
+        int passes = passGranted;
+        passGranted = 0;
+        return passes;
     }
 }
