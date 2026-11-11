@@ -2,6 +2,7 @@ package SimulationBackend;
 
 import DataModel.CarPosition;
 import DataModel.JunctionNode;
+import DataModel.LightArrivals;
 import DataModel.StreetModel;
 import DataModel.TrafficLightState;
 import Events.Event;
@@ -39,12 +40,14 @@ public class SimulationEngine {
     private double averageVelocity = 0;
     private List<Event> eventList;
     private int throughputTime = 60;
+    private final List<JunctionNode> lightNodes;
     private int time = 0;
 
     private final static int maxCars = 800;
 
     public SimulationEngine(UUID uuid, StreetModel model, double rate, int initialCars, double simulationTick) throws FactoryException {
         this.nodes = model.getNodes();
+        this.lightNodes = nodes.stream().filter(JunctionNode::hasLights).toList();
         this.spawnRate = rate;
         this.deltaTime = simulationTick;
         List<JunctionNode> defEntryNodes = EntryNodeCalculator.CalculateEntryNodes(nodes);
@@ -311,6 +314,16 @@ public class SimulationEngine {
         return uuid;
     }
 
+    public List<LightArrivals> getLightArrivals() {
+        List<LightArrivals> result = new ArrayList<>();
+        for (JunctionNode node : lightNodes) {
+            if (node.getLightId() != null) {
+                result.add(new LightArrivals(node.getLightId(), node.getArrivals()));
+            }
+        }
+        return result;
+    }
+
     public double getAverageVelocity(){
         return averageVelocity;
     }
@@ -323,6 +336,9 @@ public class SimulationEngine {
         else if (multi <= 20) car = new SmallTruck(30, route, acceleration, carTotalIndex);
         else if (multi >= 950) car = new Taxi(50, route, acceleration, carTotalIndex, setSpeedMultiplier());
         else car = new Car(50, route, acceleration,carTotalIndex, setSpeedMultiplier());
+        for (int i = 1; i < route.size(); i++) {
+            route.get(i).countArrival(route.get(i - 1));
+        }
         if (checkSpaceForSpawn(car)){
             cars.add(car);
             carTotalIndex++;

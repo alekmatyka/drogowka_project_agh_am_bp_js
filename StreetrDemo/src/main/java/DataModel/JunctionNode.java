@@ -31,6 +31,10 @@ public class JunctionNode {
 
     private boolean hasLights = false;
 
+    private String lightId;
+
+    private final Map<JunctionNode, Integer> arrivals = new HashMap<>();
+
     public boolean hasLights() {
         return hasLights;
     }
@@ -158,6 +162,27 @@ public class JunctionNode {
             }
         }
         return throughput;
+    }
+
+    public String getLightId() {
+        return lightId;
+    }
+
+    public void setLightId(String lightId) {
+        this.lightId = lightId;
+    }
+
+    public void countArrival(JunctionNode from) {
+        if (hasLights) arrivals.merge(from, 1, Integer::sum);
+    }
+
+    public Map<Integer, Integer> getArrivals() {
+        Map<Integer, Integer> byDirection = new HashMap<>();
+        if (trafficResolver == null) return byDirection;
+        for (Map.Entry<Integer, JunctionNode> entry : trafficResolver.getDirections().entrySet()) {
+            byDirection.put(entry.getKey(), arrivals.getOrDefault(entry.getValue(), 0));
+        }
+        return byDirection;
     }
 
     public int getPasses(){

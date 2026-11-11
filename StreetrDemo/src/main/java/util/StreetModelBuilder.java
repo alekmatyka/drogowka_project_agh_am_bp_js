@@ -162,6 +162,7 @@ public class StreetModelBuilder {
 
         for (String streetLightId : trafficLightsMap.keySet()) {
             JunctionNode node = model.getOrCreateNode(trafficLightsMap.get(streetLightId).getCoordinate());
+            node.setLightId(streetLightId);
             if (node.getStreetsMap().size() <= 2) {
                 node.setTrafficResolver(new DefinedSingleDirectionTrafficResolver(node));
                 node.setHasLights(true);

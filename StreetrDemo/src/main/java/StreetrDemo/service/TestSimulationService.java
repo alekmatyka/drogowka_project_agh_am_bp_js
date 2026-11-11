@@ -1,6 +1,7 @@
 package StreetrDemo.service;
 
 import DataModel.CarPosition;
+import DataModel.LightArrivals;
 import DataModel.StreetModel;
 import DataModel.TrafficLightState;
 import SimulationBackend.SimulationEngine;
@@ -78,7 +79,7 @@ public class TestSimulationService {
         return simulation.getUuid();
     }
 
-    public void runTestSimulationFromId(UUID uuid, double spawnRate, int maxVehicles){
+    public List<LightArrivals> runTestSimulationFromId(UUID uuid, double spawnRate, int maxVehicles){
         StreetModel model = modelBuilder.buildFromFileWithUUID(uuid);
         System.out.println(model.getNodes().size());
         SimulationEngine simulation = null;
@@ -88,7 +89,7 @@ public class TestSimulationService {
                 spawnRate, maxVehicles, 1.0);
         } catch (FactoryException e){
             e.printStackTrace();
-            return;
+            return List.of();
         }
 
         System.out.println("UUID: "+simulation.getUuid());
@@ -120,6 +121,7 @@ public class TestSimulationService {
             lightStateJdbcRepository.batchInsert(lightBatch);
         carBatch.clear();
         lightBatch.clear();
+        return simulation.getLightArrivals();
     }
 
     public UUID runSimulationFromIdPreprocessed(UUID uuid, double spawnRate, int maxVehicles, JsonNode options){

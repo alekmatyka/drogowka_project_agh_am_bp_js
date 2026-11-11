@@ -85,9 +85,7 @@ public class ApiController {
     ){
         try{
             System.out.println(uuid);
-            testSimulationService.runTestSimulationFromId(uuid, spawnRate, maxVehicles);
-
-            return ResponseEntity.status(200).body("recieved");
+            return ResponseEntity.ok(testSimulationService.runTestSimulationFromId(uuid, spawnRate, maxVehicles));
         } catch (Exception e){
             e.printStackTrace();
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);

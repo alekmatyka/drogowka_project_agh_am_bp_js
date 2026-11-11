@@ -36,6 +36,7 @@ import { buildMapPreview, type EntryNodeDraft, type MapPreview } from '../utils/
 import { countOtherEvents, getClosableNodes, serializeRoadClosures } from '../utils/roadClosures';
 import { snapToRoad } from '../utils/roadSnap';
 import { formatCount } from '../utils/simulation';
+import { getDefaultPhases, parseLightArrivals, planGroupPhases, planLightPhases, type LightArrivals, type WebsterPlan } from '../utils/webster';
 
 const DEFAULT_ENTRY_PRIORITY = 10;
 const DEFAULT_PHASE_DURATION = 30;
@@ -61,6 +62,7 @@ interface SetupDraft {
   roadClosures: [string, string][];
   initialVehicles: string;
   spawnInterval: string;
+  lightArrivals?: [string, [number, number][]][];
 }
 
 interface PointMove {
@@ -183,6 +185,10 @@ function serializeEntryNodes(entryNodes: EntryNodeDraft[]) {
   }));
 }
 
+function formatWebsterPlan(plan: WebsterPlan): string {
+  return `Y ${plan.load.toFixed(2)}${plan.saturated ? ' (przeciążone)' : ''}, Webster ${plan.cycle} s`;
+}
+
 function isWholeNumberInRange(value: string, min: number, max: number): boolean {
   const parsed = Number(value);
   return value !== '' && Number.isInteger(parsed) && parsed >= min && parsed <= max;
@@ -206,6 +212,7 @@ export default function SetupPage() {
   const [lightGroups, setLightGroups] = useState<LightGroupDraft[]>([]);
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [roadClosures, setRoadClosures] = useState<Map<string, string>>(new Map());
+  const [lightArrivals, setLightArrivals] = useState<LightArrivals>(new Map());
   const [mapMode, setMapMode] = useState<MapMode>('idle');
   const [joinStart, setJoinStart] = useState<RoadPoint | null>(null);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
@@ -310,6 +317,22 @@ export default function SetupPage() {
     };
   }, [mapPreview, trafficLights]);
 
+  const websterPlans = useMemo(() => {
+    const plans = new Map<string, WebsterPlan>();
+    if (lightArrivals.size === 0) return plans;
+    const groupedIds = new Set(currentLightGroups.flatMap(group => group.lightIds));
+    for (const light of trafficLights) {
+      const directions = lightDirections.get(light.id);
+      if (groupedIds.has(light.id) || !directions || !lightArrivals.has(light.id)) continue;
+      plans.set(light.id, planLightPhases(light.id, directions, lightPhases.get(light.id) ?? [], lightArrivals, SIMULATION_TICKS));
+    }
+    for (const group of currentLightGroups) {
+      if (group.phases.length === 0 || !group.lightIds.some(id => lightArrivals.has(id))) continue;
+      plans.set(group.id, planGroupPhases(group, lightDirections, lightArrivals, SIMULATION_TICKS));
+    }
+    return plans;
+  }, [currentLightGroups, lightArrivals, lightDirections, lightPhases, trafficLights]);
+
   const ownPhaseCount = trafficLights.filter(light => (lightPhases.get(light.id)?.length ?? 0) > 0).length;
 
   const loadMapFromText = useCallback((rawText: string, fileName: string) => {
@@ -349,6 +372,7 @@ export default function SetupPage() {
         setLightPhases(new Map(draft.lightPhases));
         setLightGroups(draft.lightGroups);
         setRoadClosures(new Map(draft.roadClosures));
+        setLightArrivals(new Map((draft.lightArrivals ?? []).map(([id, counts]) => [id, new Map(counts)])));
         setInitialVehicles(draft.initialVehicles);
         setSpawnInterval(draft.spawnInterval);
       } catch {
@@ -393,6 +417,7 @@ export default function SetupPage() {
     setLightGroups([]);
     setSelectedGroupId(null);
     setRoadClosures(new Map());
+    setLightArrivals(new Map());
     setMapMode('idle');
     setError('');
     setRunError('');
@@ -611,6 +636,26 @@ export default function SetupPage() {
     });
   };
 
+  const applyWebster = () => {
+    setLightPhases(current => {
+      const next = new Map(current);
+      for (const light of trafficLights) {
+        const plan = websterPlans.get(light.id);
+        const directions = lightDirections.get(light.id);
+        if (!plan || !directions) continue;
+        const phases = current.get(light.id) ?? [];
+        const moves = phases.length > 0 ? phases : getDefaultPhases(directions).map(move => ({ ...createPhase(), ...move }));
+        next.set(light.id, moves.map((phase, index) => ({ ...phase, duration: String(plan.durations[index]) })));
+      }
+      return next;
+    });
+    setLightGroups(current => current.map(group => {
+      const plan = websterPlans.get(group.id);
+      if (!plan) return group;
+      return { ...group, phases: group.phases.map((phase, index) => ({ ...phase, duration: String(plan.durations[index]) })) };
+    }));
+  };
+
   const toggleRoadClosure = (roadId: string) => {
     if (!roadClosures.has(roadId) && (closableNodes.get(roadId)?.length ?? 0) === 0) return;
     setRoadClosures(current => {
@@ -808,6 +853,13 @@ export default function SetupPage() {
       });
 
       if (!runRes.ok) throw new Error('Błąd uruchamiania symulacji na serwerze.');
+      const runText = await runRes.text();
+      let arrivals: LightArrivals = new Map();
+      try {
+        arrivals = parseLightArrivals(JSON.parse(runText));
+      } catch {
+        arrivals = new Map();
+      }
 
       const downloadRes = await fetch(`/api/download?uuid=${uuid}`);
       if (!downloadRes.ok) throw new Error('Błąd pobierania wyniku symulacji.');
@@ -828,6 +880,7 @@ export default function SetupPage() {
         roadClosures: [...roadClosures],
         initialVehicles,
         spawnInterval,
+        lightArrivals: [...arrivals].map(([id, counts]) => [id, [...counts]]),
       };
       sessionStorage.setItem(LAST_SETUP_MAP_STORAGE_KEY, JSON.stringify({ fileName: mapFile.name, raw: JSON.stringify(mapSource), draft }));
 
@@ -1079,7 +1132,7 @@ export default function SetupPage() {
                       lightChanges.removed > 0 ? `usunięte: ${lightChanges.removed}` : '',
                       ownPhaseCount > 0 ? `z fazami: ${ownPhaseCount}` : '',
                     ].filter(Boolean).join(', ')}
-                    info={'W trybie edycji kliknij mapę, aby dodać światła na najbliższej drodze, albo kliknij światła, aby je usunąć. Numery przy światłach to ich kierunki.\nPoza edycją kliknij światła, aby ustawić ich fazy: wjazd to kierunki z zielonym, wyjazd to kierunki, w które można wtedy jechać (bez zaznaczenia wszystkie). Światła bez faz mają domyślny cykl.'}
+                    info={'W trybie edycji kliknij mapę, aby dodać światła na najbliższej drodze, albo kliknij światła, aby je usunąć. Numery przy światłach to ich kierunki.\nPoza edycją kliknij światła, aby ustawić ich fazy: wjazd to kierunki z zielonym, wyjazd to kierunki, w które można wtedy jechać (bez zaznaczenia wszystkie). Światła bez faz mają domyślny cykl.\nDobierz czasy liczy długości faz wzorem Webstera z natężeń zmierzonych w ostatniej symulacji (Y to suma obciążeń faz).'}
                   />
                   <div className="btn-group">
                     <button
@@ -1097,12 +1150,21 @@ export default function SetupPage() {
                     >
                       Cofnij zmiany
                     </button>
+                    <button type="button" onClick={applyWebster} disabled={websterPlans.size === 0}>
+                      Dobierz czasy
+                    </button>
                   </div>
+                  {lightArrivals.size === 0 ? null : (
+                    <div className="text-sm gray" style={{ marginTop: 8 }}>
+                      Natężenia z ostatniej symulacji: {formatCount(lightArrivals.size, 'światło', 'światła', 'świateł')}.
+                    </div>
+                  )}
                   {selectedLight && selectedLightId ? (
                     <div style={{ marginTop: 10 }}>
                       <LightPhasesCard
                         lightId={selectedLightId}
                         light={selectedLight}
+                        note={websterPlans.has(selectedLightId) ? formatWebsterPlan(websterPlans.get(selectedLightId)!) : undefined}
                         phases={lightPhases.get(selectedLightId) ?? []}
                         onAddPhase={() => updateLightPhases(selectedLightId, current => [...current, createPhase()])}
                         onRemovePhase={phaseId => updateLightPhases(selectedLightId, current => current.filter(phase => phase.id !== phaseId))}
@@ -1134,6 +1196,7 @@ export default function SetupPage() {
                       <LightGroupCard
                         title={`Grupa ${index + 1}`}
                         group={group}
+                        note={websterPlans.has(group.id) ? formatWebsterPlan(websterPlans.get(group.id)!) : undefined}
                         lightDirections={lightDirections}
                         isPicking={mapMode === 'grouping'}
                         highlightedId={highlightedId}
