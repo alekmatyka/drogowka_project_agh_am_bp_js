@@ -485,9 +485,7 @@ public class StreetModelBuilder {
     public void registerLightPhases(LightsTrafficResolver trafficLight, JsonNode phases, Integer duration){
         System.out.println("registering light phases");
         for(JsonNode phaseNode: phases){
-            if(duration == null) {
-                duration = phaseNode.get("duration").intValue();
-            }
+            int phaseDuration = duration != null ? duration : phaseNode.get("duration").intValue();
             JsonNode passNode = phaseNode.get("pass");
             JsonNode toNode = phaseNode.get("to");
 
@@ -504,7 +502,7 @@ public class StreetModelBuilder {
                 }
             }
 
-            trafficLight.addPhase(new DefinedDirectionPhaseData(pass,to,duration));
+            trafficLight.addPhase(new DefinedDirectionPhaseData(pass,to,phaseDuration));
         }
     }
 
