@@ -82,7 +82,8 @@ public class DefinedDirectionsTrafficResolver implements LightsTrafficResolver{
         return true;
     }
 
-    private List<JunctionNode> getCurrentPass() {
+    @Override
+    public List<JunctionNode> getCurrentPass() {
         List<JunctionNode> passNodes = new ArrayList<>();
         for(Integer dir: phases.get(phase).pass()){
             if(dir == 0){

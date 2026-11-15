@@ -1,6 +1,7 @@
 package SimulationBackend;
 
 import DataModel.JunctionNode;
+import DataModel.NextLights;
 import DataModel.StreetFragment;
 import DataModel.StreetProperties;
 
@@ -20,6 +21,24 @@ public class Car {
     protected double safeDistance = 7.5;
     private double maxSpeedMultiplier;
     private boolean moved;
+    private int id;
+
+    public Car(double speedKmH, ArrayList<JunctionNode> path, int accelerationRate, int id, double multi) {
+        this.speed = speedKmH / 3.6; // Zamiana km/h na m/s
+        this.path = path;
+        this.nextNodeIndex = 1;
+        this.accelerationRate = accelerationRate; // m/s
+        this.usedRoads = new ArrayList<StreetProperties>();
+        if (!path.isEmpty() && path.size() > 1) {
+            this.position = new Vector2d(path.get(0).getCoordinate());
+            path.get(nextNodeIndex).addCar(this);
+            path.get(nextNodeIndex - 1).getStreetsMap().get(path.get(nextNodeIndex)).addCarToFragment(path.get(nextNodeIndex));
+            initializeRoad();
+        }
+        this.id = id;
+        this.maxSpeedMultiplier = multi;
+        this.moved = false;
+    }
 
     public double getSpeed() {
         return speed;
@@ -54,26 +73,30 @@ public class Car {
         }
     }
 
-    private int id;
+    private NextLights distanceToNextLights(){
+        List<JunctionNode> path = getFurtherPath();
+        double distance = position.distance(new Vector2d(path.getFirst().getCoordinate()));
+        if (path.getFirst().hasLights()){
+            return new NextLights(distance, getPreviousPath().getLast() ,path.getFirst());
+        }
+        JunctionNode firstNode = null;
+        JunctionNode secondNode;
+        for(JunctionNode node: path){
+            if(firstNode == null){
+                firstNode = node;
+                continue;
+            }
+            secondNode = firstNode;
+            firstNode = node;
+            distance += new Vector2d(firstNode.getCoordinate()).distance(new Vector2d(secondNode.getCoordinate()));
+            if(node.hasLights()){
+                return new NextLights(distance, secondNode, node);
+            }
+        }
+        return null;
+    }
 
     //TODO  2. logika zmian pasów
-
-    public Car(double speedKmH, ArrayList<JunctionNode> path, int accelerationRate, int id, double multi) {
-        this.speed = speedKmH / 3.6; // Zamiana km/h na m/s
-        this.path = path;
-        this.nextNodeIndex = 1;
-        this.accelerationRate = accelerationRate; // m/s
-        this.usedRoads = new ArrayList<StreetProperties>();
-        if (!path.isEmpty() && path.size() > 1) {
-            this.position = new Vector2d(path.get(0).getCoordinate());
-            path.get(nextNodeIndex).addCar(this);
-            path.get(nextNodeIndex - 1).getStreetsMap().get(path.get(nextNodeIndex)).addCarToFragment(path.get(nextNodeIndex));
-            initializeRoad();
-        }
-        this.id = id;
-        this.maxSpeedMultiplier = multi;
-        this.moved = false;
-    }
 
     private void initializeRoad() {
         for (int i = 0; i < path.size() - 1; i++) {
@@ -137,7 +160,15 @@ public class Car {
             //TODO jak ulica nie bedzie miała maxSpeed to linka niżej się wywali ale chyba wszustkie mają
             double maxSpeedForRoad = usedRoads.get(nextNodeIndex - 1).getSpeedLimit() / 3.6;
             double myTargetSpeed = maxSpeedForRoad * this.maxSpeedMultiplier;
+            NextLights distanceToNextLights = distanceToNextLights();
 
+            if (distanceToNextLights != null && distanceToNextLights.distance() <= 5.0){
+                    if (!distanceToNextLights.lights().getTrafficResolver().getCurrentPass().
+                            contains(distanceToNextLights.previous())){
+                        this.speed = 0;
+                        return;
+                    }
+            }
 
             double margin = Math.max(20.0, this.position.distance(new Vector2d(path.get(nextNodeIndex).getCoordinate())));
             double distanceToFront = getSafeDistanceToNextCarOnPath(allCars);

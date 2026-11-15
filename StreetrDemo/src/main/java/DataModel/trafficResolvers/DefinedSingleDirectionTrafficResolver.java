@@ -40,6 +40,19 @@ public class DefinedSingleDirectionTrafficResolver implements LightsTrafficResol
     }
 
     @Override
+    public List<JunctionNode> getCurrentPass() {
+        List<JunctionNode> passNodes = new ArrayList<>();
+        for(Integer dir: phases.get(phase).pass()){
+            if(dir == 0){
+                return directions.values().stream().toList();
+            }
+
+            passNodes.add(directions.get(dir));
+        }
+        return passNodes;
+    }
+
+    @Override
     public void update() {
         try {
             phaseTime++;

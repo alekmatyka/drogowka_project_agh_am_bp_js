@@ -24,4 +24,8 @@ public interface TrafficResolver {
         return 0;
     }
 
+    public default List<JunctionNode> getCurrentPass(){
+        return List.of();
+    }
+
 }
