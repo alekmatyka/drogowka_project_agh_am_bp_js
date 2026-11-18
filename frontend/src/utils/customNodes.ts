@@ -28,7 +28,7 @@ interface RoadProjection {
 
 export const VERTEX_SNAP_METERS = 2;
 
-export function findNearestRoad(position: [number, number], roads: Road[]): RoadProjection | null {
+export function findNearestRoad(position: [number, number], roads: Pick<Road, 'id' | 'path'>[]): RoadProjection | null {
   let nearest: RoadProjection | null = null;
   for (const road of roads) {
     const projection = projectOnPath(position, road.path);

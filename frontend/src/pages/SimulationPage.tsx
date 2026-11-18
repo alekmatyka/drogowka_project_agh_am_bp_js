@@ -203,8 +203,8 @@ export default function SimulationPage() {
     return byId;
   }, [playback.currentTick, trafficLightStates, trafficLights]);
 
-  const closedRoadIds = useMemo(
-    () => new Set(roadClosures.filter(closure => closure.startTick <= playback.currentTick).map(closure => closure.roadId)),
+  const closedPaths = useMemo(
+    () => roadClosures.filter(closure => closure.startTick <= playback.currentTick).map(closure => ({ id: closure.segmentId, path: closure.path })),
     [playback.currentTick, roadClosures],
   );
 
@@ -248,7 +248,7 @@ export default function SimulationPage() {
               <div className="row"><span>Odcinków dróg</span><span className="text-mono">{roads.length}</span></div>
               <div className="row"><span>Świateł</span><span className="text-mono">{trafficLights.length}</span></div>
               {roadClosures.length > 0 ? (
-                <div className="row"><span>Zamknięte ulice</span><span className="text-mono">{closedRoadIds.size} / {roadClosures.length}</span></div>
+                <div className="row"><span>Zamknięte odcinki</span><span className="text-mono">{closedPaths.length} / {roadClosures.length}</span></div>
               ) : null}
             </section>
 
@@ -327,7 +327,7 @@ export default function SimulationPage() {
               selectedCarId={selectedVisibleCarId}
               onCarSelect={id => selectCar(id, true)}
               onMapClick={() => clearSelection()}
-              closedRoadIds={closedRoadIds}
+              closedPaths={closedPaths}
               lightStates={currentLightStates}
               highlightedId={highlightedLightId}
             />

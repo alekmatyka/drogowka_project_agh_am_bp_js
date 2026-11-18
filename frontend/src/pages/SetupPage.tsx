@@ -5,8 +5,8 @@ import MapContextMenu, { type MapContextMenuItem } from '../components/MapContex
 import MapLayerToggles from '../components/MapLayerToggles';
 import LightPhasesCard from '../components/LightPhasesCard';
 import PanelHead from '../components/PanelHead';
-import MapView, { type DirectionBadge, type MapContextMenuEvent, type PlacementPreview } from '../components/MapView';
-import type { Road, RoadDirection, Simulation, TrafficLight } from '../types/simulation';
+import MapView, { type DirectionBadge, type HitLine, type MapContextMenuEvent, type PlacementPreview } from '../components/MapView';
+import type { RoadDirection, Simulation, TrafficLight } from '../types/simulation';
 import {
   applyCustomNodes,
   createCustomNode,
@@ -33,7 +33,7 @@ import {
   type LightPhaseDraft,
 } from '../utils/trafficLights';
 import { buildMapPreview, type EntryNodeDraft, type MapPreview } from '../utils/mapPreview';
-import { countOtherEvents, getClosableNodes, serializeRoadClosures } from '../utils/roadClosures';
+import { countOtherEvents, getRoadSegments, serializeRoadClosures, type RoadSegment } from '../utils/roadClosures';
 import { snapToRoad } from '../utils/roadSnap';
 import { formatCount } from '../utils/simulation';
 import { getDefaultPhases, parseLightArrivals, planGroupPhases, planLightPhases, type LightArrivals, type WebsterPlan } from '../utils/webster';
@@ -304,9 +304,14 @@ export default function SetupPage() {
   ), [highlightedLightIds, lightDirections, mapMode, simulation.trafficLights]);
 
   const roadsById = useMemo(() => new Map(simulation.roads.map(road => [road.id, road])), [simulation.roads]);
-  const closedRoadIds = useMemo(() => new Set(roadClosures.keys()), [roadClosures]);
-  const closableNodes = useMemo(() => getClosableNodes(baseRoads), [baseRoads]);
-  const otherEventCount = useMemo(() => countOtherEvents(mapSource?.events, closableNodes), [closableNodes, mapSource]);
+  const roadSegments = useMemo(() => getRoadSegments(baseRoads), [baseRoads]);
+  const segmentsById = useMemo(() => new Map(roadSegments.map(segment => [segment.id, segment])), [roadSegments]);
+  const currentRoadClosures = useMemo(
+    () => new Map([...roadClosures].filter(([segmentId]) => segmentsById.has(segmentId))),
+    [roadClosures, segmentsById],
+  );
+  const closedPaths = useMemo(() => [...currentRoadClosures.keys()].map(segmentId => segmentsById.get(segmentId)!), [currentRoadClosures, segmentsById]);
+  const otherEventCount = useMemo(() => countOtherEvents(mapSource?.events, roadSegments), [mapSource, roadSegments]);
 
   const lightChanges = useMemo(() => {
     const originalIds = new Set(mapPreview?.simulation.trafficLights.map(light => light.id) ?? []);
@@ -560,7 +565,6 @@ export default function SetupPage() {
     setEntryNodes(current => current.filter(entryNode => isKept(entryNode.position)));
     setTrafficLights(current => current.filter(light => isKept(light.position)));
     setRoadDirections(current => withoutKeys(current, removedIds));
-    setRoadClosures(current => withoutKeys(current, removedIds));
   };
 
   const addTrafficLight = (position: [number, number]) => {
@@ -656,14 +660,13 @@ export default function SetupPage() {
     }));
   };
 
-  const toggleRoadClosure = (roadId: string) => {
-    if (!roadClosures.has(roadId) && (closableNodes.get(roadId)?.length ?? 0) === 0) return;
+  const toggleRoadClosure = (segmentId: string) => {
     setRoadClosures(current => {
       const next = new Map(current);
-      if (next.has(roadId)) {
-        next.delete(roadId);
+      if (next.has(segmentId)) {
+        next.delete(segmentId);
       } else {
-        next.set(roadId, '0');
+        next.set(segmentId, '0');
       }
       return next;
     });
@@ -674,12 +677,16 @@ export default function SetupPage() {
     return name && name !== roadId ? name : 'Ulica bez nazwy';
   };
 
-  const getRoadClosureLabel = (road: Road) => {
-    const time = roadClosures.get(road.id);
-    if (time !== undefined) return `${road.name}: zamknięta od ${time || 0} s`;
-    if ((closableNodes.get(road.id)?.length ?? 0) === 0) return `${road.name}: same skrzyżowania, nie da się zamknąć`;
-    return `${road.name}: otwarta`;
-  };
+  const getSegmentName = (segment: RoadSegment) => [...new Set(segment.roadIds.map(getRoadName))].join(', ');
+
+  const segmentHitLines: HitLine[] = mapMode !== 'closures' ? [] : roadSegments.map(segment => {
+    const time = currentRoadClosures.get(segment.id);
+    return {
+      id: segment.id,
+      path: segment.path,
+      label: `${getSegmentName(segment)}, ${Math.round(segment.length)} m: ${time !== undefined ? `zamknięty od ${time || 0} s` : 'otwarty'}`,
+    };
+  });
 
   const isPlacing = mapMode === 'nodes' || mapMode === 'roads' || mapMode === 'joining' || mapMode === 'placing' || mapMode === 'lights';
 
@@ -733,8 +740,9 @@ export default function SetupPage() {
     } else if (road && nearest) {
       title = getRoadName(road.id);
       targetId = road.id;
-      if (roadClosures.has(road.id) || (closableNodes.get(road.id)?.length ?? 0) > 0) {
-        items.push({ label: roadClosures.has(road.id) ? 'Otwórz ulicę' : 'Zamknij ulicę', onSelect: () => toggleRoadClosure(road.id) });
+      const segment = findNearestRoad(position, roadSegments);
+      if (segment) {
+        items.push({ label: currentRoadClosures.has(segment.roadId) ? 'Otwórz odcinek' : 'Zamknij odcinek', onSelect: () => toggleRoadClosure(segment.roadId) });
       }
       items.push({ label: 'Zmień kierunek', onSelect: () => cycleRoadDirection(road.id) });
       items.push({ label: 'Dodaj tu światła', onSelect: () => addTrafficLight(position) });
@@ -794,8 +802,8 @@ export default function SetupPage() {
       }
     }
 
-    const hasBadClosure = [...roadClosures.values()].some(time => !isWholeNumberInRange(time, 0, SIMULATION_TICKS - 1));
-    if (hasBadClosure) return `Czas zamknięcia ulicy musi być liczbą całkowitą od 0 do ${SIMULATION_TICKS - 1} s.`;
+    const hasBadClosure = [...currentRoadClosures.values()].some(time => !isWholeNumberInRange(time, 0, SIMULATION_TICKS - 1));
+    if (hasBadClosure) return `Czas zamknięcia odcinka musi być liczbą całkowitą od 0 do ${SIMULATION_TICKS - 1} s.`;
 
     return null;
   };
@@ -824,7 +832,7 @@ export default function SetupPage() {
         entry_nodes: serializeEntryNodes(entryNodes),
         traffic_lights: serializeTrafficLightOptions(trafficLights, lightDirections, lightPhases, currentLightGroups),
       };
-      const events = serializeRoadClosures(mapSource.events, roadClosures, simulation.roads);
+      const events = serializeRoadClosures(mapSource.events, currentRoadClosures, roadSegments);
       if (events.length > 0 || 'events' in mapSource) editedMap.events = events;
       const editedJson = JSON.stringify(editedMap, null, 2);
       const editedFile = new File([editedJson], mapFile.name, { type: 'application/json' });
@@ -1079,8 +1087,8 @@ export default function SetupPage() {
                 <section className="panel">
                   <PanelHead
                     title="Zamknięcia ulic"
-                    meta={[roadClosures.size > 0 ? roadClosures.size : '', otherEventCount > 0 ? `inne zdarzenia: ${otherEventCount}` : ''].filter(Boolean).join(', ')}
-                    info="W trybie edycji kliknij ulicę, aby ją zamknąć albo otworzyć. Czas to sekunda zamknięcia, 0 to od początku symulacji."
+                    meta={[currentRoadClosures.size > 0 ? currentRoadClosures.size : '', otherEventCount > 0 ? `inne zdarzenia: ${otherEventCount}` : ''].filter(Boolean).join(', ')}
+                    info="W trybie edycji kliknij odcinek ulicy między skrzyżowaniami, aby go zamknąć albo otworzyć. Czas to sekunda zamknięcia, 0 to od początku symulacji."
                   />
                   <div className="btn-group">
                     <button
@@ -1094,16 +1102,16 @@ export default function SetupPage() {
                     <button
                       type="button"
                       onClick={() => setRoadClosures(new Map())}
-                      disabled={roadClosures.size === 0}
+                      disabled={currentRoadClosures.size === 0}
                     >
                       Wyczyść
                     </button>
                   </div>
-                  {[...roadClosures].map(([roadId, time]) => (
-                    <div key={roadId} className={`inline-row${highlightedId === roadId ? ' highlighted' : ''}`} {...hoverProps(roadId)}>
+                  {[...currentRoadClosures].map(([segmentId, time]) => (
+                    <div key={segmentId} className={`inline-row${highlightedId === segmentId ? ' highlighted' : ''}`} {...hoverProps(segmentId)}>
                       <div className="inline-row-title">
-                        <div className="entry-node-title">{getRoadName(roadId)}</div>
-                        <div className="entry-node-meta text-mono">{roadId}</div>
+                        <div className="entry-node-title">{getSegmentName(segmentsById.get(segmentId)!)}</div>
+                        <div className="entry-node-meta">{Math.round(segmentsById.get(segmentId)!.length)} m</div>
                       </div>
                       <span className="text-sm gray">od</span>
                       <input
@@ -1114,11 +1122,11 @@ export default function SetupPage() {
                         value={time}
                         onChange={e => {
                           const input = e.target;
-                          setRoadClosures(current => new Map(current).set(roadId, resolveNumericString(input, current.get(roadId) ?? '0')));
+                          setRoadClosures(current => new Map(current).set(segmentId, resolveNumericString(input, current.get(segmentId) ?? '0')));
                         }}
                       />
                       <span className="text-sm gray">s</span>
-                      <button type="button" className="small" onClick={() => toggleRoadClosure(roadId)}>Usuń</button>
+                      <button type="button" className="small" onClick={() => toggleRoadClosure(segmentId)}>Usuń</button>
                     </div>
                   ))}
                 </section>
@@ -1304,8 +1312,8 @@ export default function SetupPage() {
                 setMapMode('idle');
               }}
               onRoadClick={mapMode === 'directions' ? cycleRoadDirection : mapMode === 'closures' ? toggleRoadClosure : undefined}
-              roadLabel={mapMode === 'closures' ? getRoadClosureLabel : undefined}
-              closedRoadIds={closedRoadIds}
+              hitLines={mapMode === 'closures' ? segmentHitLines : undefined}
+              closedPaths={closedPaths}
               trafficLightColors={trafficLightColors}
               onTrafficLightClick={mapMode === 'lights'
                 ? removeTrafficLight

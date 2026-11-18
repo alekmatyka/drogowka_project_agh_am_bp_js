@@ -74,7 +74,8 @@ export interface SimulationMetadata {
 }
 
 export interface RoadClosure {
-  roadId: string;
+  segmentId: string;
+  path: [number, number][];
   startTick: number;
 }
 

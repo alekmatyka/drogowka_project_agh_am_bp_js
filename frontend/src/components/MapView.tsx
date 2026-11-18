@@ -28,7 +28,8 @@ interface Props {
   onCustomNodeDrag?: (id: string, position: [number, number]) => [number, number] | undefined;
   onRoadClick?: (id: string) => void;
   roadLabel?: (road: Road) => string;
-  closedRoadIds?: Set<string>;
+  hitLines?: HitLine[];
+  closedPaths?: { id: string; path: [number, number][] }[];
   trafficLightColors?: Map<string, string>;
   onTrafficLightClick?: (id: string) => void;
   directionBadges?: DirectionBadge[];
@@ -49,6 +50,12 @@ export interface MapContextMenuEvent {
   position: [number, number];
   point: [number, number];
   metersPerPixel: number;
+}
+
+export interface HitLine {
+  id: string;
+  path: [number, number][];
+  label: string;
 }
 
 export interface DirectionBadge {
@@ -322,35 +329,33 @@ function getDefaultRoadLabel(road: Road): string {
 }
 
 function RoadHitLines({
-  roads,
+  lines,
   onRoadClick,
-  roadLabel,
   onContextMenu,
 }: {
-  roads: Road[];
+  lines: HitLine[];
   onRoadClick: (id: string) => void;
-  roadLabel: (road: Road) => string;
   onContextMenu: (event: LeafletMouseEvent) => void;
 }) {
-  const [hoveredRoadId, setHoveredRoadId] = useState<string | null>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
 
-  return roads.map(road => (
+  return lines.map(line => (
     <Polyline
-      key={road.id}
-      positions={road.path}
-      pathOptions={road.id === hoveredRoadId ? ROAD_HIT_HOVER_PATH_OPTIONS : ROAD_HIT_PATH_OPTIONS}
+      key={line.id}
+      positions={line.path}
+      pathOptions={line.id === hoveredId ? ROAD_HIT_HOVER_PATH_OPTIONS : ROAD_HIT_PATH_OPTIONS}
       eventHandlers={{
         click: event => {
-          onRoadClick(road.id);
+          onRoadClick(line.id);
           event.originalEvent?.stopPropagation?.();
         },
-        mouseover: () => setHoveredRoadId(road.id),
-        mouseout: () => setHoveredRoadId(current => (current === road.id ? null : current)),
+        mouseover: () => setHoveredId(line.id),
+        mouseout: () => setHoveredId(current => (current === line.id ? null : current)),
         contextmenu: onContextMenu,
       }}
     >
       <Tooltip sticky direction="top" offset={[0, -6]}>
-        {roadLabel(road)}
+        {line.label}
       </Tooltip>
     </Polyline>
   ));
@@ -376,7 +381,8 @@ export default function MapView({
   onCustomNodeDrag,
   onRoadClick,
   roadLabel = getDefaultRoadLabel,
-  closedRoadIds,
+  hitLines,
+  closedPaths = [],
   trafficLightColors,
   onTrafficLightClick,
   directionBadges = [],
@@ -490,19 +496,25 @@ export default function MapView({
         />
       )) : null}
 
-      {closedRoadIds ? roads.filter(road => closedRoadIds.has(road.id)).map(road => (
+      {closedPaths.map(closed => (
         <Polyline
-          key={`${road.id}-closed`}
-          positions={road.path}
+          key={`${closed.id}-closed`}
+          positions={closed.path}
           interactive={false}
           pane={ROAD_PANE}
           pathOptions={CLOSED_ROAD_PATH_OPTIONS}
         />
-      )) : null}
+      ))}
 
-      {showRoads && onRoadClick ? <RoadHitLines roads={roads} onRoadClick={onRoadClick} roadLabel={roadLabel} onContextMenu={event => openContextMenu(event)} /> : null}
+      {showRoads && onRoadClick ? (
+        <RoadHitLines
+          lines={hitLines ?? roads.map(road => ({ id: road.id, path: road.path, label: roadLabel(road) }))}
+          onRoadClick={onRoadClick}
+          onContextMenu={event => openContextMenu(event)}
+        />
+      ) : null}
 
-      {highlightedId ? roads.filter(road => road.id === highlightedId).map(road => (
+      {highlightedId ? [...roads, ...closedPaths].filter(road => road.id === highlightedId).map(road => (
         <Polyline
           key={`${road.id}-highlight`}
           positions={road.path}
