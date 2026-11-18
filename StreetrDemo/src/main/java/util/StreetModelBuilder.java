@@ -383,7 +383,7 @@ public class StreetModelBuilder {
                         registerLightPhases(trafficLight,phasesOptional.get(),null);
                     } else {
                         trafficLight.addPhase(new DefinedDirectionPhaseData(
-                                List.of(1),List.of(),30
+                                List.of(1,2),List.of(),30
                         ));
                         trafficLight.addPhase(new DefinedDirectionPhaseData(
                                 List.of(),List.of(),30
