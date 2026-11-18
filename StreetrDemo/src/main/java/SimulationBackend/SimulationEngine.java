@@ -331,10 +331,10 @@ public class SimulationEngine {
     private void addCar(ArrayList<JunctionNode> route, int acceleration){
         Car car;
         int multi = this.random.nextInt(1000);
-        if (multi <= 1) car = new Tank(30, route, acceleration, carTotalIndex, setSpeedMultiplier());
-        else if (multi <= 10) car = new Truck(30, route, acceleration, carTotalIndex);
-        else if (multi <= 20) car = new SmallTruck(30, route, acceleration, carTotalIndex);
-        else if (multi >= 950) car = new Taxi(50, route, acceleration, carTotalIndex, setSpeedMultiplier());
+//        if (multi <= 1) car = new Tank(30, route, acceleration, carTotalIndex, setSpeedMultiplier());
+//        else if (multi <= 10) car = new Truck(30, route, acceleration, carTotalIndex);
+//        else if (multi <= 20) car = new SmallTruck(30, route, acceleration, carTotalIndex);
+        if (multi >= 950) car = new Taxi(50, route, acceleration, carTotalIndex, setSpeedMultiplier());
         else car = new Car(50, route, acceleration,carTotalIndex, setSpeedMultiplier());
         for (int i = 1; i < route.size(); i++) {
             route.get(i).countArrival(route.get(i - 1));
@@ -406,7 +406,9 @@ public class SimulationEngine {
             }
         }
         cars.removeAll(toRemove);
-        nodes.removeAll(closed);
+        nodes = nodes.stream()
+                .filter(element -> !closed.contains(element))
+                .toList();
     }
 
 
