@@ -1,7 +1,7 @@
 import { EMPTY_SIMULATION, parseFeatureCollectionModel } from './frameSimulation';
-import { computeLightDirections, parseLightOptions, type LightGroupDraft, type LightPhaseDraft } from './trafficLights';
+import { computeLightDirections, parseLightOptions, toPositionKey, type LightGroupDraft, type LightPhaseDraft } from './trafficLights';
 import { getRoadSegments, parseRoadClosures } from './roadClosures';
-import type { Simulation, TrafficLight } from '../types/simulation';
+import type { Road, Simulation, TrafficLight } from '../types/simulation';
 
 export interface EntryNodeDraft {
   id: string;
@@ -19,6 +19,39 @@ export interface MapPreview {
 }
 
 const DEFAULT_MAP_ZOOM = 16;
+const ROAD_END_WEIGHTS: Record<string, number> = {
+  motorway: 50,
+  trunk: 50,
+  primary: 40,
+  secondary: 30,
+  tertiary: 15,
+  unclassified: 5,
+  residential: 3,
+  living_street: 1,
+};
+
+export function getRoadEndEntryNodes(roads: Road[]): { position: [number, number]; source: number; destination: number }[] {
+  const ends = new Map<string, { position: [number, number]; neighbors: Set<string>; weight: number; incoming: boolean; outgoing: boolean }>();
+  const visit = (point: [number, number], neighbor: [number, number] | undefined, road: Road, forward: boolean) => {
+    if (!neighbor) return;
+    const key = toPositionKey(point);
+    const end = ends.get(key) ?? { position: point, neighbors: new Set<string>(), weight: 0, incoming: false, outgoing: false };
+    ends.set(key, end);
+    end.neighbors.add(toPositionKey(neighbor));
+    end.weight = Math.max(end.weight, ROAD_END_WEIGHTS[(road.highway ?? '').replace('_link', '')] ?? 0);
+    end.outgoing ||= road.direction === 'twoway' || (road.direction === 'forward') === forward;
+    end.incoming ||= road.direction === 'twoway' || (road.direction === 'forward') !== forward;
+  };
+  for (const road of roads) {
+    road.path.forEach((point, index) => {
+      visit(point, road.path[index + 1], road, true);
+      visit(point, road.path[index - 1], road, false);
+    });
+  }
+  return [...ends.values()]
+    .filter(end => end.neighbors.size === 1 && end.weight > 0)
+    .map(end => ({ position: end.position, source: end.outgoing ? end.weight : 0, destination: end.incoming ? end.weight : 0 }));
+}
 
 export function buildMapPreview(raw: unknown, name: string): MapPreview | null {
   if (!raw || typeof raw !== 'object') return null;

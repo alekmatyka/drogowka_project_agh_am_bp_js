@@ -55,7 +55,7 @@ export function createCustomNode(id: string, position: [number, number], roads: 
 export function applyCustomNodes(roads: Road[], customRoads: CustomRoad[], nodes: CustomNode[]): Road[] {
   let result: Road[] = [
     ...roads,
-    ...customRoads.map((road, index) => ({ id: road.id, name: `Nowa ulica ${index + 1}`, path: road.path, direction: 'twoway' as const, custom: true })),
+    ...customRoads.map((road, index) => ({ id: road.id, name: `Nowa ulica ${index + 1}`, path: road.path, highway: 'residential', direction: 'twoway' as const, custom: true })),
   ];
   for (const node of nodes) {
     result = result.map(road => (road.id === node.roadId ? { ...road, path: insertPoint(road.path, node.point) } : road));

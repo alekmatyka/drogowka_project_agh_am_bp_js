@@ -178,6 +178,7 @@ export function parseFeatureCollectionModel(model: unknown): { roads: Road[]; in
         name,
         path,
         maxSpeed: parseSpeed(properties),
+        highway,
         direction: parseDirection(properties),
         osmId: parseOsmId(id),
       });

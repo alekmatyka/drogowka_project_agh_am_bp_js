@@ -32,7 +32,7 @@ import {
   type LightGroupPhaseDraft,
   type LightPhaseDraft,
 } from '../utils/trafficLights';
-import { buildMapPreview, type EntryNodeDraft, type MapPreview } from '../utils/mapPreview';
+import { buildMapPreview, getRoadEndEntryNodes, type EntryNodeDraft, type MapPreview } from '../utils/mapPreview';
 import { countOtherEvents, getRoadSegments, serializeRoadClosures, type RoadSegment } from '../utils/roadClosures';
 import { snapToRoad } from '../utils/roadSnap';
 import { formatCount } from '../utils/simulation';
@@ -484,6 +484,18 @@ export default function SetupPage() {
 
   const updateEntryNode = (id: string, updater: (current: EntryNodeDraft) => EntryNodeDraft) => {
     setEntryNodes(current => current.map(entryNode => (entryNode.id === id ? updater(entryNode) : entryNode)));
+  };
+
+  const addRoadEndEntryNodes = () => {
+    const taken = new Set(entryNodes.map(entryNode => toPositionKey(entryNode.position)));
+    const added = getRoadEndEntryNodes(simulation.roads)
+      .filter(end => !taken.has(toPositionKey(end.position)))
+      .map(end => ({
+        ...createEntryNode(end.position),
+        sourcePriority: String(end.source),
+        destinationPriority: String(end.destination),
+      }));
+    setEntryNodes(current => [...current, ...added]);
   };
 
   const removeEntryNode = (id: string) => {
@@ -1036,7 +1048,7 @@ export default function SetupPage() {
                   <PanelHead
                     title="Węzły wjazdu"
                     meta={entryNodes.length > 0 ? entryNodes.length : null}
-                    info={'Węzły, w których pojawiają się i kończą trasę pojazdy. Priorytet źródła i celu to wagi, z jakimi pojazdy z węzła wyjeżdżają i do niego jadą.\nNowe i przesuwane węzły są dociągane do najbliższego punktu drogi. Silnik dodaje też własne węzły na ślepych końcach ulic.'}
+                    info={'Węzły, w których pojawiają się i kończą trasę pojazdy. Priorytet źródła i celu to wagi, z jakimi pojazdy z węzła wyjeżdżają i do niego jadą.\nNowe i przesuwane węzły są dociągane do najbliższego punktu drogi. Silnik dodaje też własne węzły z priorytetem 1 na ślepych końcach ulic.\nNa końcach dodaje węzeł na każdym ślepym końcu ulicy, z priorytetem według klasy drogi: główna 40, zbiorcza 30, lokalna 15, osiedlowa 3, strefa zamieszkania 1 (dojazdowe pomija). Na krawędzi mapy to wjazdy ruchu z zewnątrz, więc główne drogi dostają go najwięcej. Koniec ulicy jednokierunkowej jest tylko źródłem albo tylko celem.'}
                   />
                   <div className="btn-group">
                     <button
@@ -1044,7 +1056,7 @@ export default function SetupPage() {
                       className={mapMode === 'placing' ? 'active' : ''}
                       onClick={() => setMapMode(current => current === 'placing' ? 'idle' : 'placing')}
                     >
-                      Dodaj na mapie
+                      Dodaj
                     </button>
                     <button
                       type="button"
@@ -1053,6 +1065,9 @@ export default function SetupPage() {
                       disabled={entryNodes.length === 0}
                     >
                       Przesuwaj
+                    </button>
+                    <button type="button" onClick={addRoadEndEntryNodes}>
+                      Na końcach
                     </button>
                     <button
                       type="button"

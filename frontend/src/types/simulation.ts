@@ -9,6 +9,7 @@ export interface Road {
   name: string;
   path: [number, number][];
   maxSpeed?: number;
+  highway?: string;
   direction: RoadDirection;
   osmId?: number;
   custom?: boolean;
