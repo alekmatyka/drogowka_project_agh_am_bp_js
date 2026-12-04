@@ -18,6 +18,7 @@ interface Props {
   entryNodes?: EntryNodeDraft[];
   customNodes?: { id: string; position: [number, number] }[];
   highlightedId?: string | null;
+  highlightedPath?: [number, number][] | null;
   onEntryNodeHover?: (id: string | null) => void;
   entryNodeDragEnabled?: boolean;
   selectedCarId?: string | null;
@@ -96,6 +97,7 @@ const CUSTOM_NODE_ICON = divIcon({ className: 'custom-node-icon', iconSize: [10,
 const CUSTOM_NODE_HIGHLIGHT_ICON = divIcon({ className: 'custom-node-icon highlighted', iconSize: [12, 12], iconAnchor: [6, 6] });
 const CUSTOM_NODE_COVERED_ICON = divIcon({ className: 'custom-node-icon covered', iconSize: [10, 10], iconAnchor: [5, 5] });
 const HIGHLIGHT_ROAD_PATH_OPTIONS = { color: HIGHLIGHT_COLOR, weight: 7, opacity: 0.8 };
+const HIGHLIGHT_SEGMENT_PATH_OPTIONS = { color: '#d97706', weight: 7, opacity: 1 };
 const HIGHLIGHT_LIGHT_PATH_OPTIONS = { color: '#111827', weight: 2, fillOpacity: 0 };
 const PREVIEW_FILL_COLORS: Record<PlacementPreview['kind'], string> = { node: '#fff', entry: '#ea580c', light: LIGHT_CENTER_COLOR };
 const ROAD_VERTEX_PATH_OPTIONS = { stroke: false, fillColor: '#1f2328', fillOpacity: 0.45 };
@@ -371,6 +373,7 @@ export default function MapView({
   entryNodes = [],
   customNodes = [],
   highlightedId = null,
+  highlightedPath = null,
   onEntryNodeHover,
   entryNodeDragEnabled = false,
   selectedCarId = null,
@@ -522,6 +525,8 @@ export default function MapView({
           pathOptions={HIGHLIGHT_ROAD_PATH_OPTIONS}
         />
       )) : null}
+
+      {highlightedPath ? <Polyline positions={highlightedPath} interactive={false} pathOptions={HIGHLIGHT_SEGMENT_PATH_OPTIONS} /> : null}
 
       {customNodes.map(node => {
         const key = toPositionKey(node.position);

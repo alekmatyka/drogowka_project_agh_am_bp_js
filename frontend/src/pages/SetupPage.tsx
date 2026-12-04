@@ -232,7 +232,14 @@ export default function SetupPage() {
   const [joinStart, setJoinStart] = useState<RoadPoint | null>(null);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [draggedPoint, setDraggedPoint] = useState<PointMove | null>(null);
-  const [contextMenu, setContextMenu] = useState<{ point: [number, number]; size: [number, number]; title: string; items: MapContextMenuItem[]; targetId: string | null } | null>(null);
+  const [contextMenu, setContextMenu] = useState<{
+    point: [number, number];
+    size: [number, number];
+    title: string;
+    items: MapContextMenuItem[];
+    targetId: string | null;
+    segmentPath?: [number, number][];
+  } | null>(null);
   const closeContextMenu = useCallback(() => setContextMenu(null), []);
   const [initialVehicles, setInitialVehicles] = useState('10');
   const [spawnInterval, setSpawnInterval] = useState('3.0');
@@ -758,6 +765,7 @@ export default function SetupPage() {
     const items: MapContextMenuItem[] = [];
     let title = 'Mapa';
     let targetId: string | null = null;
+    let segmentPath: [number, number][] | undefined;
 
     if (light) {
       const group = currentLightGroups.find(current => current.lightIds.includes(light.id));
@@ -794,6 +802,7 @@ export default function SetupPage() {
       title = getRoadName(road.id);
       targetId = road.id;
       const segment = findNearestRoad(position, roadSegments);
+      segmentPath = segment ? segmentsById.get(segment.roadId)?.path : undefined;
       if (segment) {
         items.push({ label: currentRoadClosures.has(segment.roadId) ? 'Otwórz odcinek' : 'Zamknij odcinek', onSelect: () => toggleRoadClosure(segment.roadId) });
       }
@@ -808,7 +817,7 @@ export default function SetupPage() {
     }
 
     const map = mapRef.current;
-    setContextMenu({ point, size: [map?.clientWidth ?? 0, map?.clientHeight ?? 0], title, items, targetId });
+    setContextMenu({ point, size: [map?.clientWidth ?? 0, map?.clientHeight ?? 0], title, items, targetId, segmentPath });
   };
 
   const getPlacementPreview = (position: [number, number]): PlacementPreview | null => {
@@ -1399,6 +1408,7 @@ export default function SetupPage() {
               entryNodeDragEnabled={mapMode === 'moving'}
               customNodes={mapCustomNodes}
               highlightedId={contextMenu?.targetId ?? highlightedId}
+              highlightedPath={contextMenu?.segmentPath}
               onEntryNodeHover={setHighlightedId}
               onMapClick={position => {
                 if (mapMode === 'nodes') {
