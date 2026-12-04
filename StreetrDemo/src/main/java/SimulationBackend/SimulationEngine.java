@@ -198,7 +198,33 @@ public class SimulationEngine {
 
 
     private void spawnNewVehicle() {
-        if (entryNodes.isEmpty() || nodes.isEmpty()) return;
+        ArrayList<JunctionNode> route = drawRoute();
+        if (route != null && route.size() > 1) {
+            int randomAcc = random.nextInt(5) + 1;
+            addCar(route, randomAcc);
+        }
+    }
+
+    public List<LightArrivals> sampleArrivals(int at, int ticks) {
+        for (Event event : eventList) {
+            if (event.getAppearanceTime() <= at) playEvent(event);
+        }
+        double accumulator = 0;
+        for (int i = 0; i < ticks; i++) {
+            accumulator += deltaTime;
+            if (accumulator >= spawnRate) {
+                for (int j = 0; j <= (int) (accumulator / spawnRate); j++) {
+                    ArrayList<JunctionNode> route = drawRoute();
+                    if (route != null && route.size() > 1) countArrivals(route);
+                }
+                accumulator = 0;
+            }
+        }
+        return getLightArrivals();
+    }
+
+    private ArrayList<JunctionNode> drawRoute() {
+        if (entryNodes.isEmpty() || nodes.isEmpty()) return null;
         int startWeight = this.random.nextInt(outPrioritySum);
         int endWeight = this.random.nextInt(inPrioritySum);
         int s = 0;
@@ -221,16 +247,11 @@ public class SimulationEngine {
             if (stopS && stopE) break;
 
         }
-        if(start == null || end == null) return;
+        if(start == null || end == null) return null;
 
 
-        if (start.equals(end)) return;
-        ArrayList<JunctionNode> route = pathCalculator.CalculatePath(start, end);
-
-        if (route.size() > 1) {
-            int randomAcc = random.nextInt(5) + 1;
-            addCar(route, randomAcc);
-        }
+        if (start.equals(end)) return null;
+        return pathCalculator.CalculatePath(start, end);
     }
 
     public void run(int Ticks) {
@@ -336,12 +357,16 @@ public class SimulationEngine {
 //        else if (multi <= 20) car = new SmallTruck(30, route, acceleration, carTotalIndex);
         if (multi >= 950) car = new Taxi(50, route, acceleration, carTotalIndex, setSpeedMultiplier());
         else car = new Car(50, route, acceleration,carTotalIndex, setSpeedMultiplier());
-        for (int i = 1; i < route.size(); i++) {
-            route.get(i).countArrival(route.get(i - 1));
-        }
+        countArrivals(route);
         if (checkSpaceForSpawn(car)){
             cars.add(car);
             carTotalIndex++;
+        }
+    }
+
+    private void countArrivals(List<JunctionNode> route) {
+        for (int i = 1; i < route.size(); i++) {
+            route.get(i).countArrival(route.get(i - 1));
         }
     }
 

@@ -93,6 +93,21 @@ public class ApiController {
 
     }
 
+    @PostMapping(value = "/routes")
+    public ResponseEntity<?> sampleRoutes(
+            @RequestParam UUID uuid,
+            @RequestParam(defaultValue = "1.0") double spawnRate,
+            @RequestParam(defaultValue = "0") int at,
+            @RequestParam(defaultValue = "1000") int ticks
+    ){
+        try{
+            return ResponseEntity.ok(testSimulationService.sampleRoutesFromId(uuid, spawnRate, at, ticks));
+        } catch (Exception e){
+            e.printStackTrace();
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+    }
+
     @GetMapping(value = "/download-model")
     public ResponseEntity<Resource> downloadSimulationModel(@RequestParam UUID uuid){
         try{

@@ -124,6 +124,12 @@ public class TestSimulationService {
         return simulation.getLightArrivals();
     }
 
+    public List<LightArrivals> sampleRoutesFromId(UUID uuid, double spawnRate, int at, int ticks) throws FactoryException {
+        StreetModel model = modelBuilder.buildFromFileWithUUID(uuid);
+        SimulationEngine simulation = new SimulationEngine(uuid, model, spawnRate, 0, 1.0);
+        return simulation.sampleArrivals(at, ticks);
+    }
+
     public UUID runSimulationFromIdPreprocessed(UUID uuid, double spawnRate, int maxVehicles, JsonNode options){
 
         //zbuduj model
