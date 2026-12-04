@@ -9,7 +9,7 @@ interface Props {
   onRemovePhase: (phaseId: string) => void;
   onDurationChange: (phaseId: string, input: HTMLInputElement) => void;
   onToggleDirection: (phaseId: string, field: 'pass' | 'to', directionId: number) => void;
-  note?: string;
+  notes: string[];
   onClose: () => void;
 }
 
@@ -21,7 +21,7 @@ export default function LightPhasesCard({
   onRemovePhase,
   onDurationChange,
   onToggleDirection,
-  note,
+  notes,
   onClose,
 }: Props) {
   const cycle = phases.reduce((sum, phase) => sum + (Number(phase.duration) || 0), 0);
@@ -32,8 +32,9 @@ export default function LightPhasesCard({
         <div>
           <div className="entry-node-title">Światła {getLightLabel(lightId)}</div>
           <div className="entry-node-meta">
-            {light.kind === 'multiple' ? 'na skrzyżowaniu' : 'na ulicy'}, cykl {cycle} / {MAX_LIGHT_CYCLE} s{note ? `, ${note}` : ''}
+            {light.kind === 'multiple' ? 'na skrzyżowaniu' : 'na ulicy'}, cykl {cycle} / {MAX_LIGHT_CYCLE} s{notes.length > 0 ? `, ${notes[0]}` : ''}
           </div>
+          {notes.slice(1).map(line => <div key={line} className="entry-node-meta">{line}</div>)}
         </div>
         <button type="button" className="small" onClick={onClose}>Zamknij</button>
       </div>

@@ -15,7 +15,7 @@ interface Props {
   onRemovePhase: (phaseId: string) => void;
   onDurationChange: (phaseId: string, input: HTMLInputElement) => void;
   onToggleDirection: (phaseId: string, lightId: string, field: 'pass' | 'to', directionId: number) => void;
-  note?: string;
+  notes: string[];
   onClose: () => void;
 }
 
@@ -32,7 +32,7 @@ export default function LightGroupCard({
   onRemovePhase,
   onDurationChange,
   onToggleDirection,
-  note,
+  notes,
   onClose,
 }: Props) {
   const cycle = group.phases.reduce((sum, phase) => sum + (Number(phase.duration) || 0), 0);
@@ -47,8 +47,9 @@ export default function LightGroupCard({
         <div>
           <div className="entry-node-title">{title}</div>
           <div className="entry-node-meta">
-            {formatCount(group.lightIds.length, 'światło', 'światła', 'świateł')}, cykl {cycle} / {MAX_LIGHT_CYCLE} s{note ? `, ${note}` : ''}
+            {formatCount(group.lightIds.length, 'światło', 'światła', 'świateł')}, cykl {cycle} / {MAX_LIGHT_CYCLE} s{notes.length > 0 ? `, ${notes[0]}` : ''}
           </div>
+          {notes.slice(1).map(line => <div key={line} className="entry-node-meta">{line}</div>)}
         </div>
         <button type="button" className="small" onClick={onClose}>Zamknij</button>
       </div>

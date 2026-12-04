@@ -6,7 +6,7 @@ import MapLayerToggles from '../components/MapLayerToggles';
 import LightPhasesCard from '../components/LightPhasesCard';
 import PanelHead from '../components/PanelHead';
 import MapView, { type DirectionBadge, type HitLine, type MapContextMenuEvent, type PlacementPreview } from '../components/MapView';
-import type { RoadDirection, Simulation, TrafficLight } from '../types/simulation';
+import type { Road, RoadDirection, Simulation, TrafficLight } from '../types/simulation';
 import {
   applyCustomNodes,
   createCustomNode,
@@ -36,11 +36,21 @@ import { buildMapPreview, type EntryNodeDraft, type MapPreview } from '../utils/
 import { countOtherEvents, getRoadSegments, serializeRoadClosures, type RoadSegment } from '../utils/roadClosures';
 import { snapToRoad } from '../utils/roadSnap';
 import { formatCount } from '../utils/simulation';
-import { getDefaultPhases, parseLightArrivals, planGroupPhases, planLightPhases, type LightArrivals, type WebsterPlan } from '../utils/webster';
+import {
+  getDefaultPhases,
+  parseLightArrivals,
+  planGroupPhases,
+  planLightPhases,
+  unrollPhases,
+  type ArrivalWindow,
+  type LightArrivals,
+  type WebsterPlan,
+} from '../utils/webster';
 
 const DEFAULT_ENTRY_PRIORITY = 10;
 const DEFAULT_PHASE_DURATION = 30;
 const SIMULATION_TICKS = 1000;
+const ROUTE_SAMPLE_TICKS = 5000;
 const SELECTED_LIGHT_COLOR = '#f59e0b';
 const LAST_SETUP_MAP_STORAGE_KEY = 'drogowka:last-setup-map';
 const NEXT_ROAD_DIRECTION: Record<RoadDirection, RoadDirection> = {
@@ -62,7 +72,7 @@ interface SetupDraft {
   roadClosures: [string, string][];
   initialVehicles: string;
   spawnInterval: string;
-  lightArrivals?: [string, [number, number][]][];
+  arrivalWindows?: { key: string; windows: { start: number; at: number; arrivals: [string, [number, number][]][] }[] };
 }
 
 interface PointMove {
@@ -212,7 +222,7 @@ export default function SetupPage() {
   const [lightGroups, setLightGroups] = useState<LightGroupDraft[]>([]);
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [roadClosures, setRoadClosures] = useState<Map<string, string>>(new Map());
-  const [lightArrivals, setLightArrivals] = useState<LightArrivals>(new Map());
+  const [arrivalWindows, setArrivalWindows] = useState<{ key: string; windows: ArrivalWindow[] } | null>(null);
   const [mapMode, setMapMode] = useState<MapMode>('idle');
   const [joinStart, setJoinStart] = useState<RoadPoint | null>(null);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
@@ -225,6 +235,7 @@ export default function SetupPage() {
   const [showTrafficLights, setShowTrafficLights] = useState(true);
   const [isMapLoading, setIsMapLoading] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isPlanning, setIsPlanning] = useState(false);
   const [error, setError] = useState('');
   const [runError, setRunError] = useState('');
 
@@ -322,21 +333,38 @@ export default function SetupPage() {
     };
   }, [mapPreview, trafficLights]);
 
-  const websterPlans = useMemo(() => {
+  const arrivalsKey = JSON.stringify([spawnInterval, [...currentRoadClosures].sort()]);
+  const windowStarts = useMemo(() => {
+    const starts = [...new Set([...currentRoadClosures.values()].map(time => Math.max(1, Number(time) || 0)))].sort((a, b) => a - b);
+    return (starts[0] === 1 ? starts : [0, ...starts]).map((at, index) => ({ start: index === 0 ? 0 : at, at }));
+  }, [currentRoadClosures]);
+  const activeWindows = useMemo(
+    () => (arrivalWindows?.key === arrivalsKey ? arrivalWindows.windows : []),
+    [arrivalWindows, arrivalsKey],
+  );
+
+  const getWebsterPlans = useCallback((arrivals: LightArrivals) => {
     const plans = new Map<string, WebsterPlan>();
-    if (lightArrivals.size === 0) return plans;
     const groupedIds = new Set(currentLightGroups.flatMap(group => group.lightIds));
     for (const light of trafficLights) {
       const directions = lightDirections.get(light.id);
-      if (groupedIds.has(light.id) || !directions || !lightArrivals.has(light.id)) continue;
-      plans.set(light.id, planLightPhases(light.id, directions, lightPhases.get(light.id) ?? [], lightArrivals, SIMULATION_TICKS));
+      if (groupedIds.has(light.id) || !directions || !arrivals.has(light.id)) continue;
+      plans.set(light.id, planLightPhases(light.id, directions, lightPhases.get(light.id) ?? [], arrivals, ROUTE_SAMPLE_TICKS));
     }
     for (const group of currentLightGroups) {
-      if (group.phases.length === 0 || !group.lightIds.some(id => lightArrivals.has(id))) continue;
-      plans.set(group.id, planGroupPhases(group, lightDirections, lightArrivals, SIMULATION_TICKS));
+      if (group.phases.length === 0 || !group.lightIds.some(id => arrivals.has(id))) continue;
+      plans.set(group.id, planGroupPhases(group, lightDirections, arrivals, ROUTE_SAMPLE_TICKS));
     }
     return plans;
-  }, [currentLightGroups, lightArrivals, lightDirections, lightPhases, trafficLights]);
+  }, [currentLightGroups, lightDirections, lightPhases, trafficLights]);
+
+  const websterPlans = useMemo(() => activeWindows.map(window => getWebsterPlans(window.arrivals)), [activeWindows, getWebsterPlans]);
+
+  const getWebsterNotes = (id: string) => websterPlans.flatMap((plans, index) => {
+    const plan = plans.get(id);
+    if (!plan) return [];
+    return [index === 0 ? formatWebsterPlan(plan) : `od ${activeWindows[index].start} s: ${plan.durations.join(' / ')} s, Y ${plan.load.toFixed(2)}`];
+  });
 
   const ownPhaseCount = trafficLights.filter(light => (lightPhases.get(light.id)?.length ?? 0) > 0).length;
 
@@ -377,7 +405,15 @@ export default function SetupPage() {
         setLightPhases(new Map(draft.lightPhases));
         setLightGroups(draft.lightGroups);
         setRoadClosures(new Map(draft.roadClosures));
-        setLightArrivals(new Map((draft.lightArrivals ?? []).map(([id, counts]) => [id, new Map(counts)])));
+        if (draft.arrivalWindows) {
+          setArrivalWindows({
+            key: draft.arrivalWindows.key,
+            windows: draft.arrivalWindows.windows.map(window => ({
+              ...window,
+              arrivals: new Map(window.arrivals.map(([id, counts]) => [id, new Map(counts)])),
+            })),
+          });
+        }
         setInitialVehicles(draft.initialVehicles);
         setSpawnInterval(draft.spawnInterval);
       } catch {
@@ -422,7 +458,7 @@ export default function SetupPage() {
     setLightGroups([]);
     setSelectedGroupId(null);
     setRoadClosures(new Map());
-    setLightArrivals(new Map());
+    setArrivalWindows(null);
     setMapMode('idle');
     setError('');
     setRunError('');
@@ -640,11 +676,11 @@ export default function SetupPage() {
     });
   };
 
-  const applyWebster = () => {
+  const applyWebster = (plans: Map<string, WebsterPlan>) => {
     setLightPhases(current => {
       const next = new Map(current);
       for (const light of trafficLights) {
-        const plan = websterPlans.get(light.id);
+        const plan = plans.get(light.id);
         const directions = lightDirections.get(light.id);
         if (!plan || !directions) continue;
         const phases = current.get(light.id) ?? [];
@@ -654,7 +690,7 @@ export default function SetupPage() {
       return next;
     });
     setLightGroups(current => current.map(group => {
-      const plan = websterPlans.get(group.id);
+      const plan = plans.get(group.id);
       if (!plan) return group;
       return { ...group, phases: group.phases.map((phase, index) => ({ ...phase, duration: String(plan.durations[index]) })) };
     }));
@@ -808,6 +844,73 @@ export default function SetupPage() {
     return null;
   };
 
+  const scheduledPhases = <T extends { duration: string }>(id: string, phases: T[]): T[] => {
+    if (websterPlans.length < 2 || phases.length === 0) return phases;
+    return unrollPhases(activeWindows.map((window, index) => {
+      const plan = websterPlans[index].get(id);
+      return {
+        start: window.start,
+        phases: index === 0 || !plan ? phases : phases.map((phase, phaseIndex) => ({ ...phase, duration: String(plan.durations[phaseIndex]) })),
+      };
+    }), SIMULATION_TICKS);
+  };
+
+  const uploadSetup = async (source: Record<string, unknown>, fileName: string, originalRoads: Set<Road>): Promise<string> => {
+    const editedRoads = baseRoads.filter(road => !originalRoads.has(road));
+    const editedMap: Record<string, unknown> = {
+      ...applyTrafficLights(applyRoadDirections(applyRoadPaths(source, editedRoads), roadDirections), trafficLights),
+      entry_nodes: serializeEntryNodes(entryNodes),
+      traffic_lights: serializeTrafficLightOptions(
+        trafficLights,
+        lightDirections,
+        new Map([...lightPhases].map(([id, phases]) => [id, scheduledPhases(id, phases)])),
+        currentLightGroups.map(group => ({ ...group, phases: scheduledPhases(group.id, group.phases) })),
+      ),
+    };
+    const events = serializeRoadClosures(source.events, currentRoadClosures, roadSegments);
+    if (events.length > 0 || 'events' in source) editedMap.events = events;
+    const formData = new FormData();
+    formData.append('jsonFile', new File([JSON.stringify(editedMap, null, 2)], fileName, { type: 'application/json' }));
+
+    const uploadRes = await fetch('/api/upload', {
+      method: 'POST',
+      body: formData,
+    });
+    if (!uploadRes.ok) throw new Error('Błąd wgrywania pliku mapy.');
+
+    const uuid = await uploadRes.text();
+    return uuid.startsWith('"') && uuid.endsWith('"') ? uuid.slice(1, -1) : uuid;
+  };
+
+  const pickLightTimes = async () => {
+    if (!mapFile || !mapPreview || !mapSource) return;
+    const setupError = getSetupError();
+    if (setupError) {
+      setRunError(setupError);
+      return;
+    }
+
+    setIsPlanning(true);
+    setRunError('');
+
+    try {
+      const uuid = await uploadSetup(mapSource, mapFile.name, new Set(mapPreview.simulation.roads));
+      const windows: ArrivalWindow[] = [];
+      for (const window of windowStarts) {
+        const params = new URLSearchParams({ uuid, spawnRate: spawnInterval, at: String(window.at), ticks: String(ROUTE_SAMPLE_TICKS) });
+        const routesRes = await fetch(`/api/routes?${params.toString()}`, { method: 'POST' });
+        if (!routesRes.ok) throw new Error('Błąd losowania tras na serwerze.');
+        windows.push({ ...window, arrivals: parseLightArrivals(await routesRes.json()) });
+      }
+      setArrivalWindows({ key: arrivalsKey, windows });
+      applyWebster(getWebsterPlans(windows[0].arrivals));
+    } catch (err) {
+      setRunError(err instanceof Error ? err.message : 'Wystąpił nieznany błąd.');
+    } finally {
+      setIsPlanning(false);
+    }
+  };
+
   const handleRun = async () => {
     if (!mapFile || !mapPreview || !mapSource) {
       setRunError('Wczytaj poprawną mapę GeoJSON, aby uruchomić symulację.');
@@ -824,31 +927,7 @@ export default function SetupPage() {
     setRunError('');
 
     try {
-      const formData = new FormData();
-      const originalRoads = new Set(mapPreview.simulation.roads);
-      const editedRoads = baseRoads.filter(road => !originalRoads.has(road));
-      const editedMap: Record<string, unknown> = {
-        ...applyTrafficLights(applyRoadDirections(applyRoadPaths(mapSource, editedRoads), roadDirections), trafficLights),
-        entry_nodes: serializeEntryNodes(entryNodes),
-        traffic_lights: serializeTrafficLightOptions(trafficLights, lightDirections, lightPhases, currentLightGroups),
-      };
-      const events = serializeRoadClosures(mapSource.events, currentRoadClosures, roadSegments);
-      if (events.length > 0 || 'events' in mapSource) editedMap.events = events;
-      const editedJson = JSON.stringify(editedMap, null, 2);
-      const editedFile = new File([editedJson], mapFile.name, { type: 'application/json' });
-      formData.append('jsonFile', editedFile);
-
-      const uploadRes = await fetch('/api/upload', {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (!uploadRes.ok) throw new Error('Błąd wgrywania pliku mapy.');
-
-      let uuid = await uploadRes.text();
-      if (uuid.startsWith('"') && uuid.endsWith('"')) {
-        uuid = uuid.slice(1, -1);
-      }
+      const uuid = await uploadSetup(mapSource, mapFile.name, new Set(mapPreview.simulation.roads));
 
       const runParams = new URLSearchParams({
         uuid,
@@ -861,13 +940,6 @@ export default function SetupPage() {
       });
 
       if (!runRes.ok) throw new Error('Błąd uruchamiania symulacji na serwerze.');
-      const runText = await runRes.text();
-      let arrivals: LightArrivals = new Map();
-      try {
-        arrivals = parseLightArrivals(JSON.parse(runText));
-      } catch {
-        arrivals = new Map();
-      }
 
       const downloadRes = await fetch(`/api/download?uuid=${uuid}`);
       if (!downloadRes.ok) throw new Error('Błąd pobierania wyniku symulacji.');
@@ -888,7 +960,13 @@ export default function SetupPage() {
         roadClosures: [...roadClosures],
         initialVehicles,
         spawnInterval,
-        lightArrivals: [...arrivals].map(([id, counts]) => [id, [...counts]]),
+        arrivalWindows: arrivalWindows ? {
+          key: arrivalWindows.key,
+          windows: arrivalWindows.windows.map(window => ({
+            ...window,
+            arrivals: [...window.arrivals].map(([id, counts]) => [id, [...counts]]),
+          })),
+        } : undefined,
       };
       sessionStorage.setItem(LAST_SETUP_MAP_STORAGE_KEY, JSON.stringify({ fileName: mapFile.name, raw: JSON.stringify(mapSource), draft }));
 
@@ -1140,7 +1218,7 @@ export default function SetupPage() {
                       lightChanges.removed > 0 ? `usunięte: ${lightChanges.removed}` : '',
                       ownPhaseCount > 0 ? `z fazami: ${ownPhaseCount}` : '',
                     ].filter(Boolean).join(', ')}
-                    info={'W trybie edycji kliknij mapę, aby dodać światła na najbliższej drodze, albo kliknij światła, aby je usunąć. Numery przy światłach to ich kierunki.\nPoza edycją kliknij światła, aby ustawić ich fazy: wjazd to kierunki z zielonym, wyjazd to kierunki, w które można wtedy jechać (bez zaznaczenia wszystkie). Światła bez faz mają domyślny cykl.\nDobierz czasy liczy długości faz wzorem Webstera z natężeń zmierzonych w ostatniej symulacji (Y to suma obciążeń faz).'}
+                    info={'W trybie edycji kliknij mapę, aby dodać światła na najbliższej drodze, albo kliknij światła, aby je usunąć. Numery przy światłach to ich kierunki.\nPoza edycją kliknij światła, aby ustawić ich fazy: wjazd to kierunki z zielonym, wyjazd to kierunki, w które można wtedy jechać (bez zaznaczenia wszystkie). Światła bez faz mają domyślny cykl.\nDobierz czasy losuje trasy pojazdów bez uruchamiania symulacji i liczy z ich natężeń długości faz wzorem Webstera (Y to suma obciążeń faz). Przy zamknięciach ulic natężenia i czasy liczone są osobno przed i po każdym zamknięciu, a symulacja przełącza na nie fazy po skończonym cyklu.'}
                   />
                   <div className="btn-group">
                     <button
@@ -1158,13 +1236,14 @@ export default function SetupPage() {
                     >
                       Cofnij zmiany
                     </button>
-                    <button type="button" onClick={applyWebster} disabled={websterPlans.size === 0}>
-                      Dobierz czasy
+                    <button type="button" onClick={pickLightTimes} disabled={trafficLights.length === 0 || isPlanning || isGenerating}>
+                      {isPlanning ? 'Liczenie...' : 'Dobierz czasy'}
                     </button>
                   </div>
-                  {lightArrivals.size === 0 ? null : (
+                  {activeWindows.length === 0 ? null : (
                     <div className="text-sm gray" style={{ marginTop: 8 }}>
-                      Natężenia z ostatniej symulacji: {formatCount(lightArrivals.size, 'światło', 'światła', 'świateł')}.
+                      Natężenia z wylosowanych tras: {formatCount(activeWindows[0].arrivals.size, 'światło', 'światła', 'świateł')}
+                      {activeWindows.length > 1 ? `, osobno od ${activeWindows.slice(1).map(window => window.start).join(', ')} s` : ''}.
                     </div>
                   )}
                   {selectedLight && selectedLightId ? (
@@ -1172,7 +1251,7 @@ export default function SetupPage() {
                       <LightPhasesCard
                         lightId={selectedLightId}
                         light={selectedLight}
-                        note={websterPlans.has(selectedLightId) ? formatWebsterPlan(websterPlans.get(selectedLightId)!) : undefined}
+                        notes={getWebsterNotes(selectedLightId)}
                         phases={lightPhases.get(selectedLightId) ?? []}
                         onAddPhase={() => updateLightPhases(selectedLightId, current => [...current, createPhase()])}
                         onRemovePhase={phaseId => updateLightPhases(selectedLightId, current => current.filter(phase => phase.id !== phaseId))}
@@ -1204,7 +1283,7 @@ export default function SetupPage() {
                       <LightGroupCard
                         title={`Grupa ${index + 1}`}
                         group={group}
-                        note={websterPlans.has(group.id) ? formatWebsterPlan(websterPlans.get(group.id)!) : undefined}
+                        notes={getWebsterNotes(group.id)}
                         lightDirections={lightDirections}
                         isPicking={mapMode === 'grouping'}
                         highlightedId={highlightedId}

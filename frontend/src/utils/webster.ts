@@ -13,6 +13,12 @@ const MAX_LOAD = 0.9;
 
 export type LightArrivals = Map<string, Map<number, number>>;
 
+export interface ArrivalWindow {
+  start: number;
+  at: number;
+  arrivals: LightArrivals;
+}
+
 export interface WebsterPlan {
   durations: number[];
   cycle: number;
@@ -100,4 +106,18 @@ export function planGroupPhases(
     arrivals,
     ticks,
   )))));
+}
+
+export function unrollPhases<T extends { duration: string }>(windows: { start: number; phases: T[] }[], ticks: number): T[] {
+  const result: T[] = [];
+  let time = 0;
+  windows.forEach((window, index) => {
+    const end = windows[index + 1]?.start ?? ticks;
+    const cycle = window.phases.reduce((sum, phase) => sum + Number(phase.duration) + 1, 0);
+    while (cycle > 0 && time < end) {
+      result.push(...window.phases);
+      time += cycle;
+    }
+  });
+  return result;
 }
