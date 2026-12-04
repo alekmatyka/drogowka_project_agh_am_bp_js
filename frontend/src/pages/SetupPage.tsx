@@ -166,6 +166,11 @@ function resolveNumericString(input: HTMLInputElement, oldValue: string): string
   return value;
 }
 
+function resolveRangeEnd(input: HTMLInputElement, oldValue = ''): string {
+  const value = resolveNumericString(input, oldValue);
+  return value === '0' ? '' : value;
+}
+
 function readStoredSetupMap(): StoredSetupMap | null {
   try {
     const storedValue = sessionStorage.getItem(LAST_SETUP_MAP_STORAGE_KEY);
@@ -697,14 +702,14 @@ export default function SetupPage() {
         if (!plan || !directions) continue;
         const phases = current.get(light.id) ?? [];
         const moves = phases.length > 0 ? phases : getDefaultPhases(directions).map(move => ({ ...createPhase(), ...move }));
-        next.set(light.id, moves.map((phase, index) => ({ ...phase, duration: String(plan.durations[index]) })));
+        next.set(light.id, moves.map((phase, index) => ({ ...phase, duration: String(plan.durations[index]), durationMax: '' })));
       }
       return next;
     });
     setLightGroups(current => current.map(group => {
       const plan = plans.get(group.id);
       if (!plan) return group;
-      return { ...group, phases: group.phases.map((phase, index) => ({ ...phase, duration: String(plan.durations[index]) })) };
+      return { ...group, phases: group.phases.map((phase, index) => ({ ...phase, duration: String(plan.durations[index]), durationMax: '' })) };
     }));
   };
 
@@ -835,6 +840,9 @@ export default function SetupPage() {
       if (phases.some(phase => !isWholeNumberInRange(phase.duration, 1, MAX_LIGHT_CYCLE))) {
         return `Czas fazy świateł ${getLightLabel(light.id)} musi być liczbą całkowitą od 1 do ${MAX_LIGHT_CYCLE} s.`;
       }
+      if (phases.some(phase => phase.durationMax && !isWholeNumberInRange(phase.durationMax, Number(phase.duration), MAX_LIGHT_CYCLE))) {
+        return `Koniec przedziału fazy świateł ${getLightLabel(light.id)} musi być liczbą całkowitą od czasu fazy do ${MAX_LIGHT_CYCLE} s.`;
+      }
       const cycle = phases.reduce((sum, phase) => sum + Number(phase.duration), 0);
       if (cycle > MAX_LIGHT_CYCLE) return `Cykl świateł ${getLightLabel(light.id)} trwa ${cycle} s, a może najwyżej ${MAX_LIGHT_CYCLE} s.`;
 
@@ -862,7 +870,7 @@ export default function SetupPage() {
       const plan = websterPlans[index].get(id);
       return {
         start: window.start,
-        phases: index === 0 || !plan ? phases : phases.map((phase, phaseIndex) => ({ ...phase, duration: String(plan.durations[phaseIndex]) })),
+        phases: index === 0 || !plan ? phases : phases.map((phase, phaseIndex) => ({ ...phase, duration: String(plan.durations[phaseIndex]), durationMax: '' })),
       };
     }), SIMULATION_TICKS);
   };
@@ -1233,7 +1241,7 @@ export default function SetupPage() {
                       lightChanges.removed > 0 ? `usunięte: ${lightChanges.removed}` : '',
                       ownPhaseCount > 0 ? `z fazami: ${ownPhaseCount}` : '',
                     ].filter(Boolean).join(', ')}
-                    info={'W trybie edycji kliknij mapę, aby dodać światła na najbliższej drodze, albo kliknij światła, aby je usunąć. Numery przy światłach to ich kierunki.\nPoza edycją kliknij światła, aby ustawić ich fazy: wjazd to kierunki z zielonym, wyjazd to kierunki, w które można wtedy jechać (bez zaznaczenia wszystkie). Światła bez faz mają domyślny cykl.\nDobierz czasy losuje trasy pojazdów bez uruchamiania symulacji i liczy z ich natężeń długości faz wzorem Webstera (Y to suma obciążeń faz). Przy zamknięciach ulic natężenia i czasy liczone są osobno przed i po każdym zamknięciu, a symulacja przełącza na nie fazy po skończonym cyklu.'}
+                    info={'W trybie edycji kliknij mapę, aby dodać światła na najbliższej drodze, albo kliknij światła, aby je usunąć. Numery przy światłach to ich kierunki.\nPoza edycją kliknij światła, aby ustawić ich fazy: wjazd to kierunki z zielonym, wyjazd to kierunki, w które można wtedy jechać (bez zaznaczenia wszystkie). Światła bez faz mają domyślny cykl. Drugie pole czasu fazy to opcjonalny koniec przedziału do zbadania (np. od 20 do 30 s), wysyłany jako duration_range; symulacja na razie używa początku przedziału.\nDobierz czasy losuje trasy pojazdów bez uruchamiania symulacji i liczy z ich natężeń długości faz wzorem Webstera (Y to suma obciążeń faz). Przy zamknięciach ulic natężenia i czasy liczone są osobno przed i po każdym zamknięciu, a symulacja przełącza na nie fazy po skończonym cyklu.'}
                   />
                   <div className="btn-group">
                     <button
@@ -1274,6 +1282,10 @@ export default function SetupPage() {
                           ...current,
                           duration: resolveNumericString(input, current.duration),
                         }))}
+                        onDurationMaxChange={(phaseId, input) => updateLightPhase(selectedLightId, phaseId, current => ({
+                          ...current,
+                          durationMax: resolveRangeEnd(input, current.durationMax),
+                        }))}
                         onToggleDirection={(phaseId, field, directionId) => updateLightPhase(selectedLightId, phaseId, current => ({
                           ...current,
                           [field]: toggleId(current[field], directionId),
@@ -1310,6 +1322,10 @@ export default function SetupPage() {
                         onDurationChange={(phaseId, input) => updateGroupPhase(group.id, phaseId, current => ({
                           ...current,
                           duration: resolveNumericString(input, current.duration),
+                        }))}
+                        onDurationMaxChange={(phaseId, input) => updateGroupPhase(group.id, phaseId, current => ({
+                          ...current,
+                          durationMax: resolveRangeEnd(input, current.durationMax),
                         }))}
                         onToggleDirection={(phaseId, lightId, field, directionId) => updateGroupPhase(group.id, phaseId, current => {
                           const move = current.lights[lightId] ?? { pass: [], to: [] };

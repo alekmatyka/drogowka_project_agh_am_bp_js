@@ -8,6 +8,7 @@ interface Props {
   onAddPhase: () => void;
   onRemovePhase: (phaseId: string) => void;
   onDurationChange: (phaseId: string, input: HTMLInputElement) => void;
+  onDurationMaxChange: (phaseId: string, input: HTMLInputElement) => void;
   onToggleDirection: (phaseId: string, field: 'pass' | 'to', directionId: number) => void;
   notes: string[];
   onClose: () => void;
@@ -20,6 +21,7 @@ export default function LightPhasesCard({
   onAddPhase,
   onRemovePhase,
   onDurationChange,
+  onDurationMaxChange,
   onToggleDirection,
   notes,
   onClose,
@@ -54,6 +56,15 @@ export default function LightPhasesCard({
               step="1"
               value={phase.duration}
               onChange={e => onDurationChange(phase.id, e.target)}
+            />
+            <span className="text-sm gray">do</span>
+            <input
+              type="number"
+              min="1"
+              max={MAX_LIGHT_CYCLE}
+              step="1"
+              value={phase.durationMax ?? ''}
+              onChange={e => onDurationMaxChange(phase.id, e.target)}
             />
             <span className="text-sm gray">s</span>
             <button type="button" className="small" onClick={() => onRemovePhase(phase.id)}>Usuń</button>
