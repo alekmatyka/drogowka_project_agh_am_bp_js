@@ -6,9 +6,9 @@ import {
   type LightPhaseDraft,
 } from './trafficLights';
 
-export const SATURATION_FLOW = 0.5;
-export const LOST_TIME_PER_PHASE = 3;
-export const MIN_GREEN = 8;
+export const SATURATION_FLOW = 0.35;
+export const LOST_TIME_PER_PHASE = 2;
+export const MIN_GREEN = 5;
 const MAX_LOAD = 0.9;
 
 export type LightArrivals = Map<string, Map<number, number>>;
@@ -72,12 +72,13 @@ export function computeWebsterPlan(phaseFlows: number[]): WebsterPlan {
   const saturated = load >= MAX_LOAD;
   const webster = saturated ? MAX_LIGHT_CYCLE : Math.min(MAX_LIGHT_CYCLE, (1.5 * lostTime + 5) / (1 - load));
   const effectiveGreen = webster - lostTime;
-  const greens = ratios.map(ratio => Math.max(MIN_GREEN, load > 0 ? effectiveGreen * ratio / load : effectiveGreen / phaseCount));
+  const minGreens = phaseFlows.map((flow): number => (flow > 0 ? MIN_GREEN : 0));
+  const greens = ratios.map((ratio, index) => Math.max(minGreens[index], load > 0 ? effectiveGreen * ratio / load : effectiveGreen / phaseCount));
 
-  const aboveMin = greens.reduce((sum, green) => sum + green - MIN_GREEN, 0);
-  const room = Math.max(0, MAX_LIGHT_CYCLE - lostTime - phaseCount * MIN_GREEN);
+  const aboveMin = greens.reduce((sum, green, index) => sum + green - minGreens[index], 0);
+  const room = Math.max(0, MAX_LIGHT_CYCLE - lostTime - minGreens.reduce((sum, green) => sum + green, 0));
   const scale = aboveMin > room ? room / aboveMin : 1;
-  const durations = greens.map(green => MIN_GREEN + Math.floor((green - MIN_GREEN) * scale) + LOST_TIME_PER_PHASE);
+  const durations = greens.map((green, index) => minGreens[index] + Math.floor((green - minGreens[index]) * scale) + LOST_TIME_PER_PHASE);
 
   return { durations, cycle: durations.reduce((sum, duration) => sum + duration, 0), load, saturated };
 }
