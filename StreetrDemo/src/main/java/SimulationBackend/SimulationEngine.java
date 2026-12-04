@@ -380,28 +380,40 @@ public class SimulationEngine {
                 if (allClosed.contains(next.getFirst()) && allClosed.contains(passed.getLast())){
                     toRemove.add(car);
                 } else {
+                    boolean pathFound = false;
                     ArrayList<JunctionNode> route = new ArrayList<>(passed);
                     ArrayList<JunctionNode> nextRoute;
                     JunctionNode end;
-                    while (true) {
+                    while (!next.isEmpty()) {
                         if (closed.contains(next.getLast())){
                             end = findLast(closed, next);
                         } else {
                             end = next.getLast();
-                            if (end == next.getFirst()){
-                                route.addAll(next);
-                                break;
-                            }
+                        }
+
+                        if (end == null) {
+                            break;
+                        }
+
+                        if (end == next.getFirst()){
+                            route.addAll(next);
+                            pathFound = true;
+                            break;
                         }
                         nextRoute = pathCalculator.CalculatePath(next.getFirst(), end);
                         if (!nextRoute.isEmpty()){
                             route.addAll(nextRoute);
+                            pathFound = true;
                             break;
-                        } else {
-                            next.removeLast();
                         }
+                        next.removeLast();
+
                     }
-                    car.setPath(route);
+                    if (pathFound) {
+                        car.setPath(route);
+                    } else {
+                        toRemove.add(car);
+                    }
                 }
             }
         }

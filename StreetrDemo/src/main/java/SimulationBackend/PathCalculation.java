@@ -70,6 +70,9 @@ public class PathCalculation {
     }
 
     public ArrayList<JunctionNode> CalculatePath(JunctionNode start, JunctionNode end){
+        if (start == null || end == null){
+            return new ArrayList<>();
+        }
         double chance = rand.nextDouble();
         int x = (chance > variantChance) ? 0 : 1;
 
