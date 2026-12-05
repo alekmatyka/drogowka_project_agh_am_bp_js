@@ -195,4 +195,9 @@ public class DefinedDirectionsTrafficResolver implements LightsTrafficResolver{
     public void grantPass(){
         passGranted++;
     }
+
+    public void changePhaseDuration(int phaseNumber, int newDuration){
+        DefinedDirectionPhaseData oldPhase = this.phases.get(phaseNumber);
+        this.phases.set(phaseNumber,new DefinedDirectionPhaseData(oldPhase.pass(), oldPhase.to(), newDuration));
+    }
 }
