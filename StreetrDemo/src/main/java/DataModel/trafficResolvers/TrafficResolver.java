@@ -28,4 +28,8 @@ public interface TrafficResolver {
         return List.of();
     }
 
+    public default void grantPass(){
+        return;
+    }
+
 }

@@ -33,9 +33,6 @@ public class DefinedSingleDirectionTrafficResolver implements LightsTrafficResol
     @Override
     public boolean canCarPass(Car car) {
         boolean pass = !phases.get(phase).pass().isEmpty();
-        if (pass) {
-            passGranted++;
-        }
         return pass;
     }
 
@@ -135,4 +132,10 @@ public class DefinedSingleDirectionTrafficResolver implements LightsTrafficResol
         passGranted = 0;
         return passes;
     }
+
+    @Override
+    public void grantPass(){
+        passGranted++;
+    }
+
 }

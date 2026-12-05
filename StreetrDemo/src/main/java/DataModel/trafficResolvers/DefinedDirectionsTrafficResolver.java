@@ -48,7 +48,6 @@ public class DefinedDirectionsTrafficResolver implements LightsTrafficResolver{
             Car minIdCar = node.getApproachingCarsFrom(passNodes).stream()
                     .min(Comparator.comparingInt(Car::getId)).orElse(car);
             if (car == minIdCar){
-                passGranted++;
                 return true;
             }
         }
@@ -78,7 +77,6 @@ public class DefinedDirectionsTrafficResolver implements LightsTrafficResolver{
                 }
             }
         }
-        passGranted++;
         return true;
     }
 
@@ -191,5 +189,10 @@ public class DefinedDirectionsTrafficResolver implements LightsTrafficResolver{
         int passes = passGranted;
         passGranted = 0;
         return passes;
+    }
+
+    @Override
+    public void grantPass(){
+        passGranted++;
     }
 }

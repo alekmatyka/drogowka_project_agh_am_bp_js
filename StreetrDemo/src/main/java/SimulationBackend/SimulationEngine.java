@@ -43,7 +43,7 @@ public class SimulationEngine {
     private final List<JunctionNode> lightNodes;
     private int time = 0;
 
-    private final static int maxCars = 800;
+    private final static int maxCars = 1500;
 
     public SimulationEngine(UUID uuid, StreetModel model, double rate, int initialCars, double simulationTick) throws FactoryException {
         this.nodes = model.getNodes();

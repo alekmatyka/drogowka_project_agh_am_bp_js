@@ -203,7 +203,7 @@ public class Car {
                     position.setY(target.getY());
                     return;
                 }
-
+                path.get(nextNodeIndex).getTrafficResolver().grantPass();
                 position.setX(target.getX());
                 position.setY(target.getY());
 
