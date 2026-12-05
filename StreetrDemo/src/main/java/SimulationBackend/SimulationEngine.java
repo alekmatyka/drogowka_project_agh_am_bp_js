@@ -42,6 +42,8 @@ public class SimulationEngine {
     private int throughputTime = 60;
     private final List<JunctionNode> lightNodes;
     private int time = 0;
+    Map<JunctionNode, Map<Integer, Integer>> throughputMap = null;
+    Map<JunctionNode,Integer> passesMap = null;
 
     private final static int maxCars = 1500;
 
@@ -161,7 +163,9 @@ public class SimulationEngine {
                 }
                 throughput.put(node, nodeThroughput);
             }
-            //TODO tutaj @Klemensthe13 dopisz ten eksport
+            throughputMap = throughput;
+            passesMap = passes;
+
         }
         if (spawnAccumulator >= spawnRate) {
             for(int i = 0; i <= (int)(spawnAccumulator/spawnRate) && cars.size()<=maxCars; i++) {
@@ -457,5 +461,17 @@ public class SimulationEngine {
             }
             default -> {}
         }
+    }
+
+    public int getThroughputTime() {
+        return throughputTime;
+    }
+
+    public int getPassesSum() {
+        return passesMap.values().stream().mapToInt(Integer::intValue).sum();
+    }
+
+    public int getThroughputSum() {
+        return throughputMap.values().stream().flatMap(map -> map.values().stream()).mapToInt(Integer::intValue).sum();
     }
 }
