@@ -34,7 +34,7 @@ public class SimulationEngine {
     private int carTotalIndex;
     private UUID uuid;
     MathTransform transform;
-    private final Random random = new Random();
+    private Random random;
     private int outPrioritySum = 0;
     private int inPrioritySum = 0;
     private double averageVelocity = 0;
@@ -47,6 +47,7 @@ public class SimulationEngine {
 
     public SimulationEngine(UUID uuid, StreetModel model, double rate, int initialCars, double simulationTick) throws FactoryException {
         this.nodes = model.getNodes();
+        random = new Random(12345);
         this.lightNodes = nodes.stream().filter(JunctionNode::hasLights).toList();
         this.spawnRate = rate;
         this.deltaTime = simulationTick;
@@ -62,7 +63,7 @@ public class SimulationEngine {
         }
         Collections.shuffle(customEntryNodes);
         this.entryNodes = customEntryNodes;
-        this.pathCalculator = new PathCalculation(nodes, 0.5);
+        this.pathCalculator = new PathCalculation(nodes, 0.5, random);
         this.uuid = uuid;
         for (JunctionNode node: this.entryNodes){
             this.inPrioritySum += node.getInPriority();

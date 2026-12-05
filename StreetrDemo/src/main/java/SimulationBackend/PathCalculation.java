@@ -9,13 +9,14 @@ import java.util.concurrent.ConcurrentHashMap;
 public class PathCalculation {
     List<JunctionNode> G;
     double variantChance;
-    Random rand = new Random();
+    Random rand;
 
     private double bestPathLen = Double.MAX_VALUE;
     private JunctionNode meetingNode = null;
     private final Object lock = new Object();
 
-    public  PathCalculation(List<JunctionNode> nodes, double chance) {
+    public  PathCalculation(List<JunctionNode> nodes, double chance, Random random) {
+        this.rand = random;
         this.G = new ArrayList<>(nodes);
         this.variantChance = chance;
     }
