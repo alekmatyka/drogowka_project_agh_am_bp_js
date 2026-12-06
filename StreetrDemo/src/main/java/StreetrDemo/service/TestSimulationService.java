@@ -266,11 +266,11 @@ public class TestSimulationService {
             System.out.println("BEST SCORE <333333333333333333: " + bestScore);
 
             StreetModel bestModel = modelBuilder.buildFromFileWithUUID(uuid);
-            System.out.println(model.getNodes().size());
+            System.out.println(bestModel.getNodes().size());
             SimulationEngine bestestSimulation = null;
 
             try {
-                bestestSimulation = new SimulationEngine(uuid, model,
+                bestestSimulation = new SimulationEngine(uuid, bestModel,
                         spawnRate, maxVehicles, 1.0);
             } catch (FactoryException e) {
                 e.printStackTrace();
@@ -280,14 +280,14 @@ public class TestSimulationService {
             System.out.println("UUID: " + simulation.getUuid());
             List<CarPosition> carBatch = new ArrayList<>();
             List<TrafficLightState> lightBatch = new ArrayList<>();
-            System.out.println(simulation.getCars().size());
+            System.out.println(bestestSimulation.getCars().size());
 
             for (int i = 0; i < 1000; i++) {
                 if (i % 100 == 0) System.out.println("tick: " + i);
                 bestestSimulation.updateSimulation();
                 //TODO tutaj dodać zapis średniej prędkości pojzdów (simulation.getAverageVelocity)
-                carBatch.addAll(simulation.getSnapshot(i));
-                lightBatch.addAll(simulation.getLightsSnapshot(i));
+                carBatch.addAll(bestestSimulation.getSnapshot(i));
+                lightBatch.addAll(bestestSimulation.getLightsSnapshot(i));
 //            System.out.println(batch.size());
                 if (carBatch.size() > 1000) {
                     carPositionJdbcRepository.batchInsert(carBatch);
