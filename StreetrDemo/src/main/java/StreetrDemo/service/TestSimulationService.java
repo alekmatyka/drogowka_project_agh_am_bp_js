@@ -1,6 +1,9 @@
 package StreetrDemo.service;
 
 import DataModel.*;
+import DataModel.trafficResolvers.DefinedDirectionPhaseData;
+import DataModel.trafficResolvers.DefinedDirectionsTrafficResolver;
+import DataModel.trafficResolvers.TrafficResolverType;
 import SimulationBackend.SimulationEngine;
 import StreetrDemo.Repo.CarPositionJdbcRepository;
 import StreetrDemo.Repo.TrafficLightStateJdbcRepository;
@@ -13,6 +16,7 @@ import org.springframework.stereotype.Service;
 import util.OptimalParameters;
 import util.SimulationParameters;
 import util.StreetModelBuilder;
+import util.WebsterCalculator;
 
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -20,13 +24,12 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.stream.Collectors;
 
 @Service
 public class TestSimulationService {
@@ -158,6 +161,25 @@ public class TestSimulationService {
                 }
             }
 
+            List<LightArrivals> arrivals = simulation.getLightArrivals();
+
+            WebsterCalculator.applyWebster(new HashSet<JunctionNode>(model.getNodes()),arrivals, 1000);
+
+            //światła -> mapa (id światła -> lista przeszukiwanych parametrów faz)
+            Map<String, List<List<DefinedDirectionPhaseData>>> randomLightSearchParameters = new HashMap<>();
+            for(JunctionNode node: model.getNodes()){
+                if (node.getLightId() != null){
+                    if(node.getTrafficResolver().getType() == TrafficResolverType.LIGHTS_MULTI_DIRECTION){
+                        DefinedDirectionsTrafficResolver resolver = (DefinedDirectionsTrafficResolver) node.getTrafficResolver();
+                        if(!resolver.isGroup()) {
+                            List<List<DefinedDirectionPhaseData>> lightSearchParameters =
+                                    LightsCalculator.augmentData(resolver.getPhases(), sampleSize);
+                        }
+                    }
+                }
+            }
+
+
             OptimalParameters average = new OptimalParameters(
                     parameters.stream()
                             .mapToDouble(OptimalParameters::averageSpeed)
@@ -184,8 +206,9 @@ public class TestSimulationService {
 
             for (int i = 0; i < sampleSize; i++) {
 
-                StreetModel modelBase = modelBuilder.buildFromFileWithUUID(uuid);
                 StreetModel modelSim = modelBuilder.buildFromFileWithUUID(uuid);
+                //podstaw parametry świateł
+                modelSim.applyPhases(randomLightSearchParameters,i);
 
                 Future<OptimalParameters> future = executor.submit(() -> {
 
@@ -216,7 +239,7 @@ public class TestSimulationService {
                     );
                 });
 
-                simulations.add(new SimulationParameters(future, modelBase));
+                simulations.add(new SimulationParameters(future, i));
             }
             executor.shutdown();
 
@@ -241,8 +264,51 @@ public class TestSimulationService {
             }
             //TODO Tutaj wybrać bazową i jej model, jeżeli wygrała i ją uruchomić normlanie
             System.out.println("BEST SCORE <333333333333333333: " + bestScore);
+
+            StreetModel bestModel = modelBuilder.buildFromFileWithUUID(uuid);
+            System.out.println(model.getNodes().size());
+            SimulationEngine bestestSimulation = null;
+
+            try {
+                bestestSimulation = new SimulationEngine(uuid, model,
+                        spawnRate, maxVehicles, 1.0);
+            } catch (FactoryException e) {
+                e.printStackTrace();
+                return List.of();
+            }
+
+            System.out.println("UUID: " + simulation.getUuid());
+            List<CarPosition> carBatch = new ArrayList<>();
+            List<TrafficLightState> lightBatch = new ArrayList<>();
+            System.out.println(simulation.getCars().size());
+
+            for (int i = 0; i < 1000; i++) {
+                if (i % 100 == 0) System.out.println("tick: " + i);
+                bestestSimulation.updateSimulation();
+                //TODO tutaj dodać zapis średniej prędkości pojzdów (simulation.getAverageVelocity)
+                carBatch.addAll(simulation.getSnapshot(i));
+                lightBatch.addAll(simulation.getLightsSnapshot(i));
+//            System.out.println(batch.size());
+                if (carBatch.size() > 1000) {
+                    carPositionJdbcRepository.batchInsert(carBatch);
+                    carBatch.clear();
+                }
+                if (lightBatch.size() > 1000) {
+                    lightStateJdbcRepository.batchInsert(lightBatch);
+                    lightBatch.clear();
+                }
+
+            }
+            if (!carBatch.isEmpty()) {
+                carPositionJdbcRepository.batchInsert(carBatch);
+            }
+            if (!lightBatch.isEmpty())
+                lightStateJdbcRepository.batchInsert(lightBatch);
+            carBatch.clear();
+            lightBatch.clear();
+            return bestestSimulation.getLightArrivals();
+            ///END TODO
         }
-        return null;
     }
 
     private double verySmartEquation(OptimalParameters parameters){

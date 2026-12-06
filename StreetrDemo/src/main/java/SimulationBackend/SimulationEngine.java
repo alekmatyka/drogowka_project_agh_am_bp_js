@@ -471,6 +471,10 @@ public class SimulationEngine {
         return passesMap.values().stream().mapToInt(Integer::intValue).sum();
     }
 
+    public int getCarTotalIndex() {
+        return carTotalIndex;
+    }
+
     public int getThroughputSum() {
         return throughputMap.values().stream().flatMap(map -> map.values().stream()).mapToInt(Integer::intValue).sum();
     }

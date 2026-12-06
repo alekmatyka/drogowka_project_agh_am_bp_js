@@ -1,5 +1,8 @@
 package DataModel;
 
+import DataModel.trafficResolvers.DefinedDirectionPhaseData;
+import DataModel.trafficResolvers.DefinedDirectionsTrafficResolver;
+import DataModel.trafficResolvers.TrafficResolverType;
 import Events.Event;
 import org.locationtech.jts.geom.Coordinate;
 
@@ -60,5 +63,18 @@ public class StreetModel {
 
     public List<Event> getEvents() {
         return events;
+    }
+
+    public void applyPhases(Map<String, List<List<DefinedDirectionPhaseData>>> phasesMap, int index){
+        for(JunctionNode node: this.getNodes()){
+            if (node.getLightId() != null){
+                if(node.getTrafficResolver().getType() == TrafficResolverType.LIGHTS_MULTI_DIRECTION){
+                    DefinedDirectionsTrafficResolver resolver = (DefinedDirectionsTrafficResolver) node.getTrafficResolver();
+                    if(phasesMap.containsKey(node.getLightId())){
+                        resolver.setPhases(phasesMap.get(node.getLightId()).get(index));
+                    }
+                }
+            }
+        }
     }
 }
