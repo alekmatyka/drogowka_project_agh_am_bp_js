@@ -160,7 +160,6 @@ public class TestSimulationService {
                     parameters.add(new OptimalParameters(averageSpeed, passesSum, waitingSum));
                 }
             }
-
             List<LightArrivals> arrivals = simulation.getLightArrivals();
 
             WebsterCalculator.applyWebster(new HashSet<JunctionNode>(model.getNodes()),arrivals, 1000);
@@ -172,13 +171,15 @@ public class TestSimulationService {
                     if(node.getTrafficResolver().getType() == TrafficResolverType.LIGHTS_MULTI_DIRECTION){
                         DefinedDirectionsTrafficResolver resolver = (DefinedDirectionsTrafficResolver) node.getTrafficResolver();
                         if(!resolver.isGroup()) {
+                            System.out.println(node.getLightId());
                             List<List<DefinedDirectionPhaseData>> lightSearchParameters =
                                     LightsCalculator.augmentData(resolver.getPhases(), sampleSize);
+                            randomLightSearchParameters.put(node.getLightId(),lightSearchParameters);
+
                         }
                     }
                 }
             }
-
 
             OptimalParameters average = new OptimalParameters(
                     parameters.stream()
@@ -205,6 +206,7 @@ public class TestSimulationService {
             List<SimulationParameters> simulations = new ArrayList<>();
 
             for (int i = 0; i < sampleSize; i++) {
+                System.out.println("testing #"+i);
 
                 StreetModel modelSim = modelBuilder.buildFromFileWithUUID(uuid);
                 //podstaw parametry świateł
@@ -266,6 +268,8 @@ public class TestSimulationService {
             System.out.println("BEST SCORE <333333333333333333: " + bestScore);
 
             StreetModel bestModel = modelBuilder.buildFromFileWithUUID(uuid);
+            assert bestSimulation != null;
+            bestModel.applyPhases(randomLightSearchParameters,bestSimulation.indexOfParameters());
             System.out.println(bestModel.getNodes().size());
             SimulationEngine bestestSimulation = null;
 
@@ -306,6 +310,13 @@ public class TestSimulationService {
                 lightStateJdbcRepository.batchInsert(lightBatch);
             carBatch.clear();
             lightBatch.clear();
+
+            System.out.println("PARAMETRY");
+            for(String lightId: randomLightSearchParameters.keySet()){
+                System.out.println(lightId);
+                System.out.println(randomLightSearchParameters.get(lightId).get(bestSimulation.indexOfParameters()));
+            }
+
             return bestestSimulation.getLightArrivals();
             ///END TODO
         }

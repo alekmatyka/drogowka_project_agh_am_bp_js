@@ -16,9 +16,9 @@ public class LightsCalculator {
                 int duration = Math.max(10, data.duration() + values.get(random.nextInt(values.size())));
                 current.add(new DefinedDirectionPhaseData(data.pass(), data.to(), duration));
             }
-            if (!augmented.contains(current)){
+//            if (!augmented.contains(current)){
                 augmented.add(current);
-            }
+//            }
         }
         return augmented;
     }
