@@ -87,12 +87,12 @@ public class TestSimulationService {
     }
 
     public List<LightArrivals> runTestSimulationFromId(UUID uuid, double spawnRate, int maxVehicles){
-        boolean globalOpt = false; //TODO Testowo tylko trzeba dodać jako parametr funkcji
+        boolean globalOpt = true; //TODO Testowo tylko trzeba dodać jako parametr funkcji
         double dropout = 0.75;
-        int sampleSize = 30;
+        int sampleSize = 100;
         int MaxTicks = (int)(1000 *(1-dropout));
 
-        if (globalOpt) {
+        if (!globalOpt) {
             StreetModel model = modelBuilder.buildFromFileWithUUID(uuid);
             System.out.println(model.getNodes().size());
             SimulationEngine simulation = null;
@@ -199,7 +199,6 @@ public class TestSimulationService {
             );
 
             double baseOptimalValue = verySmartEquation(average);
-            System.out.println("WARTOŚĆ BAZOWEJ: " + baseOptimalValue);
 
             ExecutorService executor = Executors.newFixedThreadPool(sampleSize);
 
@@ -246,16 +245,21 @@ public class TestSimulationService {
             executor.shutdown();
 
             SimulationParameters bestSimulation = null;
+            System.out.println("WARTOŚĆ BAZOWEJ: " + baseOptimalValue);
             double bestScore = baseOptimalValue;
-
+            boolean base = true;
+            int cnt = 0;
             try {
                 for (SimulationParameters sim : simulations) {
                     OptimalParameters result = sim.parameters().get();
                     double score = verySmartEquation(result);
+                    System.out.println("SCORE: " + score + " SIMULATION: " + cnt);
+                    cnt += 1;
 
                     if (score > bestScore) {
                         bestScore = score;
                         bestSimulation = sim;
+                        base = false;
                     }
                 }
             } catch (InterruptedException e) {
@@ -268,8 +272,10 @@ public class TestSimulationService {
             System.out.println("BEST SCORE <333333333333333333: " + bestScore);
 
             StreetModel bestModel = modelBuilder.buildFromFileWithUUID(uuid);
-            assert bestSimulation != null;
-            bestModel.applyPhases(randomLightSearchParameters,bestSimulation.indexOfParameters());
+            if (!base){
+                bestModel.applyPhases(randomLightSearchParameters, bestSimulation.indexOfParameters());
+                System.out.println("BETTER FOUND: "+bestSimulation.indexOfParameters());
+            }
             System.out.println(bestModel.getNodes().size());
             SimulationEngine bestestSimulation = null;
 
@@ -312,10 +318,15 @@ public class TestSimulationService {
             lightBatch.clear();
 
             System.out.println("PARAMETRY");
-            for(String lightId: randomLightSearchParameters.keySet()){
-                System.out.println(lightId);
-                System.out.println(randomLightSearchParameters.get(lightId).get(bestSimulation.indexOfParameters()));
+            if (bestSimulation != null) {
+                for(String lightId: randomLightSearchParameters.keySet()){
+                    System.out.println(lightId);
+                    System.out.println(randomLightSearchParameters.get(lightId).get(bestSimulation.indexOfParameters()));
+                }
+            } else {
+                System.out.println("UŻYTO SYMULACJI BAZOWEJ");
             }
+
 
             return bestestSimulation.getLightArrivals();
             ///END TODO
