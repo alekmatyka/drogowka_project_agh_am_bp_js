@@ -103,6 +103,7 @@ public class SimulationEngine {
 
     private void spawnInitials(int number, List<JunctionNode> nodes, PathCalculation pathCalculator) {
 //        ArrayList<Car> initialCars = new ArrayList<>();
+        List<JunctionNode> spawnNodes = new ArrayList<>(entryNodes);
         if (nodes.isEmpty()) return;
         while (cars.size()<number) {
             int startWeight = this.random.nextInt(outPrioritySum);
@@ -113,7 +114,10 @@ public class SimulationEngine {
             boolean stopE = false;
             JunctionNode start = null;
             JunctionNode end = null;
-            for(JunctionNode node: entryNodes){
+            if (spawnNodes.size() < 2){
+                return;
+            }
+            for(JunctionNode node: spawnNodes){
                 s += node.getOutPriority();
                 e += node.getInPriority();
                 if (!stopS && s >= startWeight){
@@ -139,6 +143,7 @@ public class SimulationEngine {
             if (route.size() > 1) {
                 int acc = this.random.nextInt(5) + 1; //przyśpieszenie
                 addCar(route, acc);
+                spawnNodes.remove(start);
             } else {
 //                i--;
             }
