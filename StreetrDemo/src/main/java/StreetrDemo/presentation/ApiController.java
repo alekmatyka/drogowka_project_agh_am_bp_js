@@ -83,11 +83,12 @@ public class ApiController {
             @RequestParam(defaultValue = "1.0") double spawnRate,
             @RequestParam(defaultValue = "100") int maxVehicles,
             @RequestParam(defaultValue = "false") boolean globalOpt,
-            @RequestParam(defaultValue = "100") int sampleSize
+            @RequestParam(defaultValue = "100") int sampleSize,
+            @RequestParam(defaultValue = "0.3") double relativeStopTime
     ){
         try{
             System.out.println(uuid);
-            return ResponseEntity.ok(testSimulationService.runTestSimulationFromId(uuid, spawnRate, maxVehicles, globalOpt, sampleSize));
+            return ResponseEntity.ok(testSimulationService.runTestSimulationFromId(uuid, spawnRate, maxVehicles, globalOpt, sampleSize, relativeStopTime));
         } catch (Exception e){
             e.printStackTrace();
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);

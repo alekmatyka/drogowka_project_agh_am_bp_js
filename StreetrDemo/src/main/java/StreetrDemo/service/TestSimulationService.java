@@ -86,9 +86,9 @@ public class TestSimulationService {
         return simulation.getUuid();
     }
 
-    public List<LightArrivals> runTestSimulationFromId(UUID uuid, double spawnRate, int maxVehicles, boolean globalOpt, int sampleSize){
+    public List<LightArrivals> runTestSimulationFromId(UUID uuid, double spawnRate, int maxVehicles, boolean globalOpt, int sampleSize, double relativeStopTime){
         double dropout = 0.75;
-        int MaxTicks = (int)(1000 *(1-dropout));
+        int MaxTicks = (int)(1000 * relativeStopTime);
 
         if (!globalOpt) {
             StreetModel model = modelBuilder.buildFromFileWithUUID(uuid);
