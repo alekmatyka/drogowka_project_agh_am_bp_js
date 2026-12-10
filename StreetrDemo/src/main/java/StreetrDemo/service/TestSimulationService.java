@@ -86,10 +86,8 @@ public class TestSimulationService {
         return simulation.getUuid();
     }
 
-    public List<LightArrivals> runTestSimulationFromId(UUID uuid, double spawnRate, int maxVehicles){
-        boolean globalOpt = true; //TODO Testowo tylko trzeba dodać jako parametr funkcji
+    public List<LightArrivals> runTestSimulationFromId(UUID uuid, double spawnRate, int maxVehicles, boolean globalOpt, int sampleSize){
         double dropout = 0.75;
-        int sampleSize = 100;
         int MaxTicks = (int)(1000 *(1-dropout));
 
         if (!globalOpt) {
