@@ -1053,7 +1053,7 @@ export default function SetupPage() {
                   <PanelHead
                     title="Własne węzły"
                     meta={customNodes.length > 0 ? customNodes.length : null}
-                    info={'Nowe punkty na drogach, na których można potem postawić światła, węzły wjazdu albo zamknięcie. W trybie dodawania kliknięcie dodaje punkt na najbliższej drodze. Pomarańczowa kropka pod kursorem znaczy, że w tym miejscu drogi już jest węzeł i nic nie trzeba dodawać.\nWęzeł na ulicy z pliku przesuwa się wzdłuż ulic z pliku, a węzeł na nowej ulicy dowolnie, razem z ulicami, które w nim się kończą. Prawy przycisk na węźle go usuwa. Usunięcie węzła usuwa też nowe ulice, które w nim się kończą.'}
+                    info={'Nowe punkty na drogach, na których można postawić światła, węzeł wjazdu albo zamknięcie. Kliknięcie dodaje punkt na najbliższej drodze, a pomarańczowa kropka znaczy, że węzeł już tam jest.\nWęzeł na ulicy z pliku przesuwa się wzdłuż ulic z pliku, a na nowej ulicy dowolnie, razem z ulicami, które w nim się kończą. Usunięcie węzła usuwa też te ulice.'}
                   />
                   <div className="btn-group">
                     <button
@@ -1086,7 +1086,7 @@ export default function SetupPage() {
                   <PanelHead
                     title="Węzły wjazdu"
                     meta={entryNodes.length > 0 ? entryNodes.length : null}
-                    info={'Węzły, w których pojawiają się i kończą trasę pojazdy. Priorytet źródła i celu to wagi, z jakimi pojazdy z węzła wyjeżdżają i do niego jadą.\nNowe i przesuwane węzły są dociągane do najbliższego punktu drogi. Silnik dodaje też własne węzły z priorytetem 1 na ślepych końcach ulic.\nNa końcach dodaje węzeł na każdym ślepym końcu ulicy, z priorytetem według klasy drogi: główna 40, zbiorcza 30, lokalna 15, osiedlowa 3, strefa zamieszkania 1 (dojazdowe pomija). Na krawędzi mapy to wjazdy ruchu z zewnątrz, więc główne drogi dostają go najwięcej. Koniec ulicy jednokierunkowej jest tylko źródłem albo tylko celem.'}
+                    info={'Węzły, w których pojazdy zaczynają i kończą trasę. Priorytet źródła i celu to wagi, z jakimi pojazdy z węzła wyjeżdżają i do niego jadą. Węzły są dociągane do najbliższego punktu drogi, a silnik dodaje też własne, z priorytetem 1, na ślepych końcach ulic.\nNa końcach dodaje węzeł na każdym ślepym końcu ulicy, z priorytetem według klasy drogi (od 50 dla głównych do 1 dla strefy zamieszkania, dojazdowe pomija), więc ruch spoza mapy wjeżdża głównie większymi drogami.'}
                   />
                   <div className="btn-group">
                     <button
@@ -1151,7 +1151,7 @@ export default function SetupPage() {
                   <PanelHead
                     title="Nowe ulice"
                     meta={customRoads.length > 0 ? customRoads.length : null}
-                    info={'Nowe dwukierunkowe ulice, na mapie w innym kolorze niż ulice z pliku. Tam, gdzie nowa ulica dochodzi do innej bez węzła, powstaje własny węzeł.\nFragment: kliknięcie stawia koniec ulicy w tym miejscu i prowadzi do niego ulicę od najbliższej istniejącej. Ślepy koniec silnik traktuje jak węzeł wjazdu i można go przeciągać.\nŁącząca: pierwsze kliknięcie wybiera punkt na jednej ulicy, drugie na innej.'}
+                    info={'Nowe dwukierunkowe ulice, w innym kolorze niż ulice z pliku. Fragment prowadzi ulicę od najbliższej istniejącej do klikniętego miejsca, a jej ślepy koniec można przeciągać. Łącząca łączy dwa kliknięte punkty na ulicach. Gdzie nowa ulica dochodzi do innej bez węzła, powstaje własny węzeł.'}
                   />
                   <div className="btn-group">
                     <button
@@ -1271,7 +1271,7 @@ export default function SetupPage() {
                       lightChanges.removed > 0 ? `usunięte: ${lightChanges.removed}` : '',
                       ownPhaseCount > 0 ? `z fazami: ${ownPhaseCount}` : '',
                     ].filter(Boolean).join(', ')}
-                    info={'W trybie edycji kliknij mapę, aby dodać światła na najbliższej drodze, albo kliknij światła, aby je usunąć. Numery przy światłach to ich kierunki.\nPoza edycją kliknij światła, aby ustawić ich fazy: wjazd to kierunki z zielonym, wyjazd to kierunki, w które można wtedy jechać (bez zaznaczenia wszystkie). Światła bez faz mają domyślny cykl. Drugie pole czasu fazy to opcjonalny koniec przedziału do zbadania (np. od 20 do 30 s), wysyłany jako duration_range; symulacja na razie używa początku przedziału.\nDobierz czasy losuje trasy pojazdów bez uruchamiania symulacji i liczy z ich natężeń długości faz wzorem Webstera (Y to suma obciążeń faz). Przy zamknięciach ulic natężenia i czasy liczone są osobno przed i po każdym zamknięciu, a symulacja przełącza na nie fazy po skończonym cyklu.'}
+                    info={'W trybie edycji kliknięcie mapy dodaje światła na najbliższej drodze, a kliknięcie świateł je usuwa. Numery przy światłach to kierunki.\nPoza edycją kliknij światła, aby ustawić fazy: wjazd to kierunki z zielonym, wyjazd to kierunki, w które wolno wtedy jechać (bez zaznaczenia wszystkie). Drugie pole czasu to opcjonalny koniec przedziału do zbadania. Światła bez faz mają domyślny cykl.\nDobierz czasy liczy długości faz wzorem Webstera z natężeń wylosowanych tras (Y to suma obciążeń faz), osobno przed i po każdym zamknięciu ulicy.'}
                   />
                   <div className="btn-group">
                     <button

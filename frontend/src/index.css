@@ -82,7 +82,7 @@ button, input { font: inherit; color: inherit; }
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
-.sidebar-body > .panel:last-child .info:hover::after, .sidebar-body > .panel:last-child .info:focus::after { top: auto; bottom: calc(100% + 6px); }
+.info.up:hover::after, .info.up:focus::after { top: auto; bottom: calc(100% + 6px); }
 
 .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
 
