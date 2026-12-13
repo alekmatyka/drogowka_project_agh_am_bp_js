@@ -1,0 +1,46 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    { "type": "Feature", "properties": { "@id": "way/1", "highway": "primary" },
+      "geometry": { "type": "LineString", "coordinates": [[19.92, 50.061], [19.92, 50.06], [19.92, 50.059]] } },
+    { "type": "Feature", "properties": { "@id": "way/2", "highway": "residential", "oneway": "-1" },
+      "geometry": { "type": "LineString", "coordinates": [[19.921, 50.06], [19.92, 50.06], [19.919, 50.06]] } },
+    { "type": "Feature", "properties": { "@id": "way/3", "highway": "residential", "oneway": "no" },
+      "geometry": { "type": "LineString", "coordinates": [[19.92, 50.059], [19.92, 50.058], [19.92, 50.057]] } },
+    { "type": "Feature", "properties": { "@id": "node/1", "highway": "traffic_signals" },
+      "geometry": { "type": "Point", "coordinates": [19.92, 50.06] } },
+    { "type": "Feature", "properties": { "@id": "node/2", "highway": "traffic_signals" },
+      "geometry": { "type": "Point", "coordinates": [19.92, 50.058] } }
+  ],
+  "traffic_lights": [
+    { "@id": "node/1", "type": "multiple",
+      "directions": [
+        { "dirId": 0, "geometry": { "type": "Point", "coordinates": [19.92, 50.06] } },
+        { "dirId": 1, "geometry": { "type": "Point", "coordinates": [19.92, 50.061] } },
+        { "dirId": 2, "geometry": { "type": "Point", "coordinates": [19.921, 50.06] } },
+        { "dirId": 3, "geometry": { "type": "Point", "coordinates": [19.92, 50.059] } },
+        { "dirId": 4, "geometry": { "type": "Point", "coordinates": [19.919, 50.06] } }
+      ] },
+    { "@id": "node/2", "type": "multiple", "directions": [] },
+    { "@id": "node/2", "type": "single",
+      "directions": [
+        { "dirId": 1, "geometry": { "type": "Point", "coordinates": [19.92, 50.059] } },
+        { "dirId": 2, "geometry": { "type": "Point", "coordinates": [19.92, 50.057] } }
+      ] },
+    { "type": "group", "directions": [],
+      "nodes": [ { "id": "node/1", "type": "multiple" }, { "id": "node/2", "type": "single" }, { "id": "node/99", "type": "single" } ],
+      "phases": [
+        { "duration": 25, "nodes": [
+          { "@id": "node/1", "phases": [ { "pass": [1, 3], "to": [0] } ] },
+          { "@id": "node/2", "phases": [ { "pass": [1, 2], "to": [0] } ] } ] },
+        { "duration": 10, "nodes": [
+          { "@id": "node/1", "phases": [ { "pass": [4] } ] },
+          { "@id": "node/2", "phases": [ { "pass": [], "to": [] } ] } ] }
+      ] },
+    { "type": "group", "directions": [],
+      "nodes": [ { "id": "node/1", "type": "multiple" } ],
+      "phases": [ { "duration": 99, "nodes": [ { "@id": "node/1", "phases": [ { "pass": [2], "to": [0] } ] } ] } ] },
+    { "@id": "node/1", "type": "multiple", "directions": [] },
+    { "type": "group" }
+  ]
+}
