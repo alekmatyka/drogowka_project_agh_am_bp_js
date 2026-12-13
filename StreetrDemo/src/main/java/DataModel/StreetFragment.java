@@ -30,9 +30,9 @@ public class StreetFragment {
     }
 
     public void addCarToFragment(JunctionNode node){
-        if (node == startNode){
+        if (node.equals(startNode)){
             numberOfCarsToStart++;
-        } else if (node == endNode) {
+        } else if (node.equals(endNode)) {
             numberOfCarsToEnd++;
         } else {
             throw new IllegalArgumentException("TELEPORTATIONEN");
@@ -40,9 +40,9 @@ public class StreetFragment {
     }
 
     public void removeCarFromFragment(JunctionNode node){
-        if (node == startNode){
+        if (node.equals(startNode)){
             numberOfCarsToStart--;
-        } else if (node == endNode) {
+        } else if (node.equals(endNode)) {
             numberOfCarsToEnd--;
         } else {
             throw new IllegalArgumentException("TELEPORTATIONEN");
@@ -50,9 +50,9 @@ public class StreetFragment {
     }
 
     public int getCarsFromFragment(JunctionNode node){
-        if (node == startNode){
+        if (node.equals(startNode)){
             return numberOfCarsToStart;
-        } else if (node == endNode) {
+        } else if (node.equals(endNode)) {
             return numberOfCarsToEnd;
         } else {
             throw new IllegalArgumentException("TELEPORTATIONEN");
