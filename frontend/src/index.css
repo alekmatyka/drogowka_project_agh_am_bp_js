@@ -94,6 +94,10 @@ button, input { font: inherit; color: inherit; }
 
 .field-grid .field { margin-bottom: 0; }
 
+.check { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 12px; color: var(--muted); }
+
+.check input { margin: 0; cursor: pointer; }
+
 input[type="text"],
 input[type="number"],
 input[type="time"] { cursor: text; padding: 4px 7px; border: 1px solid var(--border); border-radius: 3px; font-size: 12px; width: 100%; background: var(--fg); }

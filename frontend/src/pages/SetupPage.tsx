@@ -51,6 +51,7 @@ const DEFAULT_ENTRY_PRIORITY = 10;
 const DEFAULT_PHASE_DURATION = 30;
 const SIMULATION_TICKS = 1000;
 const ROUTE_SAMPLE_TICKS = 5000;
+const MAX_SAMPLE_SIZE = 200;
 const SELECTED_LIGHT_COLOR = '#f59e0b';
 const LAST_SETUP_MAP_STORAGE_KEY = 'drogowka:last-setup-map';
 const NEXT_ROAD_DIRECTION: Record<RoadDirection, RoadDirection> = {
@@ -72,6 +73,9 @@ interface SetupDraft {
   roadClosures: [string, string][];
   initialVehicles: string;
   spawnInterval: string;
+  globalOptimization?: boolean;
+  sampleSize?: string;
+  sampleTicks?: string;
   arrivalWindows?: { key: string; windows: { start: number; at: number; arrivals: [string, [number, number][]][] }[] };
 }
 
@@ -243,6 +247,9 @@ export default function SetupPage() {
   const closeContextMenu = useCallback(() => setContextMenu(null), []);
   const [initialVehicles, setInitialVehicles] = useState('10');
   const [spawnInterval, setSpawnInterval] = useState('3.0');
+  const [globalOptimization, setGlobalOptimization] = useState(false);
+  const [sampleSize, setSampleSize] = useState('100');
+  const [sampleTicks, setSampleTicks] = useState('300');
   const [showRoads, setShowRoads] = useState(true);
   const [showTrafficLights, setShowTrafficLights] = useState(true);
   const [isMapLoading, setIsMapLoading] = useState(false);
@@ -428,6 +435,9 @@ export default function SetupPage() {
         }
         setInitialVehicles(draft.initialVehicles);
         setSpawnInterval(draft.spawnInterval);
+        setGlobalOptimization(draft.globalOptimization ?? false);
+        setSampleSize(draft.sampleSize ?? '100');
+        setSampleTicks(draft.sampleTicks ?? '300');
       } catch {
         sessionStorage.removeItem(LAST_SETUP_MAP_STORAGE_KEY);
       }
@@ -870,6 +880,11 @@ export default function SetupPage() {
     const hasBadClosure = [...currentRoadClosures.values()].some(time => !isWholeNumberInRange(time, 0, SIMULATION_TICKS - 1));
     if (hasBadClosure) return `Czas zamknięcia odcinka musi być liczbą całkowitą od 0 do ${SIMULATION_TICKS - 1} s.`;
 
+    if (globalOptimization) {
+      if (!isWholeNumberInRange(sampleSize, 1, MAX_SAMPLE_SIZE)) return `Liczba wariantów musi być liczbą całkowitą od 1 do ${MAX_SAMPLE_SIZE}.`;
+      if (!isWholeNumberInRange(sampleTicks, 10, SIMULATION_TICKS)) return `Czas wariantu musi być liczbą całkowitą od 10 do ${SIMULATION_TICKS} s.`;
+    }
+
     return null;
   };
 
@@ -962,6 +977,9 @@ export default function SetupPage() {
         uuid,
         spawnRate: spawnInterval,
         maxVehicles: initialVehicles,
+        globalOpt: String(globalOptimization),
+        sampleSize,
+        relativeStopTime: String(Number(sampleTicks) / SIMULATION_TICKS),
       });
 
       const runRes = await fetch(`/api/run?${runParams.toString()}`, {
@@ -989,6 +1007,9 @@ export default function SetupPage() {
         roadClosures: [...roadClosures],
         initialVehicles,
         spawnInterval,
+        globalOptimization,
+        sampleSize,
+        sampleTicks,
         arrivalWindows: arrivalWindows ? {
           key: arrivalWindows.key,
           windows: arrivalWindows.windows.map(window => ({
@@ -1374,6 +1395,22 @@ export default function SetupPage() {
                   <input type="number" min="0.1" step="0.1" value={spawnInterval} onChange={e => setSpawnInterval(resolveNumericString(e.target, spawnInterval))} />
                 </div>
               </div>
+              <label className="check" title="Serwer sprawdza losowe warianty czasów faz i uruchamia najlepszy">
+                <input type="checkbox" checked={globalOptimization} onChange={e => setGlobalOptimization(e.target.checked)} />
+                Optymalizacja globalna
+              </label>
+              {globalOptimization ? (
+                <div className="field-grid">
+                  <div className="field">
+                    <label>Liczba wariantów</label>
+                    <input type="number" min="1" max={MAX_SAMPLE_SIZE} value={sampleSize} onChange={e => setSampleSize(resolveNumericString(e.target, sampleSize))} />
+                  </div>
+                  <div className="field">
+                    <label>Czas wariantu (s)</label>
+                    <input type="number" min="10" max={SIMULATION_TICKS} value={sampleTicks} onChange={e => setSampleTicks(resolveNumericString(e.target, sampleTicks))} />
+                  </div>
+                </div>
+              ) : null}
               <button
                 type="button"
                 className="btn-full primary"
