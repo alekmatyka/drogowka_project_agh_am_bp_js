@@ -163,14 +163,18 @@ public class Car {
             double myTargetSpeed = maxSpeedForRoad * this.maxSpeedMultiplier;
             NextLights distanceToNextLights = distanceToNextLights();
 
+            double stopLineSpeed = Double.MAX_VALUE;
             if (distanceToNextLights != null) {
-                double toStopLine = distanceToNextLights.distance() - 10.0;
-                if (toStopLine <= 0) {
+                double toStopLine = distanceToNextLights.distance() - 5.0;
+                if (toStopLine < -0.1) {
                     passingLights = distanceToNextLights.lights();
-                } else if (toStopLine <= (speed + accelerationRate) * remainingTime && !distanceToNextLights.lights()
-                        .getTrafficResolver().getCurrentPass().contains(distanceToNextLights.previous())) {
-                    this.speed = 0;
-                    return;
+                } else if (!distanceToNextLights.lights().getTrafficResolver().getCurrentPass()
+                        .contains(distanceToNextLights.previous())) {
+                    if (toStopLine <= 0.1) {
+                        this.speed = 0;
+                        return;
+                    }
+                    stopLineSpeed = toStopLine / remainingTime;
                 }
             }
 
@@ -187,6 +191,7 @@ public class Car {
 
 
 
+            this.speed = Math.min(this.speed, stopLineSpeed);
             double stepDistance = speed * remainingTime;
 
             if (distanceToTarget <= stepDistance) {
@@ -274,6 +279,7 @@ public class Car {
                         this.speed = maxSpeedForRoad * this.maxSpeedMultiplier;
                 }
 
+                this.speed = Math.min(this.speed, stopLineSpeed);
                 stepDistance = speed * remainingTime;
                 double dx = target.getX() - position.getX();
                 double dy = target.getY() - position.getY();
