@@ -22,6 +22,7 @@ public class Car {
     private double maxSpeedMultiplier;
     private boolean moved;
     private int id;
+    private JunctionNode passingLights;
 
     public Car(double speedKmH, ArrayList<JunctionNode> path, int accelerationRate, int id, double multi) {
         this.speed = speedKmH / 3.6; // Zamiana km/h na m/s
@@ -138,7 +139,7 @@ public class Car {
 
 
     public boolean hasRightOfWay(JunctionNode node) {
-        return node.canCarPass(this);
+        return node == passingLights || node.canCarPass(this);
     }
 
     public Vector2d getIncomingVector() {
@@ -162,12 +163,15 @@ public class Car {
             double myTargetSpeed = maxSpeedForRoad * this.maxSpeedMultiplier;
             NextLights distanceToNextLights = distanceToNextLights();
 
-            if (distanceToNextLights != null && distanceToNextLights.distance() <= 5.0){
-                    if (!distanceToNextLights.lights().getTrafficResolver().getCurrentPass().
-                            contains(distanceToNextLights.previous())){
-                        this.speed = 0;
-                        return;
-                    }
+            if (distanceToNextLights != null) {
+                double toStopLine = distanceToNextLights.distance() - 10.0;
+                if (toStopLine <= 0) {
+                    passingLights = distanceToNextLights.lights();
+                } else if (toStopLine <= (speed + accelerationRate) * remainingTime && !distanceToNextLights.lights()
+                        .getTrafficResolver().getCurrentPass().contains(distanceToNextLights.previous())) {
+                    this.speed = 0;
+                    return;
+                }
             }
 
             double margin = Math.max(20.0, this.position.distance(new Vector2d(path.get(nextNodeIndex).getCoordinate())));
