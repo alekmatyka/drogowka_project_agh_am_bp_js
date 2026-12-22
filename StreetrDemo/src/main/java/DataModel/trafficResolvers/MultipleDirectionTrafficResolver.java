@@ -80,7 +80,8 @@ public class MultipleDirectionTrafficResolver implements LightsTrafficResolver{
 
     }
 
-    private List<JunctionNode> getCurrentPass(){
+    @Override
+    public List<JunctionNode> getCurrentPass(){
         if(phases.get(currentPhaseIndex).getPhaseNumber()==1) return phaseOnePass;
         else if(phases.get(currentPhaseIndex).getPhaseNumber()==2) return phaseTwoPass;
         else if(phases.get(currentPhaseIndex).getPhaseNumber()==3) return phaseOnePassLeft;
@@ -218,5 +219,10 @@ public class MultipleDirectionTrafficResolver implements LightsTrafficResolver{
     @Override
     public boolean isGroup() {
         return isGroup;
+    }
+
+    @Override
+    public JunctionNode getNode() {
+        return this.node;
     }
 }

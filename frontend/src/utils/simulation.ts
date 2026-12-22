@@ -1,9 +1,12 @@
-import type { Car, LightState, TrafficLight } from '../types/simulation';
+import type { Car, CarSnapshot, LightState, TrafficLight } from '../types/simulation';
+import { getDirection, getDistance, type Vector } from './geo';
+
+const MIN_DIRECTION_METERS = 1;
 
 export interface InterpolatedPosition {
   lat: number;
   lng: number;
-  heading: number;
+  direction: Vector;
   stopped: boolean;
   speed?: number;
 }
@@ -34,14 +37,14 @@ export function getCarPosition(car: Car, tick: number, tickProgress: number = 0)
     if (tick >= t1 && tick < t2) {
       const lat1 = a[1];
       const lng1 = a[2];
-      const heading = resolveHeading(positions, i);
+      const direction = resolveDirection(positions, i);
       const lat2 = b[1];
       const lng2 = b[2];
       const speed1 = a.length > 3 ? (a[3] as number) : 0;
       const speed2 = b.length > 3 ? (b[3] as number) : 0;
 
       if (t2 === t1) {
-        return { lat: lat1, lng: lng1, heading, stopped: true, speed: speed1 };
+        return { lat: lat1, lng: lng1, direction, stopped: true, speed: speed1 };
       }
 
       const linearProgress = (tick - t1 + tickProgress) / (t2 - t1);
@@ -53,7 +56,7 @@ export function getCarPosition(car: Car, tick: number, tickProgress: number = 0)
       return {
         lat: lat1 + (lat2 - lat1) * easedProgress,
         lng: lng1 + (lng2 - lng1) * easedProgress,
-        heading,
+        direction,
         stopped,
         speed: avgSpeed,
       };
@@ -61,11 +64,11 @@ export function getCarPosition(car: Car, tick: number, tickProgress: number = 0)
   }
 
   const last = positions[positions.length - 1];
-  const heading = resolveHeading(positions, positions.length - 2);
+  const direction = resolveDirection(positions, positions.length - 2);
   return {
     lat: last[1],
     lng: last[2],
-    heading,
+    direction,
     stopped: true,
     speed: last.length > 3 ? (last[3] as number) : 0,
   };
@@ -82,40 +85,17 @@ export function getLightState(light: TrafficLight, tick: number): LightState {
   return current;
 }
 
-function computeHeading(
-  a: [number, number, number] | [number, number, number, number] | [number, number, number, number, number],
-  b: [number, number, number] | [number, number, number, number] | [number, number, number, number, number],
-): number {
-  const dLat = b[1] - a[1];
-  const dLng = b[2] - a[2];
-  if (dLat === 0 && dLng === 0) return 0;
-  const latAvg = (a[1] + b[1]) / 2;
-  const lngScale = Math.cos((latAvg * Math.PI) / 180);
-  const rad = Math.atan2(dLng * lngScale, dLat);
-  return (rad * 180) / Math.PI;
-}
-
-function hasMovement(
-  a: [number, number, number] | [number, number, number, number] | [number, number, number, number, number],
-  b: [number, number, number] | [number, number, number, number] | [number, number, number, number, number],
-): boolean {
-  return a[1] !== b[1] || a[2] !== b[2];
-}
-
-function resolveHeading(
-  positions: Array<[number, number, number] | [number, number, number, number] | [number, number, number, number, number]>,
-  index: number,
-): number {
-  if (index < 0 || index >= positions.length - 1) return 0;
-  const a = positions[index];
-  const b = positions[index + 1];
-  if (hasMovement(a, b)) return computeHeading(a, b);
-
-  for (let i = index; i > 0; i--) {
-    const prev = positions[i - 1];
-    if (hasMovement(prev, a)) return computeHeading(prev, a);
+// Eksport zaokrągla pozycje do ok. 1 cm, więc kierunek bierzemy z co najmniej 1 m ruchu.
+function resolveDirection(positions: CarSnapshot[], index: number): Vector {
+  const target: [number, number] = [positions[index + 1][1], positions[index + 1][2]];
+  let fallback: Vector | null = null;
+  for (let i = index; i >= 0; i--) {
+    const origin: [number, number] = [positions[i][1], positions[i][2]];
+    const direction = getDirection(origin, target);
+    if (direction && getDistance(origin, target) >= MIN_DIRECTION_METERS) return direction;
+    fallback ??= direction;
   }
-  return 0;
+  return fallback ?? { x: 0, y: 1 };
 }
 
 export function formatSimClock(
@@ -137,4 +117,12 @@ export function formatSimClock(
 
 function pad(n: number): string {
   return n.toString().padStart(2, '0');
+}
+
+export function formatCount(count: number, one: string, few: string, many: string): string {
+  if (count === 1) return `1 ${one}`;
+  const lastDigit = count % 10;
+  const lastTwoDigits = count % 100;
+  if (lastDigit >= 2 && lastDigit <= 4 && (lastTwoDigits < 10 || lastTwoDigits >= 20)) return `${count} ${few}`;
+  return `${count} ${many}`;
 }

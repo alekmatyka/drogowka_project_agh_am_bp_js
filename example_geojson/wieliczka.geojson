@@ -1,0 +1,1346 @@
+{
+  "type": "FeatureCollection",
+  "generator": "overpass-turbo",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+  "timestamp": "2026-12-09T17:44:26Z",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "way/55694759",
+      "properties": {
+        "@id": "way/55694759",
+        "cycleway:both": "no",
+        "highway": "tertiary",
+        "highway:category:pl": "2",
+        "lanes": "2",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Powstania Warszawskiego",
+        "sidewalk:both": "separate",
+        "smoothness": "excellent",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.0586985,
+            49.9847489
+          ],
+          [
+            20.0587598,
+            49.9847729
+          ],
+          [
+            20.05883,
+            49.9847911
+          ],
+          [
+            20.0588859,
+            49.9847913
+          ],
+          [
+            20.0590309,
+            49.9847837
+          ],
+          [
+            20.0592136,
+            49.984765
+          ],
+          [
+            20.0594459,
+            49.9847344
+          ],
+          [
+            20.0595869,
+            49.9846985
+          ],
+          [
+            20.0598124,
+            49.9846234
+          ],
+          [
+            20.060037,
+            49.9845486
+          ],
+          [
+            20.0602831,
+            49.9844772
+          ],
+          [
+            20.0603427,
+            49.9844607
+          ],
+          [
+            20.0603741,
+            49.984453
+          ],
+          [
+            20.0604476,
+            49.9844383
+          ],
+          [
+            20.0606037,
+            49.9844211
+          ],
+          [
+            20.0608023,
+            49.9843984
+          ],
+          [
+            20.0608359,
+            49.9843975
+          ],
+          [
+            20.060898,
+            49.984394
+          ],
+          [
+            20.0609803,
+            49.9843932
+          ],
+          [
+            20.0611236,
+            49.984399
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/55694763",
+      "properties": {
+        "@id": "way/55694763",
+        "cycleway:both": "no",
+        "highway": "residential",
+        "highway:category:pl": "2",
+        "lanes": "2",
+        "lit": "yes",
+        "maxspeed": "50",
+        "maxspeed:type": "PL:urban",
+        "name": "Władysława Sikorskiego",
+        "name:etymology:wikidata": "Q153132",
+        "sidewalk:both": "separate",
+        "source:maxspeed": "PL:urban",
+        "surface": "paving_stones",
+        "teryt:name": "ul. Władysława Sikorskiego"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.0611236,
+            49.984399
+          ],
+          [
+            20.0610851,
+            49.9843364
+          ],
+          [
+            20.0610588,
+            49.984287
+          ],
+          [
+            20.0610486,
+            49.9842625
+          ],
+          [
+            20.0609705,
+            49.9840889
+          ],
+          [
+            20.0609374,
+            49.9840225
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/55694889",
+      "properties": {
+        "@id": "way/55694889",
+        "cycleway:both": "no",
+        "highway": "residential",
+        "lit": "yes",
+        "maxspeed:type": "PL:urban",
+        "name": "Bolesława Limanowskiego",
+        "sidewalk:both": "separate",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.0621521,
+            49.9844705
+          ],
+          [
+            20.0621563,
+            49.9843648
+          ],
+          [
+            20.0621719,
+            49.9842479
+          ],
+          [
+            20.0621794,
+            49.9841729
+          ],
+          [
+            20.0621684,
+            49.984094
+          ],
+          [
+            20.0622656,
+            49.9840449
+          ],
+          [
+            20.0623461,
+            49.9840053
+          ],
+          [
+            20.062382,
+            49.9839759
+          ],
+          [
+            20.0624173,
+            49.9839373
+          ],
+          [
+            20.0624413,
+            49.9838941
+          ],
+          [
+            20.0624757,
+            49.9837537
+          ],
+          [
+            20.0625321,
+            49.9835182
+          ],
+          [
+            20.0625425,
+            49.9834638
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/55694927",
+      "properties": {
+        "@id": "way/55694927",
+        "highway": "residential",
+        "lane_markings": "no",
+        "name": "Henryka Sienkiewicza",
+        "name:etymology:wikidata": "Q41502",
+        "oneway": "no",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.070149,
+            49.9852226
+          ],
+          [
+            20.0697868,
+            49.9852699
+          ],
+          [
+            20.0695144,
+            49.9853164
+          ],
+          [
+            20.0691025,
+            49.9853678
+          ],
+          [
+            20.0690754,
+            49.9853692
+          ],
+          [
+            20.0686881,
+            49.9853897
+          ],
+          [
+            20.0682035,
+            49.9854033
+          ],
+          [
+            20.06796,
+            49.9854095
+          ],
+          [
+            20.0677486,
+            49.9854333
+          ],
+          [
+            20.0672927,
+            49.9855224
+          ],
+          [
+            20.067024,
+            49.9855898
+          ],
+          [
+            20.0667993,
+            49.9856462
+          ],
+          [
+            20.0666517,
+            49.9856689
+          ],
+          [
+            20.0666126,
+            49.985675
+          ],
+          [
+            20.0665733,
+            49.9856734
+          ],
+          [
+            20.0665032,
+            49.9856668
+          ],
+          [
+            20.0663272,
+            49.9856501
+          ],
+          [
+            20.066196,
+            49.9856376
+          ],
+          [
+            20.0660733,
+            49.9856245
+          ],
+          [
+            20.0658729,
+            49.9856059
+          ],
+          [
+            20.0654123,
+            49.9855631
+          ],
+          [
+            20.0652109,
+            49.9855444
+          ],
+          [
+            20.065122,
+            49.9855361
+          ],
+          [
+            20.0649574,
+            49.9855208
+          ],
+          [
+            20.0646484,
+            49.9855142
+          ],
+          [
+            20.0644869,
+            49.9855106
+          ],
+          [
+            20.0644253,
+            49.9855094
+          ],
+          [
+            20.0643973,
+            49.9855137
+          ],
+          [
+            20.064064,
+            49.9855655
+          ],
+          [
+            20.0640149,
+            49.9855731
+          ],
+          [
+            20.063635,
+            49.9856306
+          ],
+          [
+            20.063382,
+            49.9856688
+          ],
+          [
+            20.0631656,
+            49.9857015
+          ],
+          [
+            20.0631202,
+            49.9857084
+          ],
+          [
+            20.0629744,
+            49.9857246
+          ],
+          [
+            20.0629378,
+            49.9857287
+          ],
+          [
+            20.0627584,
+            49.9857488
+          ],
+          [
+            20.0627008,
+            49.9857579
+          ],
+          [
+            20.0626171,
+            49.9857712
+          ],
+          [
+            20.0624168,
+            49.9858031
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/55694937",
+      "properties": {
+        "@id": "way/55694937",
+        "cycleway:both": "no",
+        "highway": "residential",
+        "name": "Plac Tadeusza Kościuszki",
+        "oneway": "yes",
+        "sidewalk:both": "separate"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.0610473,
+            49.9834278
+          ],
+          [
+            20.0611428,
+            49.9834216
+          ],
+          [
+            20.0615626,
+            49.9834022
+          ],
+          [
+            20.0616349,
+            49.9834028
+          ],
+          [
+            20.0616901,
+            49.9834149
+          ],
+          [
+            20.0617354,
+            49.9834428
+          ],
+          [
+            20.0617655,
+            49.9834907
+          ],
+          [
+            20.0620929,
+            49.9840025
+          ],
+          [
+            20.0621041,
+            49.9840199
+          ],
+          [
+            20.0621334,
+            49.9840555
+          ],
+          [
+            20.0621684,
+            49.984094
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/130284925",
+      "properties": {
+        "@id": "way/130284925",
+        "cycleway:both": "no",
+        "highway": "residential",
+        "lanes": "2",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Księdza Zygmunta Goliana",
+        "name:etymology:wikidata": "Q104538100",
+        "sidewalk:both": "separate",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.0617165,
+            49.9868119
+          ],
+          [
+            20.0617034,
+            49.9866407
+          ],
+          [
+            20.0616845,
+            49.9863922
+          ],
+          [
+            20.0616808,
+            49.9863213
+          ],
+          [
+            20.0616748,
+            49.9862046
+          ],
+          [
+            20.0616769,
+            49.9861618
+          ],
+          [
+            20.0616956,
+            49.9859952
+          ],
+          [
+            20.0617178,
+            49.9858722
+          ],
+          [
+            20.0616774,
+            49.9857533
+          ],
+          [
+            20.061616,
+            49.9855723
+          ],
+          [
+            20.0615898,
+            49.985508
+          ],
+          [
+            20.0615679,
+            49.9854508
+          ],
+          [
+            20.0614801,
+            49.985239
+          ],
+          [
+            20.061436,
+            49.9851309
+          ],
+          [
+            20.0614066,
+            49.9850588
+          ],
+          [
+            20.0613894,
+            49.9850165
+          ],
+          [
+            20.0613174,
+            49.9848444
+          ],
+          [
+            20.0612339,
+            49.9846447
+          ],
+          [
+            20.0611904,
+            49.9845326
+          ],
+          [
+            20.061183,
+            49.9845093
+          ],
+          [
+            20.0611594,
+            49.9844488
+          ],
+          [
+            20.0611236,
+            49.984399
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/132646574",
+      "properties": {
+        "@id": "way/132646574",
+        "cycleway:both": "no",
+        "hgv": "no",
+        "highway": "residential",
+        "lane_markings": "no",
+        "maxspeed:type": "PL:urban",
+        "name": "Władysława Sikorskiego",
+        "name:etymology:wikidata": "Q153132",
+        "oneway": "yes",
+        "sidewalk:both": "separate",
+        "surface": "paving_stones",
+        "teryt:name": "ul. Władysława Sikorskiego"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.0609374,
+            49.9840225
+          ],
+          [
+            20.0609423,
+            49.9839957
+          ],
+          [
+            20.0609437,
+            49.983989
+          ],
+          [
+            20.0609476,
+            49.9839718
+          ],
+          [
+            20.0610563,
+            49.9835223
+          ],
+          [
+            20.0610628,
+            49.983495
+          ],
+          [
+            20.0610473,
+            49.9834278
+          ],
+          [
+            20.0610445,
+            49.9833985
+          ],
+          [
+            20.061033,
+            49.9832809
+          ],
+          [
+            20.0610272,
+            49.9832215
+          ],
+          [
+            20.061025,
+            49.9832048
+          ],
+          [
+            20.0609603,
+            49.9827101
+          ],
+          [
+            20.0609573,
+            49.9826871
+          ],
+          [
+            20.0609313,
+            49.9826241
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/173639291",
+      "properties": {
+        "@id": "way/173639291",
+        "foot": "yes",
+        "highway": "residential",
+        "lanes": "1",
+        "lit": "yes",
+        "maxspeed:type": "PL:urban",
+        "name": "Pocztowa",
+        "oneway": "no",
+        "sidewalk": "no",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.0628048,
+            49.9871849
+          ],
+          [
+            20.0627862,
+            49.9871221
+          ],
+          [
+            20.0627691,
+            49.9870589
+          ],
+          [
+            20.0627653,
+            49.9870449
+          ],
+          [
+            20.0627174,
+            49.9868677
+          ],
+          [
+            20.0626643,
+            49.9866717
+          ],
+          [
+            20.0626492,
+            49.986616
+          ],
+          [
+            20.0626174,
+            49.986501
+          ],
+          [
+            20.0626108,
+            49.9864781
+          ],
+          [
+            20.0625306,
+            49.9861989
+          ],
+          [
+            20.0624983,
+            49.9860866
+          ],
+          [
+            20.0624268,
+            49.985838
+          ],
+          [
+            20.0624168,
+            49.9858031
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/173690393",
+      "properties": {
+        "@id": "way/173690393",
+        "cycleway:both": "no",
+        "highway": "residential",
+        "lane_markings": "no",
+        "name": "Zamkowa",
+        "oneway": "yes",
+        "sidewalk:both": "separate",
+        "surface": "paving_stones"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.0608223,
+            49.984021
+          ],
+          [
+            20.0609374,
+            49.9840225
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/176771758",
+      "properties": {
+        "@id": "way/176771758",
+        "highway": "residential",
+        "maxspeed:type": "PL:urban",
+        "name": "Legionów",
+        "oneway": "yes",
+        "sidewalk:both": "separate",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.0616956,
+            49.9859952
+          ],
+          [
+            20.061511,
+            49.9860275
+          ],
+          [
+            20.0614378,
+            49.9860294
+          ],
+          [
+            20.0613482,
+            49.9860318
+          ],
+          [
+            20.0613061,
+            49.9860329
+          ],
+          [
+            20.0611359,
+            49.9860374
+          ],
+          [
+            20.0610311,
+            49.9860402
+          ],
+          [
+            20.0605269,
+            49.9860541
+          ],
+          [
+            20.0604336,
+            49.9860559
+          ],
+          [
+            20.0603519,
+            49.9860581
+          ],
+          [
+            20.0602309,
+            49.9860613
+          ],
+          [
+            20.0600797,
+            49.986063
+          ],
+          [
+            20.0597239,
+            49.986076
+          ],
+          [
+            20.0595833,
+            49.9860848
+          ],
+          [
+            20.0592731,
+            49.9861489
+          ],
+          [
+            20.05899,
+            49.9862134
+          ],
+          [
+            20.0588435,
+            49.9862762
+          ],
+          [
+            20.0586664,
+            49.9863626
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/204905448",
+      "properties": {
+        "@id": "way/204905448",
+        "cycleway:both": "no",
+        "highway": "residential",
+        "highway:category:pl": "2",
+        "lanes": "1",
+        "name": "Zamkowa",
+        "oneway": "yes",
+        "sidewalk:both": "separate",
+        "surface": "paving_stones"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.0601908,
+            49.9839604
+          ],
+          [
+            20.0602648,
+            49.9839691
+          ],
+          [
+            20.0606536,
+            49.9840044
+          ],
+          [
+            20.0608223,
+            49.984021
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/238699530",
+      "properties": {
+        "@id": "way/238699530",
+        "cycleway:both": "no",
+        "highway": "tertiary",
+        "highway:category:pl": "2",
+        "lanes": "2",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Juliusza Słowackiego",
+        "name:etymology:wikidata": "Q243267",
+        "oneway": "no",
+        "sidewalk:both": "separate",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.0621521,
+            49.9844705
+          ],
+          [
+            20.062309,
+            49.9844809
+          ],
+          [
+            20.0624623,
+            49.9844886
+          ],
+          [
+            20.0625616,
+            49.9844943
+          ],
+          [
+            20.0627414,
+            49.9845019
+          ],
+          [
+            20.0628315,
+            49.9844978
+          ],
+          [
+            20.0628791,
+            49.9844928
+          ],
+          [
+            20.0629771,
+            49.9844825
+          ],
+          [
+            20.0631877,
+            49.9844365
+          ],
+          [
+            20.0634075,
+            49.9843914
+          ],
+          [
+            20.0635286,
+            49.9843655
+          ],
+          [
+            20.0636739,
+            49.9843346
+          ],
+          [
+            20.0639847,
+            49.9842685
+          ],
+          [
+            20.0640218,
+            49.9842609
+          ],
+          [
+            20.0641621,
+            49.9842298
+          ],
+          [
+            20.0642241,
+            49.9842177
+          ],
+          [
+            20.0643249,
+            49.9841967
+          ],
+          [
+            20.064381,
+            49.9841851
+          ],
+          [
+            20.0644166,
+            49.9841777
+          ],
+          [
+            20.0647158,
+            49.9841116
+          ],
+          [
+            20.0648626,
+            49.9840805
+          ],
+          [
+            20.0650671,
+            49.9840395
+          ],
+          [
+            20.0651221,
+            49.9840275
+          ],
+          [
+            20.0653938,
+            49.9839683
+          ],
+          [
+            20.0656148,
+            49.9839204
+          ],
+          [
+            20.0657564,
+            49.9838897
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/293907476",
+      "properties": {
+        "@id": "way/293907476",
+        "highway": "residential",
+        "lane_markings": "no",
+        "lit": "yes",
+        "maxspeed:type": "PL:urban",
+        "name": "Kazimierza Janickiego",
+        "surface": "paving_stones"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.0637743,
+            49.9851395
+          ],
+          [
+            20.0639528,
+            49.9854514
+          ],
+          [
+            20.0639921,
+            49.9855285
+          ],
+          [
+            20.0640149,
+            49.9855731
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/757426223",
+      "properties": {
+        "@id": "way/757426223",
+        "highway": "residential",
+        "lanes": "2",
+        "lit": "yes",
+        "maxspeed:type": "PL:urban",
+        "name": "Henryka Sienkiewicza",
+        "name:etymology:wikidata": "Q41502",
+        "oneway": "no",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.0624168,
+            49.9858031
+          ],
+          [
+            20.0623498,
+            49.9858164
+          ],
+          [
+            20.0620596,
+            49.9858838
+          ],
+          [
+            20.0619586,
+            49.9859153
+          ],
+          [
+            20.0616956,
+            49.9859952
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/783031706",
+      "properties": {
+        "@id": "way/783031706",
+        "cycleway:both": "no",
+        "highway": "tertiary",
+        "highway:category:pl": "2",
+        "lanes": "2",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Powstania Warszawskiego",
+        "sidewalk:both": "separate",
+        "smoothness": "excellent",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.0611236,
+            49.984399
+          ],
+          [
+            20.0612892,
+            49.9844079
+          ],
+          [
+            20.0613766,
+            49.9844128
+          ],
+          [
+            20.0614334,
+            49.9844173
+          ],
+          [
+            20.061556,
+            49.9844264
+          ],
+          [
+            20.0621521,
+            49.9844705
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1135651289",
+      "properties": {
+        "@id": "way/1135651289",
+        "access": "destination",
+        "foot": "yes",
+        "highway": "living_street",
+        "name": "Doktora Tomasza Żywca",
+        "oneway": "no",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.0649785,
+            49.986143
+          ],
+          [
+            20.0649733,
+            49.9859781
+          ],
+          [
+            20.0649706,
+            49.9859004
+          ],
+          [
+            20.0649586,
+            49.9855558
+          ],
+          [
+            20.0649574,
+            49.9855208
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1263886918",
+      "properties": {
+        "@id": "way/1263886918",
+        "access": "destination",
+        "highway": "living_street",
+        "lit": "no",
+        "maxspeed": "20",
+        "maxspeed:type": "PL:living_street",
+        "maxweight": "3.5",
+        "name": "Trakt Janusza Kurtyki",
+        "smoothness": "excellent",
+        "source:maxspeed": "PL:living_street",
+        "surface": "asphalt",
+        "width": "2"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.0648626,
+            49.9840805
+          ],
+          [
+            20.0648448,
+            49.9840412
+          ],
+          [
+            20.0647995,
+            49.9839455
+          ],
+          [
+            20.0646901,
+            49.9837143
+          ],
+          [
+            20.0646296,
+            49.9835859
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/699818773",
+      "properties": {
+        "@id": "node/699818773",
+        "highway": "traffic_signals",
+        "traffic_signals": "signal",
+        "traffic_signals:direction": "forward"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.0608359,
+          49.9843975
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/699818809",
+      "properties": {
+        "@id": "node/699818809",
+        "highway": "traffic_signals"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.0616956,
+          49.9859952
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/6143682452",
+      "properties": {
+        "@id": "node/6143682452",
+        "highway": "traffic_signals",
+        "traffic_signals": "signal",
+        "traffic_signals:direction": "backward"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.0614334,
+          49.9844173
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/6143682453",
+      "properties": {
+        "@id": "node/6143682453",
+        "highway": "traffic_signals",
+        "traffic_signals": "signal",
+        "traffic_signals:direction": "forward"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.0611904,
+          49.9845326
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/6143682454",
+      "properties": {
+        "@id": "node/6143682454",
+        "highway": "traffic_signals",
+        "traffic_signals": "signal",
+        "traffic_signals:direction": "backward"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.0610486,
+          49.9842625
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/12166169037",
+      "properties": {
+        "@id": "node/12166169037",
+        "highway": "traffic_signals",
+        "traffic_signals:direction": "forward"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.0641621,
+          49.9842298
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/12166169038",
+      "properties": {
+        "@id": "node/12166169038",
+        "highway": "traffic_signals",
+        "traffic_signals:direction": "backward"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.0644166,
+          49.9841777
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/12166169044",
+      "properties": {
+        "@id": "node/12166169044",
+        "highway": "traffic_signals",
+        "traffic_signals:direction": "backward"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.0643859,
+          49.9843247
+        ]
+      }
+    }
+  ]
+}

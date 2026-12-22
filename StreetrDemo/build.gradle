@@ -31,7 +31,7 @@ dependencies {
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.6.0'
-
+	implementation 'org.springframework.boot:spring-boot-jackson2'
 	testImplementation platform('org.junit:junit-bom:6.0.0')
 	testImplementation 'org.junit.jupiter:junit-jupiter'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -39,6 +39,7 @@ dependencies {
 //    implementation 'com.graphhopper.external:jackson-datatype-geojson:0.1.0'
 	implementation 'de.grundid.opendatalab:geojson-jackson:1.14'
 	implementation 'org.locationtech.jts:jts-core:1.19.0'
+	implementation 'org.locationtech.jts.io:jts-io-common:1.19.0'
 	implementation 'org.n52.jackson:jackson-datatype-jts:1.2.10'
 	implementation 'org.jgrapht:jgrapht-core:1.5.2'
 	implementation 'org.geotools:gt-main:30.2'

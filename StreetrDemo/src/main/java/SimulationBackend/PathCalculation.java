@@ -9,15 +9,58 @@ import java.util.concurrent.ConcurrentHashMap;
 public class PathCalculation {
     List<JunctionNode> G;
     double variantChance;
-    Random rand = new Random();
+    Random rand;
 
     private double bestPathLen = Double.MAX_VALUE;
     private JunctionNode meetingNode = null;
     private final Object lock = new Object();
 
-    public  PathCalculation(List<JunctionNode> nodes, double chance) {
-        this.G = nodes;
+    public  PathCalculation(List<JunctionNode> nodes, double chance, Random random) {
+        this.rand = random;
+        this.G = new ArrayList<>(nodes);
         this.variantChance = chance;
+    }
+
+    public void removeNodes(List<JunctionNode> toRemove, List<JunctionNode> intersections){
+        for (JunctionNode node : toRemove) {
+            if (G.contains(node)) {
+                for (JunctionNode neighbour : node.getOutgoingNodes()) {
+                    int index = G.indexOf(neighbour);
+
+                    if (index != -1) {
+                        G.get(index).removeIngoingNode(node);
+                    }
+                }
+
+                for (JunctionNode neighbour : node.getIngoingNodes()) {
+                    int index = G.indexOf(neighbour);
+
+                    if (index != -1) {
+                        G.get(index).removeOutgoingNode(node);
+                    }
+                }
+            }
+        }
+        G.removeAll(toRemove);
+        for (JunctionNode node1: intersections) {
+            for (JunctionNode node2: intersections) {
+                if (node1.equals(node2)) continue;
+                if (node1.getIngoingNodes().contains(node2)) {
+                    node1.removeIngoingNode(node2);
+                    node2.removeOutgoingNode(node1);
+                }
+                if (node1.getOutgoingNodes().contains(node2)) {
+                    node1.removeOutgoingNode(node2);
+                    node2.removeIngoingNode(node1);
+                }
+            }
+        }
+        for (JunctionNode intersection : intersections) {
+            int index = G.indexOf(intersection);
+            if (index != -1) {
+                G.set(index, intersection);
+            }
+        }
     }
 
     private double estimateDistance(JunctionNode a, JunctionNode b) {
@@ -28,6 +71,9 @@ public class PathCalculation {
     }
 
     public ArrayList<JunctionNode> CalculatePath(JunctionNode start, JunctionNode end){
+        if (start == null || end == null){
+            return new ArrayList<>();
+        }
         double chance = rand.nextDouble();
         int x = (chance > variantChance) ? 0 : 1;
 

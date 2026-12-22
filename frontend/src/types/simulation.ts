@@ -9,8 +9,10 @@ export interface Road {
   name: string;
   path: [number, number][];
   maxSpeed?: number;
+  highway?: string;
   direction: RoadDirection;
   osmId?: number;
+  custom?: boolean;
 }
 
 export interface Intersection {
@@ -58,6 +60,7 @@ export interface Car {
   id: string;
   label?: string;
   color?: string;
+  length?: number;
   positions: CarSnapshot[];
 }
 
@@ -71,11 +74,18 @@ export interface SimulationMetadata {
   simSecondsPerTick?: number;
 }
 
+export interface RoadClosure {
+  segmentId: string;
+  path: [number, number][];
+  startTick: number;
+}
+
 export interface Simulation {
   metadata: SimulationMetadata;
   roads: Road[];
   intersections: Intersection[];
   trafficLights: TrafficLight[];
   lightFrames?: TrafficLightFrame[];
+  roadClosures?: RoadClosure[];
   cars: Car[];
 }

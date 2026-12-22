@@ -1,0 +1,4798 @@
+{
+  "type": "FeatureCollection",
+  "generator": "overpass-turbo",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+  "timestamp": "2026-12-09T17:50:30Z",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "way/27393808",
+      "properties": {
+        "@id": "way/27393808",
+        "cycleway:both": "no",
+        "highway": "primary",
+        "highway:category:pl": "1;2",
+        "lanes": "2",
+        "lit": "yes",
+        "maxaxleload": "10",
+        "maxspeed": "50",
+        "name": "Mińska",
+        "ref": "50;637",
+        "sidewalk": "no",
+        "source:maxaxleload": "Rozporządzenie Ministra Infrastruktury i Budownictwa z dnia 21 kwietnia 2017 r",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt",
+        "toll:bus": "yes",
+        "toll:hgv": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.55409,
+            52.289882
+          ],
+          [
+            21.5540429,
+            52.2898003
+          ],
+          [
+            21.5539967,
+            52.2897264
+          ],
+          [
+            21.5539053,
+            52.2895835
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/31354577",
+      "properties": {
+        "@id": "way/31354577",
+        "highway": "secondary",
+        "highway:category:pl": "2",
+        "lanes": "2",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Siedlecka",
+        "ref": "637",
+        "sidewalk:both": "separate",
+        "source": "http://ump.waw.pl/ retrieved 13:46:44 02/22/09 (UMP-Siedlce/src/inne.ulice.txt)",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5487606,
+            52.2893896
+          ],
+          [
+            21.5489756,
+            52.2893992
+          ],
+          [
+            21.5528766,
+            52.2896026
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/31354888",
+      "properties": {
+        "@id": "way/31354888",
+        "highway": "tertiary",
+        "lanes": "2",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Wołomińska",
+        "oneway": "no",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5418758,
+            52.2892978
+          ],
+          [
+            21.5418727,
+            52.2893294
+          ],
+          [
+            21.5418646,
+            52.2894108
+          ],
+          [
+            21.5418613,
+            52.2894495
+          ],
+          [
+            21.5416918,
+            52.2914556
+          ],
+          [
+            21.5416507,
+            52.2917091
+          ],
+          [
+            21.5416136,
+            52.291824
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/31355149",
+      "properties": {
+        "@id": "way/31355149",
+        "cycleway:both": "no",
+        "highway": "primary",
+        "highway:category:pl": "1;2",
+        "maxaxleload": "10",
+        "maxspeed": "50",
+        "name": "Łochowska",
+        "ref": "50;637",
+        "source:maxaxleload": "Rozporządzenie Ministra Infrastruktury i Budownictwa z dnia 21 kwietnia 2017 r",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt",
+        "toll:bus": "yes",
+        "toll:hgv": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5550241,
+            52.2928645
+          ],
+          [
+            21.5549831,
+            52.2925733
+          ],
+          [
+            21.5549327,
+            52.2922461
+          ],
+          [
+            21.5549009,
+            52.2920356
+          ],
+          [
+            21.5548635,
+            52.2918398
+          ],
+          [
+            21.5548173,
+            52.2916456
+          ],
+          [
+            21.55478,
+            52.2914976
+          ],
+          [
+            21.5547384,
+            52.2913463
+          ],
+          [
+            21.5546461,
+            52.2910782
+          ],
+          [
+            21.5545856,
+            52.2909036
+          ],
+          [
+            21.5545149,
+            52.2907306
+          ],
+          [
+            21.5544586,
+            52.290596
+          ],
+          [
+            21.5544025,
+            52.2904706
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/60993712",
+      "properties": {
+        "@id": "way/60993712",
+        "destination": "Węgrów",
+        "destination:ref": "637",
+        "highway": "secondary",
+        "highway:category:pl": "2",
+        "name": "Dobra",
+        "oneway": "yes",
+        "ref": "637",
+        "source": "http://ump.waw.pl/ retrieved 13:46:44 02/22/09 (UMP-Siedlce/src/inne.ulice.txt)",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5554702,
+            52.2960343
+          ],
+          [
+            21.5557643,
+            52.2962737
+          ],
+          [
+            21.5562722,
+            52.2966331
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/62879976",
+      "properties": {
+        "@id": "way/62879976",
+        "highway": "tertiary",
+        "name": "Sokólska",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5613818,
+            52.2906683
+          ],
+          [
+            21.5594586,
+            52.290921
+          ],
+          [
+            21.5585586,
+            52.29102
+          ],
+          [
+            21.5579375,
+            52.2910615
+          ],
+          [
+            21.5576277,
+            52.2910709
+          ],
+          [
+            21.5573487,
+            52.2910539
+          ],
+          [
+            21.5570268,
+            52.2910121
+          ],
+          [
+            21.5567172,
+            52.2909514
+          ],
+          [
+            21.5546817,
+            52.2904859
+          ],
+          [
+            21.5545687,
+            52.2904693
+          ],
+          [
+            21.5544789,
+            52.2904638
+          ],
+          [
+            21.5544025,
+            52.2904706
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/62879983",
+      "properties": {
+        "@id": "way/62879983",
+        "hgv": "destination",
+        "highway": "residential",
+        "lane_markings": "no",
+        "name": "Węgrowska",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5550241,
+            52.2928645
+          ],
+          [
+            21.5549432,
+            52.2928673
+          ],
+          [
+            21.5547611,
+            52.2928735
+          ],
+          [
+            21.5542821,
+            52.2928983
+          ],
+          [
+            21.5536428,
+            52.292931
+          ],
+          [
+            21.5524652,
+            52.2931516
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/62879993",
+      "properties": {
+        "@id": "way/62879993",
+        "highway": "primary",
+        "highway:category:pl": "1",
+        "lanes": "2",
+        "lit": "no",
+        "maxaxleload": "10",
+        "maxspeed": "90",
+        "ref": "50",
+        "source:maxaxleload": "Rozporządzenie Ministra Infrastruktury i Budownictwa z dnia 21 kwietnia 2017 r",
+        "surface": "asphalt",
+        "toll:bus": "yes",
+        "toll:hgv": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5505892,
+            52.2844562
+          ],
+          [
+            21.5504783,
+            52.2842776
+          ],
+          [
+            21.5503733,
+            52.2840901
+          ],
+          [
+            21.5502407,
+            52.28383
+          ],
+          [
+            21.5501143,
+            52.2835702
+          ],
+          [
+            21.5500455,
+            52.2834168
+          ],
+          [
+            21.5499775,
+            52.2832531
+          ],
+          [
+            21.549865,
+            52.2829366
+          ],
+          [
+            21.549773,
+            52.2826361
+          ],
+          [
+            21.5496903,
+            52.2823159
+          ],
+          [
+            21.5496551,
+            52.2821647
+          ],
+          [
+            21.549621,
+            52.2819952
+          ],
+          [
+            21.5495768,
+            52.2817159
+          ],
+          [
+            21.5495449,
+            52.2814444
+          ],
+          [
+            21.5495353,
+            52.2811552
+          ],
+          [
+            21.549526,
+            52.2808505
+          ],
+          [
+            21.5495386,
+            52.2802527
+          ],
+          [
+            21.5495527,
+            52.2793299
+          ],
+          [
+            21.5495508,
+            52.2784503
+          ],
+          [
+            21.5495847,
+            52.2778815
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/79262438",
+      "properties": {
+        "@id": "way/79262438",
+        "highway": "secondary",
+        "highway:category:pl": "2",
+        "lanes": "2",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Warszawska",
+        "oneway": "no",
+        "ref": "637",
+        "sidewalk": "right",
+        "source": "http://ump.waw.pl/ retrieved 13:46:44 02/22/09 (UMP-Siedlce/src/inne.ulice.txt)",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.536382,
+            52.2878619
+          ],
+          [
+            21.5361024,
+            52.2875314
+          ],
+          [
+            21.5357361,
+            52.2871007
+          ],
+          [
+            21.5354835,
+            52.2868604
+          ],
+          [
+            21.5352664,
+            52.2867079
+          ],
+          [
+            21.5349641,
+            52.286544
+          ],
+          [
+            21.5325007,
+            52.2854068
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/82303006",
+      "properties": {
+        "@id": "way/82303006",
+        "highway": "residential",
+        "name": "Tartaczna"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5451852,
+            52.2843758
+          ],
+          [
+            21.5452603,
+            52.2843754
+          ],
+          [
+            21.5452824,
+            52.2843844
+          ],
+          [
+            21.5453004,
+            52.2843984
+          ],
+          [
+            21.5453231,
+            52.2844288
+          ],
+          [
+            21.5454537,
+            52.2852758
+          ],
+          [
+            21.5455989,
+            52.2864681
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/82303007",
+      "properties": {
+        "@id": "way/82303007",
+        "highway": "residential",
+        "name": "Polna",
+        "oneway": "no",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5493665,
+            52.2864113
+          ],
+          [
+            21.548789,
+            52.28638
+          ],
+          [
+            21.5485432,
+            52.2863614
+          ],
+          [
+            21.5483843,
+            52.2863561
+          ],
+          [
+            21.547617,
+            52.2863844
+          ],
+          [
+            21.5466538,
+            52.2864272
+          ],
+          [
+            21.546609,
+            52.2864289
+          ],
+          [
+            21.5455989,
+            52.2864681
+          ],
+          [
+            21.5440842,
+            52.286524
+          ],
+          [
+            21.5420992,
+            52.2865895
+          ],
+          [
+            21.5410072,
+            52.2866386
+          ],
+          [
+            21.5397532,
+            52.2866998
+          ],
+          [
+            21.5383165,
+            52.2868018
+          ],
+          [
+            21.5357505,
+            52.2867872
+          ],
+          [
+            21.5356515,
+            52.2867877
+          ],
+          [
+            21.5355734,
+            52.2868168
+          ],
+          [
+            21.5354835,
+            52.2868604
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/82451342",
+      "properties": {
+        "@id": "way/82451342",
+        "highway": "residential",
+        "name": "Wołomińska"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5420992,
+            52.2865895
+          ],
+          [
+            21.5420133,
+            52.2875749
+          ],
+          [
+            21.5419813,
+            52.287959
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/82657438",
+      "properties": {
+        "@id": "way/82657438",
+        "highway": "residential",
+        "name": "Cmentarna",
+        "source": "http://ump.waw.pl/ retrieved 13:46:44 02/22/09 (UMP-Siedlce/src/inne.ulice.txt)",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5510856,
+            52.2945927
+          ],
+          [
+            21.5510596,
+            52.2945631
+          ],
+          [
+            21.5510352,
+            52.2945158
+          ],
+          [
+            21.5510176,
+            52.2944722
+          ],
+          [
+            21.5509841,
+            52.2944008
+          ],
+          [
+            21.550551,
+            52.2934766
+          ],
+          [
+            21.5502661,
+            52.2928201
+          ],
+          [
+            21.5494166,
+            52.2910414
+          ],
+          [
+            21.549396,
+            52.2909982
+          ],
+          [
+            21.5493709,
+            52.290937
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/82657442",
+      "properties": {
+        "@id": "way/82657442",
+        "highway": "residential",
+        "name": "Krótka",
+        "source": "http://ump.waw.pl/ retrieved 13:46:44 02/22/09 (UMP-Siedlce/src/inne.ulice.txt)"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5514849,
+            52.2910488
+          ],
+          [
+            21.5493709,
+            52.290937
+          ],
+          [
+            21.5484619,
+            52.2908953
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/82657448",
+      "properties": {
+        "@id": "way/82657448",
+        "highway": "residential",
+        "name": "Szkolna",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5484619,
+            52.2908953
+          ],
+          [
+            21.5482261,
+            52.290957
+          ],
+          [
+            21.5469979,
+            52.291278
+          ],
+          [
+            21.5468536,
+            52.2913166
+          ],
+          [
+            21.5463868,
+            52.2914389
+          ],
+          [
+            21.546188,
+            52.2914896
+          ],
+          [
+            21.5459795,
+            52.2915451
+          ],
+          [
+            21.5453458,
+            52.2917193
+          ],
+          [
+            21.5440204,
+            52.2920881
+          ],
+          [
+            21.54385,
+            52.2921195
+          ],
+          [
+            21.543728,
+            52.2921307
+          ],
+          [
+            21.5436196,
+            52.2921306
+          ],
+          [
+            21.5418568,
+            52.292037
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/82657449",
+      "properties": {
+        "@id": "way/82657449",
+        "highway": "tertiary",
+        "name": "Wołomińska",
+        "oneway": "yes",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5412257,
+            52.2922669
+          ],
+          [
+            21.5413429,
+            52.2921468
+          ],
+          [
+            21.5414273,
+            52.2920604
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/82658480",
+      "properties": {
+        "@id": "way/82658480",
+        "highway": "secondary",
+        "highway:category:pl": "2",
+        "name": "Dobra",
+        "oneway": "yes",
+        "ref": "637",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5562722,
+            52.2966331
+          ],
+          [
+            21.5559973,
+            52.2965066
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/91612046",
+      "properties": {
+        "@id": "way/91612046",
+        "highway": "secondary",
+        "highway:category:pl": "2",
+        "lanes": "2",
+        "name": "Dobra",
+        "ref": "637",
+        "source": "http://ump.waw.pl/ retrieved 13:46:44 02/22/09 (UMP-Siedlce/src/inne.ulice.txt)",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5562722,
+            52.2966331
+          ],
+          [
+            21.556301,
+            52.2966524
+          ],
+          [
+            21.5565912,
+            52.2968468
+          ],
+          [
+            21.5571991,
+            52.2972461
+          ],
+          [
+            21.5580885,
+            52.2978451
+          ],
+          [
+            21.5610847,
+            52.2998377
+          ],
+          [
+            21.5613793,
+            52.3000311
+          ],
+          [
+            21.5638325,
+            52.3016655
+          ],
+          [
+            21.5646975,
+            52.3022435
+          ],
+          [
+            21.5655898,
+            52.3028344
+          ],
+          [
+            21.5662251,
+            52.3032589
+          ],
+          [
+            21.5691227,
+            52.3051949
+          ],
+          [
+            21.5702097,
+            52.3059187
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136838125",
+      "properties": {
+        "@id": "way/136838125",
+        "highway": "residential",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Szkolna",
+        "oneway": "no",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5344942,
+            52.2917974
+          ],
+          [
+            21.5346043,
+            52.2917997
+          ],
+          [
+            21.5353378,
+            52.2918152
+          ],
+          [
+            21.5366725,
+            52.2918396
+          ],
+          [
+            21.5373619,
+            52.2918562
+          ],
+          [
+            21.5382781,
+            52.2918736
+          ],
+          [
+            21.5388633,
+            52.2918876
+          ],
+          [
+            21.5393759,
+            52.2919122
+          ],
+          [
+            21.5397298,
+            52.2919292
+          ],
+          [
+            21.541191,
+            52.2919963
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136840809",
+      "properties": {
+        "@id": "way/136840809",
+        "highway": "residential",
+        "name": "Zachodnia",
+        "surface": "dirt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5373619,
+            52.2918562
+          ],
+          [
+            21.5376296,
+            52.2891945
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136840811",
+      "properties": {
+        "@id": "way/136840811",
+        "highway": "residential",
+        "name": "Szkolna",
+        "oneway": "no",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5267829,
+            52.2916549
+          ],
+          [
+            21.5274748,
+            52.2916666
+          ],
+          [
+            21.5313052,
+            52.2917329
+          ],
+          [
+            21.5323634,
+            52.2917526
+          ],
+          [
+            21.5326635,
+            52.2917606
+          ],
+          [
+            21.5344044,
+            52.2917952
+          ],
+          [
+            21.5344942,
+            52.2917974
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136841917",
+      "properties": {
+        "@id": "way/136841917",
+        "highway": "secondary",
+        "highway:category:pl": "2",
+        "lanes": "2",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Warszawska",
+        "oneway": "no",
+        "ref": "637",
+        "source": "geoportal.gov.pl:ortofoto",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5487606,
+            52.2893896
+          ],
+          [
+            21.5481801,
+            52.2893864
+          ],
+          [
+            21.5480101,
+            52.2893845
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136851160",
+      "properties": {
+        "@id": "way/136851160",
+        "highway": "residential",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Rynek",
+        "oneway": "no",
+        "source": "http://ump.waw.pl/ retrieved 13:46:44 02/22/09 (UMP-Siedlce/src/inne.ulice.txt)",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5485811,
+            52.2902275
+          ],
+          [
+            21.5486205,
+            52.2900409
+          ],
+          [
+            21.5486634,
+            52.2898032
+          ],
+          [
+            21.5487294,
+            52.2894922
+          ],
+          [
+            21.5487447,
+            52.2894265
+          ],
+          [
+            21.5487606,
+            52.2893896
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136851161",
+      "properties": {
+        "@id": "way/136851161",
+        "highway": "residential",
+        "name": "Rynek",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5465469,
+            52.2893775
+          ],
+          [
+            21.5465466,
+            52.2894453
+          ],
+          [
+            21.5465442,
+            52.289492
+          ],
+          [
+            21.546502,
+            52.2896745
+          ],
+          [
+            21.5463936,
+            52.2900606
+          ],
+          [
+            21.5465004,
+            52.2900669
+          ],
+          [
+            21.5477404,
+            52.2901605
+          ],
+          [
+            21.5478311,
+            52.2901684
+          ],
+          [
+            21.5483594,
+            52.2902078
+          ],
+          [
+            21.5485811,
+            52.2902275
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136851162",
+      "properties": {
+        "@id": "way/136851162",
+        "highway": "residential",
+        "name": "Rynek"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5465689,
+            52.289069
+          ],
+          [
+            21.5466527,
+            52.2890744
+          ],
+          [
+            21.5476626,
+            52.2891393
+          ],
+          [
+            21.5488014,
+            52.2892346
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136851164",
+      "properties": {
+        "@id": "way/136851164",
+        "highway": "residential",
+        "name": "Ceglana",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5465469,
+            52.2893775
+          ],
+          [
+            21.5465515,
+            52.2893269
+          ],
+          [
+            21.5465541,
+            52.2893036
+          ],
+          [
+            21.5465586,
+            52.2892328
+          ],
+          [
+            21.5465689,
+            52.289069
+          ],
+          [
+            21.5465707,
+            52.2890057
+          ],
+          [
+            21.54662,
+            52.2887407
+          ],
+          [
+            21.5467516,
+            52.2880343
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136851516",
+      "properties": {
+        "@id": "way/136851516",
+        "highway": "residential",
+        "name": "Radzymińska",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.546188,
+            52.2914896
+          ],
+          [
+            21.5461438,
+            52.2914397
+          ],
+          [
+            21.5461393,
+            52.2913379
+          ],
+          [
+            21.5463936,
+            52.2900606
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136876661",
+      "properties": {
+        "@id": "way/136876661",
+        "highway": "residential",
+        "lane_markings": "no",
+        "name": "Podgraniczna",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.540695,
+            52.2928148
+          ],
+          [
+            21.5415684,
+            52.292916
+          ],
+          [
+            21.5428302,
+            52.2930623
+          ],
+          [
+            21.5453334,
+            52.2932566
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136876662",
+      "properties": {
+        "@id": "way/136876662",
+        "highway": "residential",
+        "name": "Szkolna",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.541623,
+            52.2920128
+          ],
+          [
+            21.5417772,
+            52.2920288
+          ],
+          [
+            21.5418568,
+            52.292037
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136876664",
+      "properties": {
+        "@id": "way/136876664",
+        "highway": "tertiary",
+        "name": "Wołomińska",
+        "oneway": "yes",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5414753,
+            52.2920795
+          ],
+          [
+            21.5413704,
+            52.2921582
+          ],
+          [
+            21.5412257,
+            52.2922669
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136876666",
+      "properties": {
+        "@id": "way/136876666",
+        "highway": "tertiary",
+        "junction": "roundabout"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5414493,
+            52.2920719
+          ],
+          [
+            21.5414273,
+            52.2920604
+          ],
+          [
+            21.54141,
+            52.2920447
+          ],
+          [
+            21.5414003,
+            52.2920266
+          ],
+          [
+            21.5413985,
+            52.2920123
+          ],
+          [
+            21.5414017,
+            52.291998
+          ],
+          [
+            21.5414139,
+            52.2919796
+          ],
+          [
+            21.5414342,
+            52.2919641
+          ],
+          [
+            21.5414609,
+            52.2919528
+          ],
+          [
+            21.5414917,
+            52.2919467
+          ],
+          [
+            21.5415242,
+            52.2919462
+          ],
+          [
+            21.5415496,
+            52.2919499
+          ],
+          [
+            21.541573,
+            52.2919572
+          ],
+          [
+            21.5415992,
+            52.2919721
+          ],
+          [
+            21.5416165,
+            52.2919913
+          ],
+          [
+            21.541623,
+            52.2920128
+          ],
+          [
+            21.5416209,
+            52.2920277
+          ],
+          [
+            21.5416135,
+            52.292042
+          ],
+          [
+            21.5415959,
+            52.2920591
+          ],
+          [
+            21.5415709,
+            52.2920724
+          ],
+          [
+            21.5415407,
+            52.2920806
+          ],
+          [
+            21.5415079,
+            52.292083
+          ],
+          [
+            21.5414753,
+            52.2920795
+          ],
+          [
+            21.5414493,
+            52.2920719
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136876667",
+      "properties": {
+        "@id": "way/136876667",
+        "highway": "residential",
+        "maxspeed": "50",
+        "name": "Szkolna",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5414003,
+            52.2920266
+          ],
+          [
+            21.541191,
+            52.2919963
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136876668",
+      "properties": {
+        "@id": "way/136876668",
+        "highway": "residential",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Rynek",
+        "oneway": "yes",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5478311,
+            52.2901684
+          ],
+          [
+            21.5479909,
+            52.2894662
+          ],
+          [
+            21.5479944,
+            52.2894512
+          ],
+          [
+            21.5480101,
+            52.2893845
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136876669",
+      "properties": {
+        "@id": "way/136876669",
+        "highway": "tertiary",
+        "name": "Wołomińska",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5416136,
+            52.291824
+          ],
+          [
+            21.5415959,
+            52.2918824
+          ],
+          [
+            21.541573,
+            52.2919572
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136877333",
+      "properties": {
+        "@id": "way/136877333",
+        "hgv": "no",
+        "highway": "residential",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Senatorska",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5486205,
+            52.2900409
+          ],
+          [
+            21.5487019,
+            52.2900454
+          ],
+          [
+            21.5515733,
+            52.2902033
+          ],
+          [
+            21.5532539,
+            52.2902834
+          ],
+          [
+            21.5540323,
+            52.2903237
+          ],
+          [
+            21.5540945,
+            52.2903287
+          ],
+          [
+            21.5542772,
+            52.290342
+          ],
+          [
+            21.5543368,
+            52.2903343
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136885111",
+      "properties": {
+        "@id": "way/136885111",
+        "highway": "residential",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Wołomińska",
+        "oneway": "no",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5419779,
+            52.2879966
+          ],
+          [
+            21.5418873,
+            52.2891563
+          ],
+          [
+            21.5418848,
+            52.2892032
+          ],
+          [
+            21.5418758,
+            52.2892978
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136885112",
+      "properties": {
+        "@id": "way/136885112",
+        "highway": "residential",
+        "name": "Lipowa"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5454199,
+            52.2926511
+          ],
+          [
+            21.5501255,
+            52.2928446
+          ],
+          [
+            21.5502661,
+            52.2928201
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136885115",
+      "properties": {
+        "@id": "way/136885115",
+        "highway": "residential",
+        "name": "Armii Krajowej"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5453458,
+            52.2917193
+          ],
+          [
+            21.5453988,
+            52.2917993
+          ],
+          [
+            21.5454163,
+            52.2925706
+          ],
+          [
+            21.5454199,
+            52.2926511
+          ],
+          [
+            21.5453334,
+            52.2932566
+          ],
+          [
+            21.5452785,
+            52.2939042
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136885116",
+      "properties": {
+        "@id": "way/136885116",
+        "highway": "residential",
+        "name": "Młynarska"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5515733,
+            52.2902033
+          ],
+          [
+            21.5515172,
+            52.2907398
+          ],
+          [
+            21.5514849,
+            52.2910488
+          ],
+          [
+            21.5524652,
+            52.2931516
+          ],
+          [
+            21.553192,
+            52.2946462
+          ],
+          [
+            21.5533515,
+            52.2950393
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136885117",
+      "properties": {
+        "@id": "way/136885117",
+        "highway": "residential",
+        "maxspeed": "50",
+        "name": "Klonowa",
+        "source:maxspeed": "PL:urban",
+        "surface": "ground"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5397298,
+            52.2919292
+          ],
+          [
+            21.5398107,
+            52.2910426
+          ],
+          [
+            21.5399497,
+            52.2893028
+          ],
+          [
+            21.5399548,
+            52.2892384
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136885119",
+      "properties": {
+        "@id": "way/136885119",
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1",
+        "name": "Wołomińska"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5419813,
+            52.287959
+          ],
+          [
+            21.5419779,
+            52.2879966
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136885121",
+      "properties": {
+        "@id": "way/136885121",
+        "highway": "residential",
+        "name": "Ceglana",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.546764,
+            52.287976
+          ],
+          [
+            21.5467712,
+            52.2879391
+          ],
+          [
+            21.5468816,
+            52.2873767
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136885123",
+      "properties": {
+        "@id": "way/136885123",
+        "highway": "living_street",
+        "name": "Adama Mickiewicza",
+        "oneway": "no",
+        "surface": "ground"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5440204,
+            52.2920881
+          ],
+          [
+            21.5440246,
+            52.2920369
+          ],
+          [
+            21.5442377,
+            52.2894275
+          ],
+          [
+            21.5442395,
+            52.2894041
+          ],
+          [
+            21.5442443,
+            52.2893436
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136885124",
+      "properties": {
+        "@id": "way/136885124",
+        "highway": "residential",
+        "name": "Dworska",
+        "surface": "sand"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5337459,
+            52.2958719
+          ],
+          [
+            21.5340856,
+            52.2938508
+          ],
+          [
+            21.5344044,
+            52.2917952
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136885125",
+      "properties": {
+        "@id": "way/136885125",
+        "highway": "residential",
+        "lit": "yes",
+        "maxspeed": "50",
+        "maxweight": "15",
+        "name": "Lubelska",
+        "oneway": "no",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5490021,
+            52.2883059
+          ],
+          [
+            21.5488179,
+            52.2891582
+          ],
+          [
+            21.5488014,
+            52.2892346
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136885126",
+      "properties": {
+        "@id": "way/136885126",
+        "bridge": "yes",
+        "highway": "residential",
+        "lanes": "2",
+        "name": "Lubelska",
+        "smoothness": "intermediate",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5490207,
+            52.2882202
+          ],
+          [
+            21.5490021,
+            52.2883059
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136885127",
+      "properties": {
+        "@id": "way/136885127",
+        "highway": "residential",
+        "source": "geoportal.gov.pl:ortofoto",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5374671,
+            52.2964656
+          ],
+          [
+            21.5370965,
+            52.2964239
+          ],
+          [
+            21.5364281,
+            52.2963103
+          ],
+          [
+            21.5358015,
+            52.2961867
+          ],
+          [
+            21.5349386,
+            52.2959951
+          ],
+          [
+            21.5346785,
+            52.2959373
+          ],
+          [
+            21.5344026,
+            52.2958939
+          ],
+          [
+            21.5341773,
+            52.2958744
+          ],
+          [
+            21.5339142,
+            52.295862
+          ],
+          [
+            21.5337459,
+            52.2958719
+          ],
+          [
+            21.5332937,
+            52.2960399
+          ],
+          [
+            21.5329132,
+            52.2962153
+          ],
+          [
+            21.5324361,
+            52.2964353
+          ],
+          [
+            21.5321162,
+            52.296558
+          ],
+          [
+            21.5316051,
+            52.2967174
+          ],
+          [
+            21.5313485,
+            52.2967708
+          ],
+          [
+            21.5310269,
+            52.2968018
+          ],
+          [
+            21.5300379,
+            52.2968284
+          ],
+          [
+            21.5290565,
+            52.296856
+          ],
+          [
+            21.5285916,
+            52.296855
+          ],
+          [
+            21.5284286,
+            52.2968346
+          ],
+          [
+            21.5279839,
+            52.2967891
+          ],
+          [
+            21.5278047,
+            52.2967721
+          ],
+          [
+            21.5276276,
+            52.2967651
+          ],
+          [
+            21.5273332,
+            52.2967584
+          ],
+          [
+            21.5270963,
+            52.2967721
+          ],
+          [
+            21.5268675,
+            52.2967945
+          ],
+          [
+            21.5266998,
+            52.2968098
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/136996088",
+      "properties": {
+        "@id": "way/136996088",
+        "highway": "residential",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5231716,
+            52.2859373
+          ],
+          [
+            21.5248898,
+            52.2859205
+          ],
+          [
+            21.5282304,
+            52.2859244
+          ],
+          [
+            21.5288009,
+            52.2858852
+          ],
+          [
+            21.529374,
+            52.2858292
+          ],
+          [
+            21.5298702,
+            52.2858387
+          ],
+          [
+            21.5309887,
+            52.2860039
+          ],
+          [
+            21.5324944,
+            52.2861399
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/137294964",
+      "properties": {
+        "@id": "way/137294964",
+        "highway": "residential",
+        "name": "Południowa"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5451852,
+            52.2843758
+          ],
+          [
+            21.5407346,
+            52.2845688
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/137294965",
+      "properties": {
+        "@id": "way/137294965",
+        "highway": "residential",
+        "name": "Żytnia",
+        "oneway": "no",
+        "surface": "sand"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5396124,
+            52.285531
+          ],
+          [
+            21.540855,
+            52.2854533
+          ],
+          [
+            21.5439332,
+            52.2853428
+          ],
+          [
+            21.5440892,
+            52.2853326
+          ],
+          [
+            21.5446399,
+            52.2853139
+          ],
+          [
+            21.5449264,
+            52.2853017
+          ],
+          [
+            21.5454537,
+            52.2852758
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/137294966",
+      "properties": {
+        "@id": "way/137294966",
+        "highway": "residential",
+        "name": "Południowa"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5382706,
+            52.2846659
+          ],
+          [
+            21.5394806,
+            52.2846229
+          ],
+          [
+            21.5407346,
+            52.2845688
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/137294968",
+      "properties": {
+        "@id": "way/137294968",
+        "highway": "residential",
+        "name": "Mała"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5532539,
+            52.2902834
+          ],
+          [
+            21.5533131,
+            52.2897217
+          ],
+          [
+            21.5533081,
+            52.2897028
+          ],
+          [
+            21.5532933,
+            52.2896476
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/137294969",
+      "properties": {
+        "@id": "way/137294969",
+        "highway": "residential",
+        "name": "Leśna"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5440842,
+            52.286524
+          ],
+          [
+            21.543981,
+            52.2857524
+          ],
+          [
+            21.5439332,
+            52.2853428
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/137294970",
+      "properties": {
+        "@id": "way/137294970",
+        "highway": "residential",
+        "name": "Wspólna"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5387113,
+            52.2910085
+          ],
+          [
+            21.5398107,
+            52.2910426
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/137294971",
+      "properties": {
+        "@id": "way/137294971",
+        "highway": "residential",
+        "name": "Brzozowa"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5384062,
+            52.2857566
+          ],
+          [
+            21.5384894,
+            52.2858178
+          ],
+          [
+            21.5396219,
+            52.2857835
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/137294973",
+      "properties": {
+        "@id": "way/137294973",
+        "highway": "residential",
+        "name": "Sosnowa"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5384062,
+            52.2857566
+          ],
+          [
+            21.5382706,
+            52.2846659
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/137294975",
+      "properties": {
+        "@id": "way/137294975",
+        "highway": "service"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5475088,
+            52.2852644
+          ],
+          [
+            21.547617,
+            52.2863844
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/137294976",
+      "properties": {
+        "@id": "way/137294976",
+        "highway": "residential",
+        "name": "Słoneczna"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5409257,
+            52.2858961
+          ],
+          [
+            21.543981,
+            52.2857524
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/137294977",
+      "properties": {
+        "@id": "way/137294977",
+        "highway": "residential",
+        "name": "Kwiatowa"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5397532,
+            52.2866998
+          ],
+          [
+            21.5396219,
+            52.2857835
+          ],
+          [
+            21.5396124,
+            52.285531
+          ],
+          [
+            21.5394806,
+            52.2846229
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/137294978",
+      "properties": {
+        "@id": "way/137294978",
+        "highway": "residential",
+        "name": "Łąkowa"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5407346,
+            52.2845688
+          ],
+          [
+            21.540855,
+            52.2854533
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/137294980",
+      "properties": {
+        "@id": "way/137294980",
+        "highway": "residential",
+        "name": "Łąkowa"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5410072,
+            52.2866386
+          ],
+          [
+            21.5409257,
+            52.2858961
+          ],
+          [
+            21.540855,
+            52.2854533
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/137295353",
+      "properties": {
+        "@id": "way/137295353",
+        "highway": "service"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5366725,
+            52.2918396
+          ],
+          [
+            21.5366764,
+            52.2917769
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/138306724",
+      "properties": {
+        "@id": "way/138306724",
+        "highway": "residential",
+        "name": "Szkolna",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5418568,
+            52.292037
+          ],
+          [
+            21.5417805,
+            52.2920386
+          ],
+          [
+            21.5416135,
+            52.292042
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/138306725",
+      "properties": {
+        "@id": "way/138306725",
+        "highway": "residential",
+        "maxspeed": "50",
+        "name": "Szkolna",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.541191,
+            52.2919963
+          ],
+          [
+            21.5414017,
+            52.291998
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/138306726",
+      "properties": {
+        "@id": "way/138306726",
+        "highway": "tertiary",
+        "name": "Wołomińska",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5415242,
+            52.2919462
+          ],
+          [
+            21.5415747,
+            52.2918771
+          ],
+          [
+            21.5416136,
+            52.291824
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/138306727",
+      "properties": {
+        "@id": "way/138306727",
+        "highway": "tertiary",
+        "name": "Wołomińska",
+        "source": "geoportal.gov.pl:ortofoto",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5412257,
+            52.2922669
+          ],
+          [
+            21.540695,
+            52.2928148
+          ],
+          [
+            21.5385896,
+            52.2951959
+          ],
+          [
+            21.5376764,
+            52.2962286
+          ],
+          [
+            21.5374671,
+            52.2964656
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/173078915",
+      "properties": {
+        "@id": "way/173078915",
+        "cycleway:both": "no",
+        "highway": "primary",
+        "highway:category:pl": "1;2",
+        "lanes": "2",
+        "layer": "1",
+        "lit": "yes",
+        "maxaxleload": "10",
+        "maxspeed": "50",
+        "name": "Mińska",
+        "ref": "50;637",
+        "sidewalk": "no",
+        "source:maxaxleload": "Rozporządzenie Ministra Infrastruktury i Budownictwa z dnia 21 kwietnia 2017 r",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt",
+        "toll:bus": "yes",
+        "toll:hgv": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5543368,
+            52.2903343
+          ],
+          [
+            21.5542124,
+            52.2901014
+          ],
+          [
+            21.55409,
+            52.289882
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/173078916",
+      "properties": {
+        "@id": "way/173078916",
+        "cycleway:both": "no",
+        "highway": "primary",
+        "highway:category:pl": "1;2",
+        "lane_markings": "yes",
+        "lanes": "2",
+        "maxaxleload": "10",
+        "maxspeed": "50",
+        "name": "Łochowska",
+        "ref": "50;637",
+        "sidewalk": "no",
+        "source:maxaxleload": "Rozporządzenie Ministra Infrastruktury i Budownictwa z dnia 21 kwietnia 2017 r",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt",
+        "toll:bus": "yes",
+        "toll:hgv": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5550241,
+            52.2928645
+          ],
+          [
+            21.5551731,
+            52.2939565
+          ],
+          [
+            21.5552187,
+            52.2942434
+          ],
+          [
+            21.5553356,
+            52.2950547
+          ],
+          [
+            21.5553621,
+            52.295245
+          ],
+          [
+            21.5554038,
+            52.2955444
+          ],
+          [
+            21.5554702,
+            52.2960343
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/173836131",
+      "properties": {
+        "@id": "way/173836131",
+        "cycleway:both": "no",
+        "highway": "primary",
+        "highway:category:pl": "1",
+        "maxaxleload": "10",
+        "maxspeed": "50",
+        "name": "Łochowska",
+        "ref": "50",
+        "source:maxaxleload": "Rozporządzenie Ministra Infrastruktury i Budownictwa z dnia 21 kwietnia 2017 r",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt",
+        "toll:bus": "yes",
+        "toll:hgv": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5555494,
+            52.2966
+          ],
+          [
+            21.5555107,
+            52.2963263
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/201496892",
+      "properties": {
+        "@id": "way/201496892",
+        "highway": "residential",
+        "name": "Tartaczna"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5451852,
+            52.2843758
+          ],
+          [
+            21.5446089,
+            52.281112
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/202280365",
+      "properties": {
+        "@id": "way/202280365",
+        "highway": "residential",
+        "name": "Prądzyńskich",
+        "surface": "dirt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5346043,
+            52.2917997
+          ],
+          [
+            21.5346738,
+            52.2908494
+          ],
+          [
+            21.53469,
+            52.2906279
+          ],
+          [
+            21.5347189,
+            52.290233
+          ],
+          [
+            21.5348208,
+            52.2900387
+          ],
+          [
+            21.5351339,
+            52.2897666
+          ],
+          [
+            21.5352896,
+            52.2897022
+          ],
+          [
+            21.5370014,
+            52.2893308
+          ],
+          [
+            21.5376296,
+            52.2891945
+          ],
+          [
+            21.5377528,
+            52.2891486
+          ],
+          [
+            21.537806,
+            52.2891288
+          ],
+          [
+            21.5378716,
+            52.2890879
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/202280366",
+      "properties": {
+        "@id": "way/202280366",
+        "destination": "Ostrów Maz.; Węgrów",
+        "destination:ref": "50;637",
+        "highway": "secondary",
+        "highway:category:pl": "2",
+        "lanes": "1",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Siedlecka",
+        "oneway": "yes",
+        "ref": "637",
+        "sidewalk": "no",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5535861,
+            52.2895727
+          ],
+          [
+            21.5537002,
+            52.2895699
+          ],
+          [
+            21.5537928,
+            52.2895718
+          ],
+          [
+            21.5539053,
+            52.2895835
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/202280367",
+      "properties": {
+        "@id": "way/202280367",
+        "destination": "Warszawa",
+        "destination:ref": "637",
+        "highway": "secondary",
+        "highway:category:pl": "2",
+        "lanes": "1",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Siedlecka",
+        "oneway": "yes",
+        "ref": "637",
+        "source": "http://ump.waw.pl/ retrieved 13:46:44 02/22/09 (UMP-Siedlce/src/inne.ulice.txt)",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.55409,
+            52.289882
+          ],
+          [
+            21.5539106,
+            52.2897731
+          ],
+          [
+            21.5538034,
+            52.2897311
+          ],
+          [
+            21.5536788,
+            52.2896893
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/202280368",
+      "properties": {
+        "@id": "way/202280368",
+        "highway": "secondary",
+        "lanes": "1",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Siedlecka",
+        "oneway": "yes",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5539053,
+            52.2895835
+          ],
+          [
+            21.5538638,
+            52.2896229
+          ],
+          [
+            21.5538205,
+            52.2896577
+          ],
+          [
+            21.5537595,
+            52.2896769
+          ],
+          [
+            21.5536788,
+            52.2896893
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/202280369",
+      "properties": {
+        "@id": "way/202280369",
+        "highway": "secondary",
+        "highway:category:pl": "2",
+        "lanes": "1",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Siedlecka",
+        "oneway": "yes",
+        "ref": "637",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5528766,
+            52.2896026
+          ],
+          [
+            21.5530282,
+            52.2895994
+          ],
+          [
+            21.5533883,
+            52.2895919
+          ],
+          [
+            21.5535861,
+            52.2895727
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/203354007",
+      "properties": {
+        "@id": "way/203354007",
+        "highway": "secondary",
+        "name": "Dobra",
+        "oneway": "yes",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5555107,
+            52.2963263
+          ],
+          [
+            21.5555616,
+            52.2962765
+          ],
+          [
+            21.5556102,
+            52.2962649
+          ],
+          [
+            21.5556812,
+            52.2962627
+          ],
+          [
+            21.5557643,
+            52.2962737
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/203354011",
+      "properties": {
+        "@id": "way/203354011",
+        "destination": "Mińsk Maz.",
+        "destination:ref": "50",
+        "highway": "secondary",
+        "highway:category:pl": "2",
+        "name": "Dobra",
+        "oneway": "yes",
+        "ref": "637",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5559973,
+            52.2965066
+          ],
+          [
+            21.5557789,
+            52.2964211
+          ],
+          [
+            21.5556035,
+            52.2963676
+          ],
+          [
+            21.5555107,
+            52.2963263
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/203354055",
+      "properties": {
+        "@id": "way/203354055",
+        "cycleway:both": "no",
+        "highway": "primary",
+        "highway:category:pl": "1;2",
+        "maxaxleload": "10",
+        "maxspeed": "50",
+        "name": "Łochowska",
+        "ref": "50",
+        "source:maxaxleload": "Rozporządzenie Ministra Infrastruktury i Budownictwa z dnia 21 kwietnia 2017 r",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt",
+        "toll:bus": "yes",
+        "toll:hgv": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5555107,
+            52.2963263
+          ],
+          [
+            21.5554702,
+            52.2960343
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/206102729",
+      "properties": {
+        "@id": "way/206102729",
+        "highway": "service",
+        "name": "Strażacka",
+        "service": "alley",
+        "surface": "grass_paver"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5490284,
+            52.2881844
+          ],
+          [
+            21.5488832,
+            52.2881638
+          ],
+          [
+            21.5471554,
+            52.28792
+          ],
+          [
+            21.5467712,
+            52.2879391
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/206103574",
+      "properties": {
+        "@id": "way/206103574",
+        "highway": "residential",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5324944,
+            52.2861399
+          ],
+          [
+            21.5325015,
+            52.2854912
+          ],
+          [
+            21.5325007,
+            52.2854068
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/206103575",
+      "properties": {
+        "@id": "way/206103575",
+        "highway": "service"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5354779,
+            52.285547
+          ],
+          [
+            21.5367806,
+            52.2854764
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/206103576",
+      "properties": {
+        "@id": "way/206103576",
+        "highway": "service"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5350922,
+            52.2831947
+          ],
+          [
+            21.5354779,
+            52.285547
+          ],
+          [
+            21.5357506,
+            52.2867129
+          ],
+          [
+            21.5357506,
+            52.2867382
+          ],
+          [
+            21.5357505,
+            52.2867872
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/223120543",
+      "properties": {
+        "@id": "way/223120543",
+        "cycleway:both": "no",
+        "highway": "primary",
+        "highway:category:pl": "1",
+        "lanes": "2",
+        "lit": "yes",
+        "maxaxleload": "10",
+        "maxspeed": "50",
+        "name": "Mińska",
+        "ref": "50",
+        "source:maxaxleload": "Rozporządzenie Ministra Infrastruktury i Budownictwa z dnia 21 kwietnia 2017 r",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt",
+        "toll:bus": "yes",
+        "toll:hgv": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5539053,
+            52.2895835
+          ],
+          [
+            21.5537949,
+            52.289407
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/223120544",
+      "properties": {
+        "@id": "way/223120544",
+        "destination": "Mińsk Maz.",
+        "destination:ref": "50",
+        "highway": "secondary",
+        "lanes": "1",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Siedlecka",
+        "oneway": "yes",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5535861,
+            52.2895727
+          ],
+          [
+            21.5536876,
+            52.2895312
+          ],
+          [
+            21.5537387,
+            52.2894919
+          ],
+          [
+            21.5537628,
+            52.2894691
+          ],
+          [
+            21.553779,
+            52.2894441
+          ],
+          [
+            21.5537949,
+            52.289407
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/225547243",
+      "properties": {
+        "@id": "way/225547243",
+        "cycleway:both": "no",
+        "highway": "secondary",
+        "highway:category:pl": "2",
+        "lanes": "2",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Warszawska",
+        "oneway": "no",
+        "ref": "637",
+        "sidewalk:both": "separate",
+        "smoothness": "excellent",
+        "source": "http://ump.waw.pl/ retrieved 13:46:44 02/22/09 (UMP-Siedlce/src/inne.ulice.txt)",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5418758,
+            52.2892978
+          ],
+          [
+            21.5414459,
+            52.2892861
+          ],
+          [
+            21.5399548,
+            52.2892384
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/225547244",
+      "properties": {
+        "@id": "way/225547244",
+        "bridge": "yes",
+        "highway": "secondary",
+        "highway:category:pl": "2",
+        "lanes": "2",
+        "layer": "1",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Warszawska",
+        "oneway": "no",
+        "ref": "637",
+        "source": "http://ump.waw.pl/ retrieved 13:46:44 02/22/09 (UMP-Siedlce/src/inne.ulice.txt)",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5365145,
+            52.2880155
+          ],
+          [
+            21.536382,
+            52.2878619
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/225547245",
+      "properties": {
+        "@id": "way/225547245",
+        "highway": "secondary",
+        "highway:category:pl": "2",
+        "lanes": "2",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Warszawska",
+        "oneway": "no",
+        "ref": "637",
+        "source": "http://ump.waw.pl/ retrieved 13:46:44 02/22/09 (UMP-Siedlce/src/inne.ulice.txt)",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.536998,
+            52.2885981
+          ],
+          [
+            21.5368311,
+            52.2883979
+          ],
+          [
+            21.53681,
+            52.2883724
+          ],
+          [
+            21.5366361,
+            52.2881624
+          ],
+          [
+            21.5365145,
+            52.2880155
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/225547246",
+      "properties": {
+        "@id": "way/225547246",
+        "cycleway:both": "no",
+        "highway": "secondary",
+        "highway:category:pl": "2",
+        "lanes": "2",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Warszawska",
+        "oneway": "no",
+        "ref": "637",
+        "sidewalk:both": "separate",
+        "source": "http://ump.waw.pl/ retrieved 13:46:44 02/22/09 (UMP-Siedlce/src/inne.ulice.txt)",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5442443,
+            52.2893436
+          ],
+          [
+            21.5437539,
+            52.2893346
+          ],
+          [
+            21.5420789,
+            52.2893019
+          ],
+          [
+            21.5418758,
+            52.2892978
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/225547248",
+      "properties": {
+        "@id": "way/225547248",
+        "highway": "secondary",
+        "highway:category:pl": "2",
+        "lanes": "2",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Warszawska",
+        "oneway": "no",
+        "ref": "637",
+        "source": "http://ump.waw.pl/ retrieved 13:46:44 02/22/09 (UMP-Siedlce/src/inne.ulice.txt)",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5399548,
+            52.2892384
+          ],
+          [
+            21.5392764,
+            52.2892189
+          ],
+          [
+            21.5385205,
+            52.2891974
+          ],
+          [
+            21.538179,
+            52.2891584
+          ],
+          [
+            21.5378716,
+            52.2890879
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/225547249",
+      "properties": {
+        "@id": "way/225547249",
+        "highway": "secondary",
+        "highway:category:pl": "2",
+        "lanes": "2",
+        "lit": "yes",
+        "maxspeed": "40",
+        "name": "Warszawska",
+        "oneway": "no",
+        "ref": "637",
+        "sidewalk": "right",
+        "source": "http://ump.waw.pl/ retrieved 13:46:44 02/22/09 (UMP-Siedlce/src/inne.ulice.txt)",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5378716,
+            52.2890879
+          ],
+          [
+            21.5376181,
+            52.2890012
+          ],
+          [
+            21.5374365,
+            52.288917
+          ],
+          [
+            21.5372649,
+            52.2888167
+          ],
+          [
+            21.5371376,
+            52.2887248
+          ],
+          [
+            21.536998,
+            52.2885981
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/225547254",
+      "properties": {
+        "@id": "way/225547254",
+        "access": "customers",
+        "highway": "service",
+        "surface": "paved"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5368811,
+            52.2886576
+          ],
+          [
+            21.5366616,
+            52.2887695
+          ],
+          [
+            21.5368268,
+            52.2890423
+          ],
+          [
+            21.5365147,
+            52.2891179
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/225547257",
+      "properties": {
+        "@id": "way/225547257",
+        "highway": "secondary",
+        "highway:category:pl": "2",
+        "lanes": "2",
+        "lit": "no",
+        "maxspeed": "50",
+        "name": "Warszawska",
+        "oneway": "no",
+        "ref": "637",
+        "source": "http://ump.waw.pl/ retrieved 13:46:44 02/22/09 (UMP-Siedlce/src/inne.ulice.txt)",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5325007,
+            52.2854068
+          ],
+          [
+            21.5318585,
+            52.285112
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/225549308",
+      "properties": {
+        "@id": "way/225549308",
+        "highway": "secondary",
+        "highway:category:pl": "2",
+        "lanes": "2",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Warszawska",
+        "oneway": "no",
+        "ref": "637",
+        "sidewalk:both": "separate",
+        "source": "http://ump.waw.pl/ retrieved 13:46:44 02/22/09 (UMP-Siedlce/src/inne.ulice.txt)",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.545574,
+            52.2893656
+          ],
+          [
+            21.5442443,
+            52.2893436
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/225549309",
+      "properties": {
+        "@id": "way/225549309",
+        "highway": "secondary",
+        "highway:category:pl": "2",
+        "lanes": "3",
+        "lanes:backward": "2",
+        "lanes:forward": "1",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Warszawska",
+        "oneway": "no",
+        "ref": "637",
+        "sidewalk:both": "separate",
+        "source": "http://ump.waw.pl/ retrieved 13:46:44 02/22/09 (UMP-Siedlce/src/inne.ulice.txt)",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt",
+        "turn:lanes:backward": "left|through;right"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5465469,
+            52.2893775
+          ],
+          [
+            21.545574,
+            52.2893656
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/225549310",
+      "properties": {
+        "@id": "way/225549310",
+        "highway": "secondary",
+        "highway:category:pl": "2",
+        "lanes": "3",
+        "lanes:backward": "1",
+        "lanes:forward": "2",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Warszawska",
+        "oneway": "no",
+        "ref": "637",
+        "sidewalk:both": "separate",
+        "source": "http://ump.waw.pl/ retrieved 13:46:44 02/22/09 (UMP-Siedlce/src/inne.ulice.txt)",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt",
+        "turn:lanes:forward": "left|through;right"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5480101,
+            52.2893845
+          ],
+          [
+            21.5467513,
+            52.2893783
+          ],
+          [
+            21.5465469,
+            52.2893775
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/225549472",
+      "properties": {
+        "@id": "way/225549472",
+        "highway": "residential",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Lubelska",
+        "oneway": "no",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5488014,
+            52.2892346
+          ],
+          [
+            21.5487872,
+            52.2893084
+          ],
+          [
+            21.5487798,
+            52.2893449
+          ],
+          [
+            21.5487606,
+            52.2893896
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/225550380",
+      "properties": {
+        "@id": "way/225550380",
+        "cycleway:both": "no",
+        "highway": "primary",
+        "highway:category:pl": "1;2",
+        "maxaxleload": "10",
+        "maxspeed": "50",
+        "name": "Mińska",
+        "ref": "50;637",
+        "source:maxaxleload": "Rozporządzenie Ministra Infrastruktury i Budownictwa z dnia 21 kwietnia 2017 r",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt",
+        "toll:bus": "yes",
+        "toll:hgv": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5544025,
+            52.2904706
+          ],
+          [
+            21.5543368,
+            52.2903343
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/225550381",
+      "properties": {
+        "@id": "way/225550381",
+        "cycleway:both": "no",
+        "highway": "primary",
+        "highway:category:pl": "1",
+        "lanes": "2",
+        "lit": "yes",
+        "maxaxleload": "10",
+        "maxspeed": "50",
+        "name": "Mińska",
+        "ref": "50",
+        "source:maxaxleload": "Rozporządzenie Ministra Infrastruktury i Budownictwa z dnia 21 kwietnia 2017 r",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt",
+        "toll:bus": "yes",
+        "toll:hgv": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5537949,
+            52.289407
+          ],
+          [
+            21.5537878,
+            52.2893962
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/225550382",
+      "properties": {
+        "@id": "way/225550382",
+        "cycleway:both": "no",
+        "highway": "primary",
+        "highway:category:pl": "1",
+        "lanes": "2",
+        "lit": "yes",
+        "maxaxleload": "10",
+        "maxspeed": "50",
+        "name": "Mińska",
+        "ref": "50",
+        "source:maxaxleload": "Rozporządzenie Ministra Infrastruktury i Budownictwa z dnia 21 kwietnia 2017 r",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt",
+        "toll:bus": "yes",
+        "toll:hgv": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5537282,
+            52.2893079
+          ],
+          [
+            21.5534092,
+            52.2888131
+          ],
+          [
+            21.55333,
+            52.2886903
+          ],
+          [
+            21.552921,
+            52.2880693
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/225550383",
+      "properties": {
+        "@id": "way/225550383",
+        "cycleway:both": "no",
+        "highway": "primary",
+        "highway:category:pl": "1",
+        "lanes": "2",
+        "lit": "no",
+        "maxaxleload": "10",
+        "maxspeed": "50",
+        "name": "Mińska",
+        "ref": "50",
+        "source:maxaxleload": "Rozporządzenie Ministra Infrastruktury i Budownictwa z dnia 21 kwietnia 2017 r",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt",
+        "toll:bus": "yes",
+        "toll:hgv": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.552921,
+            52.2880693
+          ],
+          [
+            21.5525397,
+            52.2874803
+          ],
+          [
+            21.5522944,
+            52.2870942
+          ],
+          [
+            21.552254,
+            52.287036
+          ],
+          [
+            21.5520731,
+            52.2867547
+          ],
+          [
+            21.5519687,
+            52.2865945
+          ],
+          [
+            21.5517543,
+            52.2862658
+          ],
+          [
+            21.5515604,
+            52.2859684
+          ],
+          [
+            21.5514192,
+            52.2857503
+          ],
+          [
+            21.5513418,
+            52.2856305
+          ],
+          [
+            21.5512125,
+            52.2854308
+          ],
+          [
+            21.5511421,
+            52.285322
+          ],
+          [
+            21.5507508,
+            52.2847178
+          ],
+          [
+            21.5506833,
+            52.2846136
+          ],
+          [
+            21.5505892,
+            52.2844562
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/225553755",
+      "properties": {
+        "@id": "way/225553755",
+        "highway": "service",
+        "surface": "ground"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.552254,
+            52.287036
+          ],
+          [
+            21.5520154,
+            52.2870964
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/225553756",
+      "properties": {
+        "@id": "way/225553756",
+        "highway": "service",
+        "surface": "ground"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5520731,
+            52.2867547
+          ],
+          [
+            21.5518384,
+            52.2868107
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/225553757",
+      "properties": {
+        "@id": "way/225553757",
+        "highway": "service",
+        "surface": "ground"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5513368,
+            52.2860065
+          ],
+          [
+            21.5515604,
+            52.2859684
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/225553760",
+      "properties": {
+        "@id": "way/225553760",
+        "highway": "residential",
+        "name": "Mińska",
+        "surface": "ground"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5531516,
+            52.2888699
+          ],
+          [
+            21.5523124,
+            52.2875357
+          ],
+          [
+            21.5520154,
+            52.2870964
+          ],
+          [
+            21.5518384,
+            52.2868107
+          ],
+          [
+            21.551531,
+            52.2863179
+          ],
+          [
+            21.5513368,
+            52.2860065
+          ],
+          [
+            21.5512064,
+            52.2858001
+          ],
+          [
+            21.5511313,
+            52.2856811
+          ],
+          [
+            21.5510024,
+            52.2854772
+          ],
+          [
+            21.550568,
+            52.2847894
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/235757611",
+      "properties": {
+        "@id": "way/235757611",
+        "cycleway:both": "no",
+        "highway": "primary",
+        "highway:category:pl": "1",
+        "lanes": "2",
+        "maxaxleload": "10",
+        "maxspeed": "50",
+        "name": "Łochowska",
+        "ref": "50",
+        "sidewalk": "no",
+        "source:maxaxleload": "Rozporządzenie Ministra Infrastruktury i Budownictwa z dnia 21 kwietnia 2017 r",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt",
+        "toll:bus": "yes",
+        "toll:hgv": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5557987,
+            52.2983553
+          ],
+          [
+            21.5555494,
+            52.2966
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/309132464",
+      "properties": {
+        "@id": "way/309132464",
+        "bridge": "yes",
+        "cycleway:both": "no",
+        "highway": "primary",
+        "highway:category:pl": "1",
+        "lanes": "2",
+        "layer": "1",
+        "lit": "yes",
+        "maxaxleload": "10",
+        "maxspeed": "50",
+        "name": "Mińska",
+        "ref": "50",
+        "source:maxaxleload": "Rozporządzenie Ministra Infrastruktury i Budownictwa z dnia 21 kwietnia 2017 r",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt",
+        "toll:bus": "yes",
+        "toll:hgv": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5537878,
+            52.2893962
+          ],
+          [
+            21.5537282,
+            52.2893079
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/309132486",
+      "properties": {
+        "@id": "way/309132486",
+        "destination": "Ostrów Maz.",
+        "destination:ref": "50",
+        "highway": "secondary",
+        "name": "Dobra",
+        "oneway": "yes",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5559973,
+            52.2965066
+          ],
+          [
+            21.555917,
+            52.2964897
+          ],
+          [
+            21.5558445,
+            52.2964813
+          ],
+          [
+            21.555753,
+            52.2964879
+          ],
+          [
+            21.5556743,
+            52.2965103
+          ],
+          [
+            21.555606,
+            52.2965454
+          ],
+          [
+            21.5555494,
+            52.2966
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/329752877",
+      "properties": {
+        "@id": "way/329752877",
+        "highway": "residential",
+        "name": "Henryka Sienkiewicza",
+        "source": "GPS",
+        "surface": "dirt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5326635,
+            52.2917606
+          ],
+          [
+            21.5326371,
+            52.2921306
+          ],
+          [
+            21.5325502,
+            52.2928695
+          ],
+          [
+            21.5324162,
+            52.2935758
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/379149918",
+      "properties": {
+        "@id": "way/379149918",
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1",
+        "name": "Ceglana",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5467516,
+            52.2880343
+          ],
+          [
+            21.546764,
+            52.287976
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/698619422",
+      "properties": {
+        "@id": "way/698619422",
+        "highway": "service"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5555292,
+            52.294233
+          ],
+          [
+            21.555455,
+            52.2935724
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/698619423",
+      "properties": {
+        "@id": "way/698619423",
+        "highway": "service"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5552187,
+            52.2942434
+          ],
+          [
+            21.5555292,
+            52.294233
+          ],
+          [
+            21.5557117,
+            52.2942324
+          ],
+          [
+            21.5557461,
+            52.2942448
+          ],
+          [
+            21.5557687,
+            52.2942673
+          ],
+          [
+            21.5558638,
+            52.2950072
+          ],
+          [
+            21.5561157,
+            52.2955698
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/706794457",
+      "properties": {
+        "@id": "way/706794457",
+        "highway": "residential",
+        "name": "Kościelna",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5484619,
+            52.2908953
+          ],
+          [
+            21.548563,
+            52.290329
+          ],
+          [
+            21.5485811,
+            52.2902275
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/982039887",
+      "properties": {
+        "@id": "way/982039887",
+        "highway": "service",
+        "surface": "ground"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.551531,
+            52.2863179
+          ],
+          [
+            21.5517543,
+            52.2862658
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/982039888",
+      "properties": {
+        "@id": "way/982039888",
+        "highway": "service",
+        "surface": "ground"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5512064,
+            52.2858001
+          ],
+          [
+            21.5514192,
+            52.2857503
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/982039889",
+      "properties": {
+        "@id": "way/982039889",
+        "highway": "service",
+        "surface": "ground"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5511313,
+            52.2856811
+          ],
+          [
+            21.5513418,
+            52.2856305
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/982039890",
+      "properties": {
+        "@id": "way/982039890",
+        "highway": "service",
+        "surface": "ground"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5510024,
+            52.2854772
+          ],
+          [
+            21.5512125,
+            52.2854308
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/982039891",
+      "properties": {
+        "@id": "way/982039891",
+        "highway": "service",
+        "surface": "ground"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5534092,
+            52.2888131
+          ],
+          [
+            21.5531516,
+            52.2888699
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1106932056",
+      "properties": {
+        "@id": "way/1106932056",
+        "highway": "residential",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Targowa",
+        "oneway": "no",
+        "source:maxspeed": "PL:urban",
+        "surface": "ground"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5420133,
+            52.2875749
+          ],
+          [
+            21.5442608,
+            52.2874834
+          ],
+          [
+            21.5468816,
+            52.2873767
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1106932057",
+      "properties": {
+        "@id": "way/1106932057",
+        "highway": "residential",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Targowa",
+        "oneway": "no",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5468816,
+            52.2873767
+          ],
+          [
+            21.5491597,
+            52.287577
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1157617026",
+      "properties": {
+        "@id": "way/1157617026",
+        "highway": "service"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.536998,
+            52.2885981
+          ],
+          [
+            21.5368811,
+            52.2886576
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1157617027",
+      "properties": {
+        "@id": "way/1157617027",
+        "access": "customers",
+        "highway": "service",
+        "surface": "paved"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5370014,
+            52.2893308
+          ],
+          [
+            21.5369618,
+            52.2892654
+          ],
+          [
+            21.5368268,
+            52.2890423
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1218220064",
+      "properties": {
+        "@id": "way/1218220064",
+        "highway": "residential",
+        "lane_markings": "no",
+        "name": "Podgraniczna",
+        "surface": "compacted"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5453334,
+            52.2932566
+          ],
+          [
+            21.5468861,
+            52.293364
+          ],
+          [
+            21.5488134,
+            52.2934232
+          ],
+          [
+            21.550551,
+            52.2934766
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1218220065",
+      "properties": {
+        "@id": "way/1218220065",
+        "highway": "residential",
+        "name": "Podgraniczna"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5382781,
+            52.2918736
+          ],
+          [
+            21.5382052,
+            52.2925353
+          ],
+          [
+            21.53822,
+            52.29258
+          ],
+          [
+            21.5382938,
+            52.2925987
+          ],
+          [
+            21.540695,
+            52.2928148
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1218220066",
+      "properties": {
+        "@id": "way/1218220066",
+        "hgv": "destination",
+        "highway": "residential",
+        "lane_markings": "no",
+        "name": "Węgrowska",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5524652,
+            52.2931516
+          ],
+          [
+            21.5519774,
+            52.2932306
+          ],
+          [
+            21.5506108,
+            52.2934658
+          ],
+          [
+            21.550551,
+            52.2934766
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1259149121",
+      "properties": {
+        "@id": "way/1259149121",
+        "highway": "residential",
+        "name": "Złota"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5450852,
+            52.29526
+          ],
+          [
+            21.5453127,
+            52.2952905
+          ],
+          [
+            21.5453529,
+            52.2953102
+          ],
+          [
+            21.5453744,
+            52.2953282
+          ],
+          [
+            21.5454384,
+            52.2957096
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1446573257",
+      "properties": {
+        "@id": "way/1446573257",
+        "highway": "tertiary",
+        "lanes": "2",
+        "lit": "no",
+        "oneway": "no",
+        "source": "http://ump.waw.pl/ retrieved 13:46:44 02/22/09 (UMP-Siedlce/src/inne.ulice.txt)",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5374671,
+            52.2964656
+          ],
+          [
+            21.5302432,
+            52.304617
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1446574636",
+      "properties": {
+        "@id": "way/1446574636",
+        "highway": "proposed",
+        "name": "Kasztanowa"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5385896,
+            52.2951959
+          ],
+          [
+            21.5385591,
+            52.3002494
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1450305000",
+      "properties": {
+        "@id": "way/1450305000",
+        "highway": "service",
+        "surface": "ground"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5546721,
+            52.2922862
+          ],
+          [
+            21.5549327,
+            52.2922461
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1511283989",
+      "properties": {
+        "@id": "way/1511283989",
+        "highway": "service",
+        "service": "emergency_access"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.54385,
+            52.2921195
+          ],
+          [
+            21.5438595,
+            52.2921506
+          ],
+          [
+            21.5438954,
+            52.2922687
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1591464770",
+      "properties": {
+        "@id": "way/1591464770",
+        "destination": "Warszawa",
+        "destination:ref": "637",
+        "highway": "secondary",
+        "highway:category:pl": "2",
+        "lanes": "1",
+        "lit": "yes",
+        "maxspeed": "50",
+        "name": "Siedlecka",
+        "oneway": "yes",
+        "ref": "637",
+        "source": "http://ump.waw.pl/ retrieved 13:46:44 02/22/09 (UMP-Siedlce/src/inne.ulice.txt)",
+        "source:maxspeed": "PL:urban",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.5536788,
+            52.2896893
+          ],
+          [
+            21.5532933,
+            52.2896476
+          ],
+          [
+            21.5530328,
+            52.2896195
+          ],
+          [
+            21.5528766,
+            52.2896026
+          ]
+        ]
+      }
+    }
+  ]
+}

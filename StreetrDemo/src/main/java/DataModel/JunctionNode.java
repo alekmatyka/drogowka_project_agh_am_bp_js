@@ -1,8 +1,11 @@
 package DataModel;
 
 
+import DataModel.trafficResolvers.DefinedDirectionsTrafficResolver;
+import DataModel.trafficResolvers.DefinedSingleDirectionTrafficResolver;
 import DataModel.trafficResolvers.TrafficResolver;
 import SimulationBackend.Car;
+import jakarta.persistence.Tuple;
 import org.locationtech.jts.geom.Coordinate;
 
 import java.util.*;
@@ -27,6 +30,10 @@ public class JunctionNode {
     private boolean simplePassThrough;
 
     private boolean hasLights = false;
+
+    private String lightId;
+
+    private final Map<JunctionNode, Integer> arrivals = new HashMap<>();
 
     public boolean hasLights() {
         return hasLights;
@@ -130,4 +137,58 @@ public class JunctionNode {
     public int getOutPriority() {
         return outPriority;
     }
+    public void removeIngoingNode(JunctionNode node){
+        ingoingNodes.remove(node);
+    }
+
+    public void removeOutgoingNode(JunctionNode node){
+        outgoingNodes.remove(node);
+    }
+
+    public Map<Integer, Integer> getThroughput(List<Car> cars){
+        if(!hasLights || (!(trafficResolver instanceof DefinedDirectionsTrafficResolver)
+                && !(trafficResolver instanceof DefinedSingleDirectionTrafficResolver))) return null;
+
+        Map<Integer, JunctionNode> directions = trafficResolver.getDirections();
+        Map<Integer, Integer> throughput = new HashMap<>();
+        for(Car car: cars){
+            JunctionNode node = car.isWaitingFor(this, cars);
+            if(node == null) continue;
+            for (Map.Entry<Integer, JunctionNode> entry : directions.entrySet()) {
+                if (entry.getValue().equals(node)) {
+                    throughput.merge(entry.getKey(), 1, Integer::sum);
+                    break;
+                }
+            }
+        }
+        return throughput;
+    }
+
+    public String getLightId() {
+        return lightId;
+    }
+
+    public void setLightId(String lightId) {
+        this.lightId = lightId;
+    }
+
+    public void countArrival(JunctionNode from) {
+        if (hasLights) arrivals.merge(from, 1, Integer::sum);
+    }
+
+    public Map<Integer, Integer> getArrivals() {
+        Map<Integer, Integer> byDirection = new HashMap<>();
+        if (trafficResolver == null) return byDirection;
+        for (Map.Entry<Integer, JunctionNode> entry : trafficResolver.getDirections().entrySet()) {
+            byDirection.put(entry.getKey(), arrivals.getOrDefault(entry.getValue(), 0));
+        }
+        return byDirection;
+    }
+
+    public int getPasses(){
+        if(!hasLights || (!(trafficResolver instanceof DefinedDirectionsTrafficResolver)
+                && !(trafficResolver instanceof DefinedSingleDirectionTrafficResolver))) return -1;
+        return trafficResolver.getPassGrantedAndZeroThem();
+    }
+
 }
